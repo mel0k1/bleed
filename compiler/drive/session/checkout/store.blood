@@ -248,16 +248,17 @@ fn save_staged_checkout(db: str, pin: blood.query.CacheStamp, digest: blood_core
         return CheckoutWrite { miss: .Some("${f.path}: ${bytes.len()} bytes exceeds ${f.limit}") }
     }
     try { std.sys.Fs.write_durable(f.path, bytes.view_of(), mode)? } catch {
-        err => return CheckoutWrite { miss: .Some("${f.path}: ${err.kind.message()}") }
+        err => return CheckoutWrite { miss: .Some(blood.drive_core.io_error_text(err, f.path)) }
     }
     CheckoutWrite { written: bytes.len() }
 }
 
 priv fn lock_staged_checkout(db: str) -> std.os.Fd needs { std.sys.Fs } fails { std.sys.IoError } {
-    let fd = std.sys.Fs.open(staged_checkout_lock_path(db), .ReadWriteCreateNoFollow)?
+    let lock_path = staged_checkout_lock_path(db)
+    let fd = std.sys.Fs.open(lock_path, .ReadWriteCreateNoFollow)?
     {
         errdefer std.sys.close_quiet(move fd)
-        std.sys.Fs.lock(fd, .Exclusive)?
+        try { std.sys.Fs.lock(fd, .Exclusive)? } catch { err => fail err.with_path(lock_path) }
     }
     move fd
 }
@@ -306,12 +307,12 @@ fn publish_staged_checkout(db: str, mut owner: blood.store_v2.Session, pin: bloo
         std.sys.Fs.make_dir_all(db)?
         lock_staged_checkout(db)?
     } catch {
-        std.sys.IoError { kind, path } => return .Some("$path: ${kind.message()}")
+        err => return .Some(blood.drive_core.io_error_text(err, db))
     }
     defer std.sys.close_quiet(move lock)
     let lock_path = staged_checkout_lock_path(db)
     let lock_id = try {
-        let st = std.sys.Fs.stat_fd(lock)?
+        let st = try { std.sys.Fs.stat_fd(lock)? } catch { err => fail err.with_path(lock_path) }
         if !(st.kind is std.sys.FileKind.File) {
             fail std.sys.io(std.sys.IoKind.Invalid, lock_path)
         }
@@ -331,12 +332,12 @@ fn publish_staged_checkout(db: str, mut owner: blood.store_v2.Session, pin: bloo
         }
         fid
     } catch {
-        std.sys.IoError { kind, path } => return .Some("$path: ${kind.message()}")
+        err => return .Some(blood.drive_core.io_error_text(err, lock_path))
     }
     let current = try {
         owner.owner().generation.value == 0 && owner.current_on_disk()?
     } catch {
-        std.sys.IoError { kind, path } => return .Some("$path: ${kind.message()}")
+        std.sys.IoError { kind, path } => return .Some(blood.drive_core.io_error_text(std.sys.io(kind, path), db))
         blood.store_v2.DiskFault.Superseded => false
         blood.store_v2.DiskFault.Corrupt => return .Some(qv2_query_fault_text(.Source(.Corrupt)))
         blood.store_v2.DiskFault.Interrupted | blood.store_v2.DiskFault.Limit | blood.store_v2.DiskFault.Unavailable => return .Some(qv2_query_fault_text(.Unavailable))
@@ -357,7 +358,7 @@ fn publish_staged_checkout(db: str, mut owner: blood.store_v2.Session, pin: bloo
         owner.publish_nested(lock_id, mut cuts)?
         .None
     } catch {
-        std.sys.IoError { kind, path } => .Some(("$path: ${kind.message()}", false))
+        std.sys.IoError { kind, path } => .Some((blood.drive_core.io_error_text(std.sys.io(kind, path), db), false))
         blood.store_v2.DiskFault.Superseded => .Some((qv2_query_fault_text(.Source(.Superseded)), true))
         blood.store_v2.DiskFault.Corrupt => .Some((qv2_query_fault_text(.Source(.Corrupt)), false))
         blood.store_v2.DiskFault.Interrupted | blood.store_v2.DiskFault.Limit | blood.store_v2.DiskFault.Unavailable => .Some((qv2_query_fault_text(.Unavailable), false))

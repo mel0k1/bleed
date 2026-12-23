@@ -71,6 +71,7 @@ pub enum DiagSpanContext {
 pub enum StoreError {
     NotFound { what: str }
     Io { path: str, code: i32 }
+    IoError { err: std.sys.IoError, fallback: str = "" }
     Corrupt { store: str, what: str, at: u64 }
     Unsupported { gap: blood.Unsupported }
     StdStoreRefused { refused: blood.drive_core.BackingRefused }

@@ -646,7 +646,7 @@ pub fn qv2_prepare(inv: CliInvocation, root: str, mut lib: QueryStd, identity: b
                 if capture_fallback {
                     return Result<Qv2Prepared, blood.diag.Rendered>.Err { error: qv2_refusal(.Rejected(capture.faults.clone()), owner.owner(), capture, request, fmt, inv.errors) }
                 }
-                return Result<Qv2Prepared, blood.diag.Rendered>.Err { error: k2_render_query_message("io", "I/O failure at $path ($code)", fmt) }
+                return .Err(k2_render_query_message("io", blood.drive_core.io_code_text(path, code), fmt))
             }
             blood.drive_core.BackingRefused { dir, .. } => {
                 if capture_fallback {
