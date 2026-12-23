@@ -230,15 +230,29 @@ fn qv2_wanted(decl: V2Decl, full: str, names: Vec<str>, scope: blood.query.Query
     false
 }
 
-/// Keep the native resolver's package grants in the link query. Dependency definitions can
-/// satisfy C calls without joining the library's public exports or generated header.
-priv fn qv2_library_link(mut request: blood.query.QueryRequest, move target: blood.query.CloseTarget, move link: blood.drive_core.LinkSpec) -> blood.emit.NativeLinkSpec {
-    target.ffi_packages = move link.ffi_packages
+/// Pack `ffi_packages` and `native_callbacks` onto `target` and pin `close_target_key()` on
+/// `request`. Shared by library, executable, read-only build roots, and
+/// `k2_request_with_native_callbacks` so `ffi_packages` keeps its exact BFS order from
+/// `PkgNativeResolver.resolve`.
+priv fn qv2_set_native_target(
+    mut request: blood.query.QueryRequest,
+    move target: blood.query.CloseTarget,
+    move ffi_packages: Vec<str>,
+    move native_callbacks: Vec<str>,
+) {
+    target.ffi_packages = move ffi_packages
+    target.native_callbacks = move native_callbacks
     request.parameters.insert(blood.query.close_target_key(), blood_core.packed(target))
-    blood.emit.NativeLinkSpec {
-        inputs: blood.drive_core.LinkInputs { libs: link.libs, lib_dirs: link.lib_dirs, frameworks: link.frameworks, ld_flags: link.ld_flags }
-        c_sources: link.c_sources, include_dirs: link.include_dirs, c_flags: link.c_flags, units: link.units
-    }
+}
+
+/// Keep the native resolver's package grants and C-only `@c_fn`/`@export` callback names in
+/// the link query. Dependency definitions and native callbacks stay internal without joining a
+/// library's public exports or generated header.
+priv fn qv2_library_link(mut request: blood.query.QueryRequest, move target: blood.query.CloseTarget, move link: blood.drive_core.LinkSpec) -> blood.emit.NativeLinkSpec {
+    let ffi_packages: Vec<str> = std.mem.take(mut link.ffi_packages)
+    let native_callbacks: Vec<str> = std.mem.take(mut link.native_callbacks)
+    qv2_set_native_target(mut request, move target, move ffi_packages, move native_callbacks)
+    blood.emit.native_link_from_spec(move link)
 }
 
 fn qv2_host_roots(mut disk: blood.drive_core.Disk, root: str, mut owner: blood.store_v2.Session, mut request: blood.query.QueryRequest, cmd: Command, decls: Vec<V2Decl>, shape: V2BuildShape) -> Vec<V2Root> needs { std.os.Libc, std.sys.Fs } fails { HostRefusal } {
@@ -274,6 +288,8 @@ fn qv2_host_roots(mut disk: blood.drive_core.Disk, root: str, mut owner: blood.s
     let selected: Vec<V2Root> = []
     let products: Vec<blood_core.Product> = []
     let matched: Vec<bool> = [false for _ in 0..names.len()]
+    let pending_ffi_packages: Vec<str> = []
+    let pending_native_callbacks: Vec<str> = []
     for d in decls {
         let full = blood.declared_join(d.name.ns, d.name.label)
         if !qv2_wanted_mark(d, full, names, request.scope, mut matched) { continue }
@@ -286,14 +302,25 @@ fn qv2_host_roots(mut disk: blood.drive_core.Disk, root: str, mut owner: blood.s
         let product = blood.query.member_product(id, phase)
         products.push(product)
         if phase is .Access { continue }
-        let link = try { blood.emit.native_link_for_path(mut disk, root_key, d.path, target.triple)? } catch {
+        let link_spec = try { blood.drive_core.pkg_native_link(mut disk, root_key, d.path, target.triple)? } catch {
             err => fail HostRefusal { text: qv2_workspace_fault_text(err) }
         }
         // A hot image imports the host's native symbols, including those from package C files.
-        let native = if shape.kind is .Dylib { blood.emit.NativeLinkSpec {} } else { link }
+        let native = if shape.kind is .Dylib {
+            blood.emit.NativeLinkSpec {}
+        } else {
+            if link_spec.native_callbacks.len() != 0 {
+                pending_ffi_packages = std.mem.take(mut link_spec.ffi_packages)
+                pending_native_callbacks = std.mem.take(mut link_spec.native_callbacks)
+            }
+            blood.emit.native_link_from_spec(move link_spec)
+        }
         selected.push(V2Root { product, name: full, native, path: d.path.clone() })
     }
     if cmd is .Build { .. } && selected.len() != 1 { fail HostRefusal { text: "expected exactly one build entry: ${names[0]}" } }
+    if pending_native_callbacks.len() != 0 {
+        qv2_set_native_target(mut request, move target, move pending_ffi_packages, move pending_native_callbacks)
+    }
     if cmd is .Check { .. } {
         if products.len() == 0 { fail HostRefusal { text: "no matching definitions", reason: .EmptySelection } }
         for i in 0..names.len() {
