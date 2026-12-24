@@ -13,9 +13,11 @@
 #     folded prefix-family suites along plain-subfolder ancestors (stopping before a nested
 #     `package.blood`/`workspace.blood` manifest or a non-package root `pkg`/`apps`).
 #   - Full-package expansion for any .blood edit under std/crypto/, pkg/tls/,
-#     pkg/http/tls/, compiler/own/, or compiler/prove/.
-#   - Named test exceptions for std/os/ktls* (std/os/ktls_tests.blood) and std/sys/*tls_roots*
-#     (std/sys/tls_roots_tests.blood, std/sys/pal/win/tls_roots_tests.blood).
+#     pkg/http/tls/, compiler/own/, or compiler/prove/, and for any non-test .blood edit
+#     under pkg/verify/.
+#   - Named test exceptions for std/os/ktls* (std/os/ktls_tests.blood), std/sys/*tls_roots*
+#     (std/sys/tls_roots_tests.blood, std/sys/pal/win/tls_roots_tests.blood), and non-test
+#     .blood edits under std/sync/ (pkg/verify/sync_linear_tests.blood).
 #   - compiler/codegen/hot_sizes_tests.blood for any non-test .blood edit under compiler/, std/,
 #     or pkg/core/.
 #   - Host-input manifest entries from `tools/ci-host-test-inputs.tsv` (read from HEAD, format
@@ -465,6 +467,11 @@ while IFS= read -r f; do
   case $f in
     std/crypto/*) printf 'std/crypto/\n' >> "$tmp/prefixes"; expanded=1 ;;
     std/os/ktls*) pick "std/os/ktls_tests.blood" ;;
+    std/sync/*)
+      if ! is_test_file "$f"; then
+        pick "pkg/verify/sync_linear_tests.blood"
+      fi
+      ;;
     std/sys/*tls_roots*) pick "std/sys/tls_roots_tests.blood"; pick "std/sys/pal/win/tls_roots_tests.blood" ;;
     pkg/tls/*) printf 'pkg/tls/\n' >> "$tmp/prefixes"; expanded=1 ;;
     pkg/http/tls/*) printf 'pkg/http/tls/\n' >> "$tmp/prefixes"; expanded=1 ;;
@@ -543,8 +550,16 @@ while IFS= read -r f; do
     compiler/lint/*_tests.blood|compiler/lint/*_test.blood|compiler/lint/*_spec.blood|compiler/lint/*/tests.blood|compiler/lint/tests.blood) ;;
     compiler/lint/rules/*) pick "compiler/lint/lint_tests.blood"; pick "compiler/drive/cli/eval_dx_tests.blood" ;;
     compiler/lint/*) pick "compiler/drive/cli/eval_dx_tests.blood" ;;
-    # pkg/verify/conc.blood is exercised by conc_models_tests.blood (non-stem name; expanded stays 0).
-    pkg/verify/conc.blood) pick "pkg/verify/conc_models_tests.blood" ;;
+    # pkg/verify/ suites do not all match module stems (e.g. shrink_cursor_tests,
+    # sweep_tests, walk_tests, conc_models_tests); expand any
+    # non-test .blood edit (including verify_walks.blood and package.blood) to the whole
+    # package, while keeping test-only edits direct.
+    pkg/verify/*)
+      if ! is_test_file "$f"; then
+        printf 'pkg/verify/\n' >> "$tmp/prefixes"
+        expanded=1
+      fi
+      ;;
   esac
   if is_test_file "$f"; then
     pick_direct "$f"

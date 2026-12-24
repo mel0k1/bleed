@@ -2026,24 +2026,125 @@ EOF
   esac
 done
 
-# 42. pkg/verify/conc.blood selects conc_models_tests.blood and the package-root
-# verify_tests.blood; unrelated pkg/verify files do not select conc_models_tests.blood.
+# 42. Non-test .blood edits under pkg/verify/ expand to every pkg/verify/ test file
+# (test-only edits stay direct), and non-test .blood edits under std/sync/ also select
+# pkg/verify/sync_linear_tests.blood without suppressing sibling tests or expanding pkg/verify/.
+if git -C "$repo" ls-files --error-unmatch pkg/verify/sync_linear_tests.blood >/dev/null 2>&1; then
+  printf 'ok   live sync_linear_tests.blood target is tracked\n'
+  pass=$((pass + 1))
+else
+  printf 'FAIL: live sync_linear_tests.blood target is missing from tracked files\n' >&2
+  fail=$((fail + 1))
+fi
 init_repo r42
 put_file r42 pkg/verify/conc_models_tests.blood 'test "cm" {}'
+put_file r42 pkg/verify/shrink_cursor_tests.blood 'test "sc" {}'
+put_file r42 pkg/verify/sweep_tests.blood 'test "sw" {}'
+put_file r42 pkg/verify/sync_linear_tests.blood 'test "sl" {}'
 put_file r42 pkg/verify/verify_tests.blood 'test "v" {}'
+put_file r42 pkg/verify/sub/nested_tests.blood 'test "n" {}'
 put_file r42 pkg/verify/conc.blood 'fn conc() -> u32 { 1 }'
-put_file r42 pkg/verify/other.blood 'fn other() -> u32 { 1 }'
+put_file r42 pkg/verify/shrink.blood 'fn shrink() -> u32 { 1 }'
+put_file r42 pkg/verify/verify_walks.blood 'fn walk_helper() -> u32 { 1 }'
+put_file r42 pkg/verify/package.blood 'package verify'
+put_file r42 pkg/verify/sub/helper.blood 'fn h() -> u32 { 1 }'
+put_file r42 pkg/verify/README.md 'doc 1'
+put_file r42 std/sync/channel.blood 'fn ch() -> u32 { 1 }'
+put_file r42 std/sync/channel_tests.blood 'test "ch" {}'
+put_file r42 std/sync/sub/wait.blood 'fn w() -> u32 { 1 }'
+put_file r42 std/other.blood 'fn o() -> u32 { 1 }'
+put_file r42 std/other_tests.blood 'test "o" {}'
 commit_all r42 base
+
 put_file r42 pkg/verify/conc.blood 'fn conc() -> u32 { 2 }'
 commit_all r42 edit-conc
-check_select r42 "conc.blood selects conc_models_tests.blood and package-root verify_tests.blood" HEAD~1 HEAD 0 <<'EOF'
+check_select r42 "pkg/verify/conc.blood expands to all pkg/verify test files" HEAD~1 HEAD 0 <<'EOF'
 pkg/verify/conc_models_tests.blood
+pkg/verify/shrink_cursor_tests.blood
+pkg/verify/sub/nested_tests.blood
+pkg/verify/sweep_tests.blood
+pkg/verify/sync_linear_tests.blood
 pkg/verify/verify_tests.blood
 EOF
-put_file r42 pkg/verify/other.blood 'fn other() -> u32 { 2 }'
-commit_all r42 edit-other
-check_select r42 "unrelated pkg/verify file does not select conc_models_tests.blood" HEAD~1 HEAD 0 <<'EOF'
+
+put_file r42 pkg/verify/shrink.blood 'fn shrink() -> u32 { 2 }'
+commit_all r42 edit-shrink
+check_select r42 "pkg/verify/shrink.blood expands to all pkg/verify test files" HEAD~1 HEAD 0 <<'EOF'
+pkg/verify/conc_models_tests.blood
+pkg/verify/shrink_cursor_tests.blood
+pkg/verify/sub/nested_tests.blood
+pkg/verify/sweep_tests.blood
+pkg/verify/sync_linear_tests.blood
 pkg/verify/verify_tests.blood
+EOF
+
+put_file r42 pkg/verify/verify_walks.blood 'fn walk_helper() -> u32 { 2 }'
+commit_all r42 edit-walks-helper
+check_select r42 "pkg/verify/verify_walks.blood expands to all pkg/verify test files" HEAD~1 HEAD 0 <<'EOF'
+pkg/verify/conc_models_tests.blood
+pkg/verify/shrink_cursor_tests.blood
+pkg/verify/sub/nested_tests.blood
+pkg/verify/sweep_tests.blood
+pkg/verify/sync_linear_tests.blood
+pkg/verify/verify_tests.blood
+EOF
+
+put_file r42 pkg/verify/package.blood 'package verify # 2'
+commit_all r42 edit-verify-manifest
+check_select r42 "pkg/verify/package.blood expands to all pkg/verify test files" HEAD~1 HEAD 0 <<'EOF'
+pkg/verify/conc_models_tests.blood
+pkg/verify/shrink_cursor_tests.blood
+pkg/verify/sub/nested_tests.blood
+pkg/verify/sweep_tests.blood
+pkg/verify/sync_linear_tests.blood
+pkg/verify/verify_tests.blood
+EOF
+
+put_file r42 pkg/verify/sub/helper.blood 'fn h() -> u32 { 2 }'
+commit_all r42 edit-verify-nested
+check_select r42 "nested pkg/verify source expands to all pkg/verify test files" HEAD~1 HEAD 0 <<'EOF'
+pkg/verify/conc_models_tests.blood
+pkg/verify/shrink_cursor_tests.blood
+pkg/verify/sub/nested_tests.blood
+pkg/verify/sweep_tests.blood
+pkg/verify/sync_linear_tests.blood
+pkg/verify/verify_tests.blood
+EOF
+
+put_file r42 pkg/verify/shrink_cursor_tests.blood 'test "sc2" {}'
+commit_all r42 edit-verify-test-only
+check_select r42 "test-only edit under pkg/verify stays direct" HEAD~1 HEAD 0 <<'EOF'
+pkg/verify/shrink_cursor_tests.blood
+EOF
+
+put_file r42 pkg/verify/README.md 'doc 2'
+commit_all r42 edit-verify-readme
+check_select r42 "non-.blood edit under pkg/verify selects nothing" HEAD~1 HEAD 0 <<'EOF'
+EOF
+
+put_file r42 std/sync/channel.blood 'fn ch() -> u32 { 2 }'
+commit_all r42 edit-sync-channel
+check_select r42 "std/sync/channel.blood selects sibling test and sync_linear_tests.blood" HEAD~1 HEAD 0 <<'EOF'
+pkg/verify/sync_linear_tests.blood
+std/sync/channel_tests.blood
+EOF
+
+put_file r42 std/sync/sub/wait.blood 'fn w() -> u32 { 2 }'
+commit_all r42 edit-sync-nested
+check_select r42 "nested std/sync source selects sync_linear_tests.blood" HEAD~1 HEAD 0 <<'EOF'
+pkg/verify/sync_linear_tests.blood
+EOF
+
+put_file r42 std/sync/channel_tests.blood 'test "ch2" {}'
+commit_all r42 edit-sync-test-only
+check_select r42 "test-only edit under std/sync does not select sync_linear_tests.blood" HEAD~1 HEAD 0 <<'EOF'
+std/sync/channel_tests.blood
+EOF
+
+put_file r42 std/other.blood 'fn o() -> u32 { 2 }'
+commit_all r42 edit-std-other
+check_select r42 "unrelated std/ edit does not select sync_linear_tests.blood" HEAD~1 HEAD 0 <<'EOF'
+std/other_tests.blood
 EOF
 
 # 42b. Editing each scalpel subject selects scalpel_tests.blood without suppressing sibling tests;
