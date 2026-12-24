@@ -429,7 +429,7 @@ fn k2_record_refusal_and_evict(
 /// release, guarded, and sanitized cohorts run their linked `.Binary` concurrently up to
 /// [[k2_parallel_dispatch_width]].
 fn k2_batch_eligible(t: blood.runner.SelectedTest, cut: Option<str>, policy: blood.runner.TestPolicy, exec: K2Exec) -> bool needs { std.os.Libc } {
-    if t.target != blood.drive_core.host_target_triple() || t.abi.vm_only() { return false }
+    if t.target != blood.drive_core.host_target_triple() || t.abi.vm_only() || t.abi.has_tape { return false }
     match t.engine {
         .Native | .Release | .Guarded => ()
         .Auto | .Vm => return false
