@@ -1534,3 +1534,74 @@ test "zoom keeps natural wrapping and scales only the line rectangles" {
         assert r[0] == 10.0 * k && r[1] == 20.0 * k
     }
 }
+
+@budget(max_heap_allocs: 0)
+priv fn drop_track_zero_alloc(mut t: ui.engine.Tracks, id: ui.Id, prop: ui.Prop) {
+    t.drop(id, prop)
+}
+
+test "Tracks.drop clears sizing, styling, and stretching when the sole track is removed" {
+    let id = ui.key("sole")
+    let pose = ui.motion.Pose { x: 0.0, v: 0.0 }
+    for prop in [ui.Prop.Width, ui.Prop.Red, ui.Prop.OffsetW] {
+        let t = ui.engine.Tracks.new(4)
+        t.animate(id, prop, pose, 10.0, 0, .Inherit)
+        assert t.sizing || t.styling || t.stretching
+        drop_track_zero_alloc(mut t, id, prop)
+        assert t.items.is_empty()
+        assert !t.sizing && !t.styling && !t.stretching
+    }
+}
+
+test "Tracks.drop recomputes each category flag when other tracks remain" {
+    let a = ui.key("a")
+    let b = ui.key("b")
+    let pose = ui.motion.Pose { x: 0.0, v: 0.0 }
+    let t = ui.engine.Tracks.new(8)
+    t.animate(a, .Width, pose, 10.0, 0, .Inherit)
+    t.animate(b, .Height, pose, 20.0, 0, .Inherit)
+    t.animate(a, .Red, pose, 1.0, 0, .Inherit)
+    t.animate(b, .FillAlpha, pose, 0.5, 0, .Inherit)
+    t.animate(a, .OffsetW, pose, 4.0, 0, .Inherit)
+    t.animate(a, .Y, pose, 6.0, 0, .Inherit)
+    t.animate(b, .X, pose, 12.0, 0, .Inherit)
+    assert t.sizing && t.styling && t.stretching
+
+    // Missing track and plain track drops leave active category flags intact.
+    drop_track_zero_alloc(mut t, a, .Border)
+    assert t.sizing && t.styling && t.stretching
+    drop_track_zero_alloc(mut t, a, .Y)
+    assert t.sizing && t.styling && t.stretching
+
+    drop_track_zero_alloc(mut t, a, .Width)
+    assert t.sizing && t.styling && t.stretching
+    drop_track_zero_alloc(mut t, b, .Height)
+    assert !t.sizing && t.styling && t.stretching
+
+    drop_track_zero_alloc(mut t, a, .Red)
+    assert !t.sizing && t.styling && t.stretching
+    drop_track_zero_alloc(mut t, b, .FillAlpha)
+    assert !t.sizing && !t.styling && t.stretching
+
+    drop_track_zero_alloc(mut t, a, .OffsetW)
+    assert !t.sizing && !t.styling && !t.stretching
+    assert t.items.len() == 1
+
+    drop_track_zero_alloc(mut t, b, .X)
+    assert t.items.is_empty() && !t.sizing && !t.styling && !t.stretching
+}
+
+test "refresh_dups recomputes category flags when dropping a duplicated id" {
+    let dup = ui.key("dup")
+    let keep = ui.key("keep")
+    let pose = ui.motion.Pose { x: 0.0, v: 0.0 }
+    let t = ui.engine.Tracks.new(8)
+    t.animate(dup, .Height, pose, 10.0, 0, .Inherit)
+    t.animate(dup, .OffsetH, pose, 5.0, 0, .Inherit)
+    t.animate(keep, .Radius, pose, 8.0, 0, .Inherit)
+    assert t.sizing && t.styling && t.stretching
+
+    ui.engine.refresh_dups(mut t, [dup, dup, keep])
+    assert t.items.len() == 1
+    assert !t.sizing && t.styling && !t.stretching
+}
