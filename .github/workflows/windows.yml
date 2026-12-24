@@ -1998,7 +1998,7 @@ jobs:
           $bootDir = Join-Path $env:RUNNER_TEMP "nightly-boot3"
           $bdevCmd = $env:B0_BDEV
           if (-not (Test-Path -LiteralPath $bdevCmd)) {
-            & $env:B0_BLOOD load .
+            & $env:B0_BLOOD load --stage-only .
             if ($LASTEXITCODE -ne 0) { throw "Nightly B0 load failed ($LASTEXITCODE)" }
             $bdevCmd = Join-Path $env:RUNNER_TEMP "b0-bdev.exe"
             & $env:B0_BLOOD build bdev.main -o $bdevCmd
