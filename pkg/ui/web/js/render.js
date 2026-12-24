@@ -1277,11 +1277,14 @@ export function readRuns(buffer, r, nr, text, nt, clips = null, clipCount = 0) {
       bounds = new Float32Array(buffer, p + RUN.clip, 4).slice()
     }
     const band = banded ? (data.getUint32(p + RUN.clip + 4, true) & 0xff) : 0
+    // Matches `ui_run_scale` in pkg/ui/ui_clips.h: lane 2 carries presentation scale (0 is 1:1).
+    const rawScale = banded ? data.getFloat32(p + RUN.clip + 8, true) : 1
+    const runScale = Number.isFinite(rawScale) && rawScale > 0 ? rawScale : 1
     const face = data.getUint8(p + RUN.face)
     runs.push({
       x: x + data.getFloat32(p + RUN.shift, true), y: y + data.getFloat32(p + RUN.shift + 4, true), w, h,
       bounds, radii, band,
-      size: data.getUint16(p + RUN.sizeMilli, true) / 16,
+      size: (data.getUint16(p + RUN.sizeMilli, true) / 16) * runScale,
       face,
       weight: face === 1 ? 500 : face === 2 ? 600 : face === 3 ? 700 : face === 5 ? 300 : 400,
       align: rawAlign & 3,
