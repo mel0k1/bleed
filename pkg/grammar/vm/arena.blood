@@ -15,6 +15,7 @@ priv fn empty_vm_arena() -> VmArena {
         work: [],
         exp_work: [],
         seen: [],
+        step_seen: [],
         tmp_a: [],
         tmp_b: [],
         dedup_tag: [],
@@ -696,9 +697,10 @@ priv fn seen_contains_or_add(frames: [StackFrame], mut seen: Vec<MachineState>, 
 
 priv const SEEN_SPILL_INIT_CAP: u64 = 64u64;
 
-/// Local open-addressing index over `VmArena.seen` for a single `expand_eps_into` or
-/// `can_eof_single` call. Stays empty while `seen.len() <= DEDUP_HASH_THRESHOLD`, then stores
-/// `idx + 1` (`0` = empty) at `<= 50%` load without modifying `VmArena`.
+/// Local open-addressing index over `VmArena.seen` or `VmArena.step_seen` for a single
+/// `expand_eps_into`, `can_eof_single`, or `step_byte_multi` call. Stays empty while
+/// `seen.len() <= DEDUP_HASH_THRESHOLD`, then stores `idx + 1` (`0` = empty) at `<= 50%` load
+/// without storing hash buckets on `VmArena`.
 priv struct SeenSpill {
     priv buckets: Vec<u32>,
 }

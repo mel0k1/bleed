@@ -470,6 +470,7 @@ priv struct VmArena {
     priv work: Vec<MachineState>,
     priv exp_work: Vec<MachineState>,
     priv seen: Vec<MachineState>,
+    priv step_seen: Vec<MachineState>,
     priv tmp_a: Vec<MachineState>,
     priv tmp_b: Vec<MachineState>,
     priv dedup_tag: Vec<u32>,
