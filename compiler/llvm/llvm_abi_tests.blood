@@ -433,7 +433,7 @@ test "a function's parameters pass by value, by read-only pointer, mut or unpack
 }
 
 /// c_aggregate is the one classification: a 4-byte record returns as its own `i32` and passes as a
-/// whole `i64`, and the declaration says what every call site does (b1907: they once differed).
+/// whole `i64`, and the declaration says what every call site does (they once differed).
 test "a 4-byte C record returns as i32 and passes as i64 in the declaration and at the call" {
     let m: BirModule = empty_module()
     m.refs.push(tlayout(1))

@@ -419,7 +419,7 @@ priv fn emit_str_push_tail(mut out: str, mut fe: FnEmitter, n: u64, p: str, push
     emit_str_push_slow(mut out, mut fe, n, StrPushSlowOperands { p: p, sym: push, src_ptr: s.ptr, src_len: s.len })
 }
 
-/// A SliceSub over a str is text lending its bytes (b1948): the str's first two words are the slice.
+/// A SliceSub over a str is text lending its bytes: the str's first two words are the slice.
 /// A StrByte reads the str's own byte too, so a Proved index is one load and no call.
 /// A BufIntoStr whose buffer dies here hands its block to the str (an empty prefix frees it, so
 /// no `{ ptr, 0, cap > 0 }` str exists); a borrowed or live buffer has its prefix cloned instead.
