@@ -610,7 +610,7 @@ fn k2_runtime_edges(mut g: K2Graph, mut q: blood.query.QueryRequest) fails { Hos
     }
     let wanted = k2_wanted_rt_roots()
     target.runtime.clear()
-    if is_std_pkg_trusted_param(q) {
+    if k2_pkg_is_std_meta(q.parameters, "std") {
         for id in g.names.keys_view() {
             let name = g.names.get_view(id) ?? fail HostRefusal { text: "missing K2 name" }
             if name.pkg != "std" { continue }

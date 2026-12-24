@@ -71,15 +71,6 @@ priv fn is_trusted_std_runtime_form(
     member.trust is .Std && member.visibility is .Public
 }
 
-/// Whether `q` pins package `std` with `PackageTrust.Std` (fail closed when absent or invalid).
-priv fn is_std_pkg_trusted_param(q: blood.query.QueryRequest) -> bool {
-    let .Some(raw) = q.parameters.get_view(blood.query.pkg_meta_key("std")) else { return false }
-    let .Some(meta) = (try blood_core.unpacked<blood.PkgMeta>(raw.view_of())).ok() else {
-        return false
-    }
-    meta.trust is .Std
-}
-
 /// Shared collector for `qv2_runtime` and `qv2_b2b_runtime`: only public `std` declarations whose
 /// stored form is vouched `PackageTrust.Std` and public may become implicit runtime roots.
 priv fn collect_std_runtime_roots(
