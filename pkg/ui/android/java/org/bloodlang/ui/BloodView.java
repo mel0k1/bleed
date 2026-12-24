@@ -595,6 +595,7 @@ public final class BloodView extends FrameLayout implements SurfaceHolder.Callba
     }
 
     private void drawFrame(long ns) {
+        flushMove();
         scheduled = pending = false;
         inFlight = true;
         boolean afterTab = changingFocus;
@@ -629,6 +630,10 @@ public final class BloodView extends FrameLayout implements SurfaceHolder.Callba
     private int flingX, flingY;
 
     private void stopTouch() {
+        if (latestMove != null) {
+            latestMove.recycle();
+            latestMove = null;
+        }
         long ns = System.nanoTime();
         if (worker != null) worker.post(() -> cancelTouch(ns));
     }
@@ -665,9 +670,39 @@ public final class BloodView extends FrameLayout implements SurfaceHolder.Callba
         flingY = nextY;
     }
 
+    // Keep the samples for VelocityTracker, but deliver a single displacement
+    // to Blood per refresh. A terminal event must never pass a pending move.
+    private MotionEvent latestMove;
+
+    private void flushMove() {
+        if (latestMove == null) return;
+        MotionEvent move = latestMove;
+        latestMove = null;
+        postTouch(move);
+    }
+
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (!ready) return false;
-        MotionEvent copy = MotionEvent.obtain(e);
+        if (e.getActionMasked() == MotionEvent.ACTION_MOVE && e.getPointerCount() == 1) {
+            if (latestMove != null) {
+                for (int i = 0; i < e.getHistorySize(); i++) {
+                    latestMove.addBatch(e.getHistoricalEventTime(i), e.getHistoricalX(i),
+                            e.getHistoricalY(i), e.getHistoricalPressure(i), e.getHistoricalSize(i), e.getMetaState());
+                }
+                latestMove.addBatch(e.getEventTime(), e.getX(), e.getY(), e.getPressure(), e.getSize(), e.getMetaState());
+                return true;
+            }
+            latestMove = MotionEvent.obtain(e);
+            requestFrame();
+            return true;
+        }
+        flushMove();
+        postTouch(MotionEvent.obtain(e));
+        requestFrame();
+        return true;
+    }
+
+    private void postTouch(MotionEvent copy) {
         Handler owner = worker;
         editor.afterTyping(() -> {
             if (worker != owner || !ready) {
@@ -678,10 +713,7 @@ public final class BloodView extends FrameLayout implements SurfaceHolder.Callba
                 handleTouch(copy);
                 copy.recycle();
             });
-            // Schedule this refresh while the worker handles the input.
-            requestFrame();
         });
-        return true;
     }
 
     private float span;
@@ -710,6 +742,24 @@ public final class BloodView extends FrameLayout implements SurfaceHolder.Callba
         send(PINCH, Float.floatToIntBits(ratio), cx, cy, ns, pan);
     }
 
+    private void moveTouch(MotionEvent e, long ns) {
+        float dx = e.getX() - x, dy = e.getY() - y;
+        if (!scrolling && !scrubbing) {
+            if (Math.hypot(dx, dy) <= config.getScaledTouchSlop()) return;
+            scrubbing = dragging && Math.abs(dx) >= Math.abs(dy);
+            if (dragging && !scrubbing) send(BLUR, 0, 0, 0, ns, null);
+        }
+        if (scrubbing) {
+            send(MOVE, 0, dp(e.getX()), dp(e.getY()), ns, null);
+        } else {
+            send(SCROLL, PRECISE | (scrolling ? CHANGED : BEGAN) << 16,
+                    dp(e.getX()) - dp(x), dp(e.getY()) - dp(y), ns, null);
+            scrolling = true;
+            x = e.getX();
+            y = e.getY();
+        }
+    }
+
     private void handleTouch(MotionEvent e) {
         long ns = e.getEventTime() * 1000000L;
         int action = e.getActionMasked();
@@ -728,22 +778,10 @@ public final class BloodView extends FrameLayout implements SurfaceHolder.Callba
         if (velocity == null) return;
         velocity.addMovement(e);
         if (action == MotionEvent.ACTION_CANCEL) cancelTouch(ns);
-        else if (action == MotionEvent.ACTION_MOVE) {
-            float dx = e.getX() - x, dy = e.getY() - y;
-            if (!scrolling && !scrubbing) {
-                if (Math.hypot(dx, dy) <= config.getScaledTouchSlop()) return;
-                scrubbing = dragging && Math.abs(dx) >= Math.abs(dy);
-                if (dragging && !scrubbing) send(BLUR, 0, 0, 0, ns, null);
-            }
-            if (scrubbing) {
-                send(MOVE, 0, dp(e.getX()), dp(e.getY()), ns, null);
-            } else {
-                send(SCROLL, PRECISE | (scrolling ? CHANGED : BEGAN) << 16, dp(dx), dp(dy), ns, null);
-                scrolling = true;
-                x = e.getX();
-                y = e.getY();
-            }
-        } else if (action == MotionEvent.ACTION_UP) {
+        else if (action == MotionEvent.ACTION_MOVE) moveTouch(e, ns);
+        else if (action == MotionEvent.ACTION_UP) {
+            // A quick swipe may arrive as just DOWN and UP.
+            if (!scrubbing && (e.getX() != x || e.getY() != y)) moveTouch(e, ns);
             if (scrolling) {
                 send(SCROLL, PRECISE | ENDED << 16, 0, 0, ns, null);
                 velocity.computeCurrentVelocity(1000, config.getScaledMaximumFlingVelocity());
