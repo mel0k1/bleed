@@ -694,8 +694,14 @@ test "cc_identity_flags pins Darwin and passes --target= for ELF cross-targets a
     assert linux_arm64.contains("-fPIC") && linux_arm64.contains("-faddrsig")
     let empty_target = cc_identity_flags(blood.drive_core.EmitPurpose.Test, "  ", "", blood.drive_core.LtoMode.Thin)
     let (host_extra, host_addrsig): (u64, bool) = match cc_target_resolved("") {
-        Option.Some { value: pt } => if pt.is_windows() { (3u64, true) } else if pt.is_elf() { (1u64, true) } else { (0u64, !(blood.drive_core.link_apple_os(pt) is Option.Some)) }
-        Option.None => (0u64, true)
+        .Some(pt) => if pt.is_windows() {
+            (WINDOWS_NATIVE_FORWARD_FLAGS.len(), true)
+        } else if pt.is_elf() {
+            (1, true)
+        } else {
+            (0, !(blood.drive_core.link_apple_os(pt) is .Some(_)))
+        }
+        .None => (0, true)
     }
     let base_len: u64 = if host_addrsig { 8u64 } else { 7u64 }
     assert empty_target.len() == base_len + host_extra && empty_target[0] == "-O0" && empty_target[1] == "-gline-tables-only" && empty_target.contains("-faddrsig") == host_addrsig && empty_target.contains("-Werror=frame-larger-than")
@@ -1917,28 +1923,127 @@ test "obj_digests carries (len, CAS) for fresh unshared in-process objects inclu
     }
 }
 
-test "Windows MSVC targets pass -ffile-compilation-dir=. and -fdebug-compilation-dir=. for .ll and native C objects" {
+test "Windows MSVC targets pass compilation-dir and COFF timestamp flags for .ll and C" {
+    let no_inc = "-mno-incremental-linker-compatible"
     for target in ["x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc"] {
-        for purpose in [blood.drive_core.EmitPurpose.Test, blood.drive_core.EmitPurpose.Dev, blood.drive_core.EmitPurpose.Release] {
+        for purpose in [
+            blood.drive_core.EmitPurpose.Test,
+            blood.drive_core.EmitPurpose.Dev,
+            blood.drive_core.EmitPurpose.Release,
+        ] {
             let flags = cc_identity_flags(purpose, target, "", blood.drive_core.LtoMode.Thin)
             assert flags.contains("-fms-runtime-lib=dll")
             assert flags.contains("-ffile-compilation-dir=.")
             assert flags.contains("-fdebug-compilation-dir=.")
+            assert flags.contains(no_inc)
             assert !flags.contains("-fPIC")
         }
     }
     for non_win in ["x86_64-unknown-linux-gnu", "arm64-apple-darwin", "wasm32-unknown-unknown"] {
-        let flags = cc_identity_flags(blood.drive_core.EmitPurpose.Test, non_win, "", blood.drive_core.LtoMode.Thin)
+        let flags = cc_identity_flags(.Test, non_win, "", .Thin)
         assert !flags.contains("-fms-runtime-lib=dll")
         assert !flags.contains("-ffile-compilation-dir=.")
         assert !flags.contains("-fdebug-compilation-dir=.")
+        assert !flags.contains(no_inc)
     }
-    let win_cc = cc_identity_probed("clang version 21.1.8", "x86_64-pc-windows-msvc", blood.drive_core.EmitPurpose.Test, "", blood.drive_core.LtoMode.Thin)
+    let win_cc = cc_identity_probed(
+        "clang version 21.1.8", "x86_64-pc-windows-msvc", .Test, "", .Thin,
+    )
     let spec = NativeLinkSpec { c_sources: ["win/shim.c"] }
-    let plan = NativePlan.for_spec(spec, "objs", "clang.exe", win_cc, "--target=x86_64-pc-windows-msvc", blood.drive_core.EmitPurpose.Test)
+    let plan = NativePlan.for_spec(
+        spec, "objs", "clang.exe", win_cc, "--target=x86_64-pc-windows-msvc", .Test,
+    )
     assert plan.c_flags.contains("-fms-runtime-lib=dll")
     assert plan.c_flags.contains("-ffile-compilation-dir=.")
     assert plan.c_flags.contains("-fdebug-compilation-dir=.")
+    assert plan.c_flags.contains(no_inc)
+    let ir_flags = emit_ir_native_cflags("x86_64-pc-windows-msvc", win_cc, [], [])?
+    for wf in WINDOWS_NATIVE_FORWARD_FLAGS { assert cc_test_count_flag(ir_flags, wf) == 1 }
+}
+
+test "Windows COFF flag keys compiler identity, keeps backing eligible, and zeros TimeDateStamp" {
+    let no_inc = "-mno-incremental-linker-compatible"
+    assert !native_is_wasm_feature_flag(no_inc)
+    let target_x64 = "x86_64-pc-windows-msvc"
+    let with_cc = CcIdentity {
+        version: "clang version 21.1.8",
+        target: target_x64.clone(),
+        flags: cc_identity_flags(.Release, target_x64, "generic", .Off),
+    }
+    let without_flags: Vec<str> = [f.clone() for f in with_cc.flags if f != no_inc]
+    let without_cc = CcIdentity {
+        version: with_cc.version.clone(),
+        target: target_x64.clone(),
+        flags: without_flags,
+    }
+    assert !cc_identity_digest(with_cc).eq(cc_identity_digest(without_cc))
+    let with_key = blood.Hash.of_def(emit_obj_key(with_cc, "abcd"))
+    let without_key = blood.Hash.of_def(emit_obj_key(without_cc, "abcd"))
+    assert !with_key.eq(without_key)
+    let src_bytes: [u8; 4] = [0x69, 0x6e, 0x74, 0x20]
+    let win_tf = "--target=$target_x64"
+    let with_nkey = native_obj_key(with_cc, win_tf, [], src_bytes, blood.zero_hash())
+    let without_nkey = native_obj_key(without_cc, win_tf, [], src_bytes, blood.zero_hash())
+    assert !with_nkey.eq(without_nkey)
+    let bspec = emit_backing_spec_from_cc(with_cc, .Release, false)
+    assert emit_backing_spec_eligible(bspec)
+    assert bspec.ordered_flags.contains(no_inc)
+    let argv = emit_cc_argv("clang", with_cc, "in.ll", "out.o", .None)
+    assert argv.contains(no_inc)
+
+    if std.os.target() is .Wasm { return }
+    provide { std.os.Libc } {
+        let (win_target, magic_lo, magic_hi): (str, u8, u8) =
+            match blood.drive_core.physical_host_target().arch() {
+                .X86_64 => ("x86_64-pc-windows-msvc", 0x64, 0x86)
+                .Aarch64 => ("aarch64-pc-windows-msvc", 0x64, 0xaa)
+                .Wasm32 => return
+            }
+        let cc_path = blood.drive_core.cc_program()
+        if !blood.drive_core.link_cc_is_clang(cc_path) { return }
+        let dir = blood.drive_core.scratch_work_dir("cc-win-coff-ts")?
+        defer { std.os.remove_all(dir) ?? () }
+        let ll_path = "$dir/unit.ll"
+        emit_write_exclusive(ll_path, "define i32 @f(i32 %x) { ret i32 %x }\n")?
+        let det_flags = cc_identity_flags(.Release, win_target, "generic", .Off)
+        assert det_flags.contains(no_inc)
+        let raw_flags: Vec<str> = [f.clone() for f in det_flags if f != no_inc]
+        raw_flags.push("-mincremental-linker-compatible")
+        let det_cc = CcIdentity {
+            version: "clang", target: win_target.clone(), flags: det_flags,
+        }
+        let raw_cc = CcIdentity {
+            version: "clang", target: win_target, flags: raw_flags,
+        }
+        let det_obj = "$dir/det.o"
+        let raw_obj = "$dir/raw.o"
+        let env = native_cc_env()
+        let cmds: Vec<std.sys.Command> = [
+            native_cc_command(emit_cc_argv(cc_path, det_cc, ll_path, det_obj, .None), env),
+            native_cc_command(emit_cc_argv(cc_path, raw_cc, ll_path, raw_obj, .None), env),
+        ]
+        let outs = emit_run_batch_leased(cmds, 2)?
+        assert outs.len() == 2
+        assert blood.drive_core.exit_code(outs[0].status) == 0
+        assert blood.drive_core.exit_code(outs[1].status) == 0
+        let .Some(det_bytes) = emit_read_regular_obj(det_obj) else { assert false; return }
+        let .Some(raw_bytes) = emit_read_regular_obj(raw_obj) else { assert false; return }
+        assert det_bytes.len() >= 20
+        assert det_bytes[0] == magic_lo
+        assert det_bytes[1] == magic_hi
+        assert det_bytes[4] == 0
+        assert det_bytes[5] == 0
+        assert det_bytes[6] == 0
+        assert det_bytes[7] == 0
+        assert raw_bytes.len() >= 20
+        assert raw_bytes[0] == magic_lo
+        assert raw_bytes[1] == magic_hi
+        let raw_ts_nonzero = raw_bytes[4] != 0
+            || raw_bytes[5] != 0
+            || raw_bytes[6] != 0
+            || raw_bytes[7] != 0
+        assert raw_ts_nonzero
+    }
 }
 
 test "emit_write_obj_bytes hashes in-RAM object bytes matching on-disk CAS digest and skips empty bytes" {
@@ -4922,9 +5027,16 @@ test "cc_identity_for_target keeps two-token flags paired and adds Windows CRT f
         assert cc_test_count_flag(win_arm_to_x64.flags, wf) == 1u64
     }
 
-    // Cross-targeting Linux from Windows drops -fms-runtime-lib=dll.
+    let no_inc = "-mno-incremental-linker-compatible"
     let win_to_lin = cc_identity_for_target(win_arm, blood.drive_core.LINUX_X64)
     assert !win_to_lin.flags.contains("-fms-runtime-lib=dll")
+    assert !win_to_lin.flags.contains(no_inc)
+    let win_to_mac = cc_identity_for_target(win_arm, blood.drive_core.MACOS_ARM64)
+    assert !win_to_mac.flags.contains(no_inc)
+    let win_to_wasm = cc_identity_for_target(win_arm, blood.drive_core.WASM32_UNKNOWN)
+    assert !win_to_wasm.flags.contains(no_inc)
+    let win_to_and = cc_identity_for_target(win_arm, blood.drive_core.ANDROID_ARM64)
+    assert !win_to_and.flags.contains(no_inc)
 }
 
 test "cc_identity_for_target strips split -target/--target/-arch selectors while keeping forwarded pairs and same-target intact" {
