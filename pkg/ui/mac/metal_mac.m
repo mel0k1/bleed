@@ -1482,6 +1482,13 @@ static void ui_ct_fill_caret_table(CTLineRef line, CFIndex utf16_len,
     }
 }
 
+// Font.measure_key() packs 11 feature bits (0x7ff00: letter_spacing, tabular_digits) above the
+// 8-bit face slot. Mask to the slot until CoreText measurement applies those bits.
+static inline uint8_t measure_key_face(uint32_t key) {
+    _Static_assert(FACE_SLOTS == 256, "8-bit face slot mask requires 256 slots");
+    return (uint8_t)(key & 255u);
+}
+
 /// One shaped line for hit testing, caret placement, selection and reveal. Each
 /// offset names a UTF-8 grapheme boundary, including the end of the line.
 /// On mixed-direction lines, line ends and run boundaries use the lower-level
@@ -1491,10 +1498,10 @@ uint64_t ui_metal_field_offsets(UiMetal *m, const uint8_t *text, uint64_t len, f
                                 uint64_t face, const uint64_t *bytes, uint64_t count,
                                 float *out, uint64_t cap) {
     if (!m || !text || !len || len > 1048576 || !bytes || !out || !count || count > cap ||
-        !isfinite(size) || size <= 0 || face >= FACE_SLOTS) return 0;
+        !isfinite(size) || size <= 0 || face > UINT32_MAX) return 0;
     uint16_t sm = txb_size_milli(size);
     if (sm == 0u) return 0;
-    CTFontRef font = copy_font(m, sm, (uint8_t)face);
+    CTFontRef font = copy_font(m, sm, measure_key_face((uint32_t)face));
     if (!font) return 0;
     NSString *string = [[NSString alloc] initWithBytes:text length:len encoding:NSUTF8StringEncoding];
     if (!string) { CFRelease(font); return 0; }
@@ -1732,7 +1739,7 @@ bool ui_metal_measure_text_cached(UiMetal *m, const uint8_t *text, uint64_t text
                                   float size_pt, uint32_t weight, float *width) {
     if (!m || !text || !text_len || text_len > WIDTH_MAX_BYTES || !width ||
         !(size_pt > 0.0f) || !isfinite(size_pt)) return false;
-    uint8_t face = weight < FACE_SLOTS ? (uint8_t)weight : 0;
+    uint8_t face = measure_key_face(weight);
     uint16_t size_milli = txb_size_milli(size_pt);
     os_unfair_lock_lock(&m->width_mu);
     WidthLookup found = width_lookup(m, text, (uint32_t)text_len, size_milli, face);
@@ -1753,7 +1760,7 @@ float ui_metal_measure_text(
     if (!m || !text || text_len == 0 || text_len > 1048576u || !(size_pt > 0.0f) || isnan(size_pt) || isinf(size_pt)) return 0.0f;
     uint16_t size_milli = txb_size_milli(size_pt);
     bool custom_family = family != NULL && family_len > 0 && family_len <= 4096u;
-    uint8_t face = (uint8_t)(weight < FACE_SLOTS ? weight : 0u);
+    uint8_t face = measure_key_face(weight);
 
     bool cacheable = !custom_family && text_len <= WIDTH_MAX_BYTES;
     uint64_t gen = 0;
@@ -1783,18 +1790,18 @@ float ui_metal_measure_text(
         } else {
             CFStringRef fname = CFStringCreateWithBytes(NULL, family, (CFIndex)family_len, kCFStringEncodingUTF8, false);
             if (fname) {
-                desc = family_desc(fname, (uint8_t)(weight > 3u ? 3u : weight));
+                desc = family_desc(fname, (uint8_t)(face > 3u ? 3u : face));
                 CFRelease(fname);
             }
         }
         if (desc) {
             font = CTFontCreateWithFontDescriptor(desc, pt, NULL);
             CFRelease(desc);
-            if (font && memchr(family, '/', (size_t)family_len) != NULL && weight > 0u) {
-                font = with_weight(font, pt, (uint8_t)(weight > 3u ? 3u : weight));
+            if (font && memchr(family, '/', (size_t)family_len) != NULL && face > 0u) {
+                font = with_weight(font, pt, (uint8_t)(face > 3u ? 3u : face));
             }
         }
-        if (!font) font = copy_font(m, size_milli, (uint8_t)(weight <= FACE_MONO ? weight : 0u));
+        if (!font) font = copy_font(m, size_milli, (uint8_t)(face <= FACE_MONO ? face : 0u));
     } else {
         font = copy_font(m, size_milli, face);
     }

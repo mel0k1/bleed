@@ -934,6 +934,72 @@ static bool verify_system_mono(void) {
     return ok;
 }
 
+static bool verify_measure_key_face_mask(void) {
+    UiMetal *m = ui_metal_create(NULL, 64, 32, 1, true);
+    if (!m) return false;
+    static const uint8_t narrow[] = "iiiiiiii";
+    static const uint8_t sample[] = "Blood UI measure";
+    static const uint8_t fam[] = "Helvetica";
+    static const uint8_t missing[] = "/nonexistent/blood-ui-missing.ttf";
+    const uint64_t n_len = sizeof(narrow) - 1u;
+    const uint64_t s_len = sizeof(sample) - 1u;
+    const uint32_t tnum = 512u << 8;
+    const uint32_t all_bits = 0x7ff00u;
+
+    // Cold-cache measurement with feature bits must select slot 4 (mono), not slot 0 (sans).
+    float w_mono_all = ui_metal_measure_text(m, narrow, n_len, 14.0f, 4u | all_bits, NULL, 0);
+    float w_mono_cached = 0.0f;
+    bool hit_mono = ui_metal_measure_text_cached(m, narrow, n_len, 14.0f, 4u | tnum,
+                                                 &w_mono_cached);
+    float w_prop_miss = 0.0f;
+    bool miss_prop = !ui_metal_measure_text_cached(m, narrow, n_len, 14.0f, 0u | tnum,
+                                                   &w_prop_miss);
+    float w_mono = ui_metal_measure_text(m, narrow, n_len, 14.0f, 4u, NULL, 0);
+    float w_prop = ui_metal_measure_text(m, narrow, n_len, 14.0f, 0u, NULL, 0);
+    float w_prop_cached = 0.0f;
+    bool hit_prop = ui_metal_measure_text_cached(m, narrow, n_len, 14.0f, 0u | 0x100u,
+                                                 &w_prop_cached);
+
+    // Custom family weight clamping and missing-file fallback must also use the masked slot.
+    float w_fam_reg = ui_metal_measure_text(m, sample, s_len, 14.0f, 0u, fam, sizeof(fam) - 1u);
+    float w_fam_feat = ui_metal_measure_text(m, sample, s_len, 14.0f, 0u | tnum,
+                                             fam, sizeof(fam) - 1u);
+    float w_fam_bold = ui_metal_measure_text(m, sample, s_len, 14.0f, 3u, fam, sizeof(fam) - 1u);
+    float w_miss_mono = ui_metal_measure_text(m, narrow, n_len, 14.0f, 4u | tnum,
+                                              missing, sizeof(missing) - 1u);
+
+    // Field offsets must mask u32 feature bits and reject values above UINT32_MAX.
+    static const uint64_t stops[4] = { 0u, 2u, 4u, 8u };
+    float xs_mono[4] = { 0 }, xs_mono_feat[4] = { 0 };
+    float xs_prop[4] = { 0 }, xs_prop_feat[4] = { 0 }, xs_bad[4] = { 0 };
+    bool fo_ok = ui_metal_field_offsets(m, narrow, n_len, 14.0f, 4u, stops, 4u, xs_mono, 4u) == 4u
+        && ui_metal_field_offsets(m, narrow, n_len, 14.0f, 4u | all_bits, stops, 4u,
+                                  xs_mono_feat, 4u) == 4u
+        && ui_metal_field_offsets(m, narrow, n_len, 14.0f, 0u, stops, 4u, xs_prop, 4u) == 4u
+        && ui_metal_field_offsets(m, narrow, n_len, 14.0f, 0u | 0x100u, stops, 4u,
+                                  xs_prop_feat, 4u) == 4u
+        && ui_metal_field_offsets(m, narrow, n_len, 14.0f, (uint64_t)UINT32_MAX + 1uLL,
+                                  stops, 4u, xs_bad, 4u) == 0u
+        && fabsf(xs_mono[3] - xs_prop[3]) > 1.0f;
+    for (size_t i = 0; i < 4u && fo_ok; i++) {
+        fo_ok = xs_mono_feat[i] == xs_mono[i] && xs_prop_feat[i] == xs_prop[i];
+    }
+
+    bool ok = isfinite(w_mono) && w_mono > 0.0f && fabsf(w_mono - w_prop) > 1.0f
+        && w_mono_all == w_mono && hit_mono && w_mono_cached == w_mono
+        && miss_prop && hit_prop && w_prop_cached == w_prop
+        && isfinite(w_fam_reg) && fabsf(w_fam_bold - w_fam_reg) > 0.5f
+        && w_fam_feat == w_fam_reg && w_miss_mono == w_mono && fo_ok;
+    if (!ok) {
+        fprintf(stderr, "measure_key_face_mask failed: mono=%f all=%f cached=%f(%d) prop=%f "
+                "miss=%d hitp=%d(%f) fam=%f/%f/%f miss_mono=%f fo=%d\n",
+                w_mono, w_mono_all, w_mono_cached, hit_mono, w_prop, miss_prop, hit_prop,
+                w_prop_cached, w_fam_reg, w_fam_feat, w_fam_bold, w_miss_mono, fo_ok);
+    }
+    ui_metal_destroy(m);
+    return ok;
+}
+
 static bool verify_tabular_colon(void) {
     UiMetal *m = ui_metal_create(NULL, 64, 64, 1, true);
     if (!m) return false;
@@ -4986,13 +5052,15 @@ int main(int argc, char **argv) {
         fabsf(fm26[3] / fm13[3] - 2.0f) <= 0.2f;
 #ifdef UI_METAL_TEST
     bool exact_size_ok = verify_exact_size();
+    bool measure_key_ok = verify_measure_key_face_mask();
     bool colon_ok = verify_tabular_colon();
     bool text_cache_ok = verify_text_caches();
     bool label_cache_ok = verify_label_cache() && verify_long_paragraph() && verify_fast_text_and_clip_dedup();
 #else
-    bool exact_size_ok = true, colon_ok = true, text_cache_ok = true, label_cache_ok = true;
+    bool exact_size_ok = true, measure_key_ok = true, colon_ok = true;
+    bool text_cache_ok = true, label_cache_ok = true;
 #endif
-    bool chrome_ok = measure_ok
+    bool chrome_ok = measure_ok && measure_key_ok
         && blood_ui_haptic(host, UI_HAPTIC_ALIGNMENT) == 1
         && blood_ui_haptic(host, UI_HAPTIC_LEVEL_CHANGE) == 1
         && blood_ui_haptic(host, UI_HAPTIC_GENERIC) == 1
