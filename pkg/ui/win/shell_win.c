@@ -67,7 +67,6 @@ _Static_assert(EV_TEXT == UI_INBOX_EV_TEXT, "EV_TEXT must match UI_INBOX_EV_TEXT
 _Static_assert(EV_QUIT == UI_INBOX_EV_QUIT, "EV_QUIT must match UI_INBOX_EV_QUIT");
 
 #define INBOX_CAP         256u
-#define MAX_HOTKEYS       16u
 #define BENCH_MAX         4096u
 #define TICK_NS                   8333333uLL // ~120 Hz fallback pacing while animating
 #define FRAME_LATENCY_POLL_CAP_MS 50u        // Bounds waitable-swapchain poll sleep if occluded
@@ -397,7 +396,8 @@ typedef struct WinShell {
     uint32_t          gpu_n;
 
     // Hotkeys
-    WinHotkeySlot     hotkeys[MAX_HOTKEYS];
+    WinHotkeySlot    *hotkeys;
+    size_t            hotkeys_cap;
 
     // Event inbox (coalescing ring)
     HostEvent         inbox[INBOX_CAP];
@@ -2062,13 +2062,16 @@ static void destroy_shell(WinShell *s, bool save_png) {
     }
 
     if (s->hwnd) {
-        for (uint32_t i = 0u; i < MAX_HOTKEYS; i++) {
+        for (size_t i = 0u; i < s->hotkeys_cap; i++) {
             if (s->hotkeys[i].used) {
                 (void)UnregisterHotKey(s->hwnd, (int)s->hotkeys[i].id);
                 s->hotkeys[i].used = false;
             }
         }
     }
+    free(s->hotkeys);
+    s->hotkeys = NULL;
+    s->hotkeys_cap = 0u;
 
     AcquireSRWLockExclusive(&s->a11y_mu);
     UiWinA11y *old_a11y = s->a11y;
@@ -2444,13 +2447,16 @@ uint64_t blood_ui_adopt(uint64_t host) {
         return 0uLL;
     }
     if (ui_shell_core_live_active(&s->core)) return 0uLL;
-    for (uint32_t i = 0u; i < MAX_HOTKEYS; i++) {
+    for (size_t i = 0u; i < s->hotkeys_cap; i++) {
         if (s->hotkeys[i].used) {
             if (!s->headless && s->hwnd) (void)UnregisterHotKey(s->hwnd, (int)s->hotkeys[i].id);
             s->hotkeys[i].used = false;
             s->hotkeys[i].id = 0u;
         }
     }
+    free(s->hotkeys);
+    s->hotkeys = NULL;
+    s->hotkeys_cap = 0u;
     if (!s->headless && s->hwnd) {
         MSG hm;
         while (PeekMessageW(&hm, s->hwnd, WM_HOTKEY, WM_HOTKEY, PM_REMOVE)) {}
@@ -3598,7 +3604,7 @@ float blood_ui_ui_scale(uint64_t host) {
 
 // 23. blood_ui_register_hotkey
 static uint64_t unregister_hotkey_locked_slot(WinShell *s, uint32_t id) {
-    for (uint32_t i = 0u; i < MAX_HOTKEYS; i++) {
+    for (size_t i = 0u; i < s->hotkeys_cap; i++) {
         if (s->hotkeys[i].used && s->hotkeys[i].id == id) {
             if (!s->headless && s->hwnd) (void)UnregisterHotKey(s->hwnd, (int)id);
             s->hotkeys[i].used = false;
@@ -3609,14 +3615,25 @@ static uint64_t unregister_hotkey_locked_slot(WinShell *s, uint32_t id) {
     return 0uLL;
 }
 
+static ptrdiff_t reserve_hotkey_slot(WinShell *s) {
+    for (size_t i = 0u; i < s->hotkeys_cap; i++) {
+        if (!s->hotkeys[i].used) return (ptrdiff_t)i;
+    }
+    size_t old_cap = s->hotkeys_cap;
+    if (old_cap >= (size_t)PTRDIFF_MAX) return -1;
+    WinHotkeySlot *grown = (WinHotkeySlot *)win_ensure_buf(
+        s->hotkeys, &s->hotkeys_cap, old_cap + 1u, sizeof(WinHotkeySlot));
+    if (!grown) return -1;
+    s->hotkeys = grown;
+    memset(grown + old_cap, 0, (s->hotkeys_cap - old_cap) * sizeof(WinHotkeySlot));
+    return (ptrdiff_t)old_cap;
+}
+
 uint64_t blood_ui_register_hotkey(uint64_t host, uint64_t id, uint64_t key_code, uint64_t mods) {
     BORROW_SHELL(s, host);
     if (!s || id == 0uLL || id > 0xBFFFuLL || key_code > UINT32_MAX) return 0uLL;
     (void)unregister_hotkey_locked_slot(s, (uint32_t)id);
-    int free_i = -1;
-    for (int i = 0; i < (int)MAX_HOTKEYS && free_i < 0; i++) {
-        if (!s->hotkeys[i].used) free_i = i;
-    }
+    ptrdiff_t free_i = reserve_hotkey_slot(s);
     if (free_i < 0) return 0uLL;
     if (!s->headless && s->hwnd) {
         UINT fs = MOD_NOREPEAT;
