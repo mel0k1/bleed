@@ -523,6 +523,12 @@ priv fn expand_pack_batch<R: blood_core.Reads + FrontReads>(
     [blood_core.Output { facet: .Generated, answer: .Ready(encoded) }]
 }
 
+/// Whether `Contract(stub)` reads `Expand(stub)` for a derive attached to `target`.
+/// Shared with `front_run_sig` so `derive_impl` never reads `Contract(stub)` back into a cycle.
+priv fn derive_contract_reads_expand(target: blood.SigNode) -> bool {
+    target is .Fn | .Service
+}
+
 priv fn derive_impl<R: blood_core.Reads + FrontReads>(mut ctx: R, id: blood_core.DefId, stub: MemberInput, move self_def: blood.Def, trait_id: blood_core.DefId, target_id: blood_core.DefId, move buckets: Vec<blood_core.ContentDigest>) -> Vec<blood_core.Output> fails { blood_core.ReadFault } {
     // The trait's contract, effects, the host target and the self type's binding and
     // form are independent reads: ask for all of them before failing, so a cold stub settles its
@@ -539,7 +545,17 @@ priv fn derive_impl<R: blood_core.Reads + FrontReads>(mut ctx: R, id: blood_core
     try { raw = required(mut ctx, .Input(blood.store_v2.member(target_id, .Form)))? } catch { fault => record_need(mut ctx, mut waiting, fault)? }
     if waiting is .Some(fault) { fail fault }
     let tr = tr_got ?? fail blood_core.ReadFault.Inconsistent
-    let .Trait { origin, .. } = tr.sig.node else { return expand_refuse(stub.name.label, "the derive claim does not name a trait") }
+    let .Trait { origin, .. } = tr.sig.node else {
+        // A warm wave can schedule a memoized `Expand(stub)` eagerly (via `wave_roots` or
+        // `wake_task`) before `Check(stub)` demands `Contract(stub)`. Yield to a refused
+        // `Contract(stub)` instead of reporting a second `[expand]` error, except where
+        // `front_run_sig` reads `Expand(stub)` itself.
+        let target_row = inst_front_contract(mut ctx, target_id)?
+        if !derive_contract_reads_expand(target_row.sig.node) {
+            let _ = inst_front_contract(mut ctx, id)?
+        }
+        return expand_refuse(stub.name.label, "the derive claim does not name a trait")
+    }
     let host = host_got ?? fail blood_core.ReadFault.Inconsistent
     let world = eval_world(host.triple)
     let target_h = sig_identity(target_id)
