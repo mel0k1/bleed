@@ -104,10 +104,15 @@ priv struct ClangLinkerProbe {
 /// `-L` run after them is the search path, and everything after `probe_input` is the library tail.
 /// Answers `None` for a line without `-o`, without the probe object, with a truncated
 /// prefix, or with a token between the search dirs and the probe object that belongs to no
-/// bucket: the recipe never drops an argument `clang` asked its linker for.
+/// bucket: the recipe never drops an argument `clang` asked its linker for. It also answers
+/// `None` when a `"`- or ` "`-prefixed line before a matching linker line ends inside an unclosed
+/// double quote.
 priv fn parse_clang_link_dry_run(output: str, probe_input: str) -> Option<ClangLinkerProbe> {
     for raw_line in output.split("\n") {
-        let tokens = tokenize_clang_dry_run_line(raw_line)
+        let .Some(tokens) = tokenize_clang_dry_run_line(raw_line) else {
+            if raw_line.starts_with(" \"") || raw_line.starts_with("\"") { return .None }
+            continue
+        }
         if tokens.len() < 4 { continue }
         let out_at: Option<u64> = Option.None
         let seen_input = false
