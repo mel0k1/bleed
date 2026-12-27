@@ -1873,7 +1873,7 @@ jobs:
           $app = Join-Path $smoke "app"
           New-Item -ItemType Directory -Force -Path (Join-Path $app "src") | Out-Null
           $utf8 = [System.Text.UTF8Encoding]::new($false)
-          [System.IO.File]::WriteAllText((Join-Path $app "package.blood"), "Package { name: `"app`", src: `"src`", entry: `"app.main`", batches: [Batch { name: `"app`", include: [`"src/`"] }] }`n", $utf8)
+          [System.IO.File]::WriteAllText((Join-Path $app "package.blood"), "Package { name: `"app`", src: `"src`", entry: `"app.main`" }`n", $utf8)
           [System.IO.File]::WriteAllText((Join-Path $app "src\main.blood"), "namespace app;`npub fn main() -> u8 { 37 }`n", $utf8)
           [System.IO.File]::WriteAllText((Join-Path $app "src\main_tests.blood"), "namespace app;`ntest `"installed k2: main answers 37`" { assert main() == 37u8 }`n", $utf8)
           Push-Location -LiteralPath $app
