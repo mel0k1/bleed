@@ -4173,6 +4173,10 @@ for _tf in   compiler/drive/cli/rewrite/hints_tests.blood   compiler/drive/cli/r
 do
   put_file r57 "$_tf" 'test "t" {}'
 done
+put_file r57 compiler/drive_core/terminal_text.blood 'fn f() -> u32 { 1 }'
+put_file r57 compiler/diag/span_tests.blood 'test "t" {}'
+put_file r57 compiler/drive_core/snippet_tests.blood 'test "t" {}'
+put_file r57 compiler/emit/direct/receipt/verify_tests.blood 'test "t" {}'
 commit_all r57 base
 
 _r57_seq=0
@@ -4193,6 +4197,7 @@ compiler/drive/cli.blood|compiler/drive/lint/dead_tests.blood
 compiler/drive/lint/config.blood|compiler/drive/session/prepare_readonly_tests.blood
 compiler/drive_core/toolchain/clang_config.blood|compiler/drive_core/toolchain/clang_config_tests.blood compiler/drive_core/toolchain/direct_ld_tests.blood compiler/drive_core/toolchain/link_exec_tests.blood compiler/drive_core/toolchain/link_toolchain_tests.blood compiler/drive_core/toolchain/lld_tests.blood compiler/drive_core/toolchain/win_lld_tests.blood compiler/emit/cc/toolcache_tests.blood compiler/emit/darwin_shim_tests.blood compiler/emit/link_proof_tests.blood
 compiler/drive_core/workspace/locked_cache.blood|compiler/drive/packages/cli_tests.blood compiler/drive/packages/fetch_tests.blood compiler/drive_core/workspace/lock_tests.blood compiler/drive_core/workspace/pkg_manifest_tests.blood compiler/drive_core/workspace/ws_sibling_tests.blood
+compiler/drive_core/terminal_text.blood|compiler/diag/scalpel_tests.blood compiler/diag/span_tests.blood compiler/drive_core/snippet_tests.blood compiler/emit/direct/receipt/verify_tests.blood
 compiler/emit/dev/selection.blood|compiler/emit/dev/index_tests.blood compiler/emit/dev_incremental_tests.blood
 compiler/emit/dev/projection.blood|compiler/emit/cache_key_prop_tests.blood compiler/emit/dev/index_tests.blood compiler/emit/dev_incremental_tests.blood
 compiler/emit/cc_digest.blood|compiler/drive/build/incremental_diff_tests.blood compiler/drive/build/ref_swap_tests.blood compiler/emit/cache_key_prop_tests.blood compiler/emit/cc_tests.blood

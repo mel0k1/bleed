@@ -659,6 +659,12 @@ while IFS= read -r f; do
       pick "compiler/drive/packages/fetch_tests.blood"
       pick "compiler/drive/packages/cli_tests.blood"
       ;;
+    compiler/drive_core/terminal_text.blood)
+      pick "compiler/diag/scalpel_tests.blood"
+      pick "compiler/diag/span_tests.blood"
+      pick "compiler/drive_core/snippet_tests.blood"
+      pick "compiler/emit/direct/receipt/verify_tests.blood"
+      ;;
     compiler/emit/dev/selection.blood|compiler/emit/dev/projection.blood)
       pick "compiler/emit/dev/index_tests.blood"
       pick "compiler/emit/dev_incremental_tests.blood"
