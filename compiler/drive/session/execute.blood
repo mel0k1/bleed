@@ -1107,20 +1107,23 @@ priv fn qv2_run_in_resident_body(raw_inv: CliInvocation, root: str, mut lib: Que
         let out = qv2_refusal_for(.Rejected(move faults), owner.owner(), mut capture, request, fmt, inv.errors, opts.script_source)
         return out
     }
+    let backing_readiness = AdmitBackingReadiness.NeedsCheck
     if !script_default_ns && !borrowed && policy.store_cap() is .Some(scap) {
         let can_stage_scoped = request.index is .BranchGreen
             && ((cmd is .Check { names, .. } && names.len() != 0) || cmd is .Build { .. })
             && qv2_root_matches_recorded(mut disk, db, branch, root)
         let can_reset = accept_head || request.index is .Selection || can_stage_scoped
         if can_reset && reset_policy is .Allow {
-            let reset = admit_reset_stale_backing(
+            let outcome = admit_reset_stale_backing(
                 scap, policy, mut owner, request.upstream,
                 writer, label, inv.verb, request.sync,
             )
-            observed_anchor = if reset is .Uncertain { .None } else { .Some(owner.anchor()) }
+            observed_anchor =
+                if outcome.reset is .Uncertain { .None } else { .Some(owner.anchor()) }
+            backing_readiness = outcome.readiness
         }
     }
-    if admit_require_backing_ready(owner) is .Err(err) {
+    if backing_readiness is .NeedsCheck && admit_require_backing_ready(owner) is .Err(err) {
         if err is .Superseded { retry_fault = .Retryable }
         return qv2_run_open_err(err, store_dir, fmt, request.index)
     }
