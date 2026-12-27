@@ -5,8 +5,8 @@ namespace compiler;
 @derive(Copy, Eq)
 pub enum NativeOpGap {
     ArenaRestore, ArenaSave, BitcastWidth, BufStrView, CellRuntime, Crc32Ieee, CryptoAesCtrXor, CryptoGhashBlocks, CryptoSha1Blocks, CryptoSha512Blocks, FloatBinary, FloatCast, FloatSwitch,
-    FloatToIntCast, Fork, HostIo, IntBinary, IntCast, IntClmul, IntFloatNeg, IntToFloatCast,
-    MonotonicNs, NoTlsProvider,
+    FloatToIntCast, Fork, HostIo, IntBinary, IntCast, IntClmul, CompressBits, ExpandBits, Crc32cRawU64,
+    IntFloatNeg, IntToFloatCast, MonotonicNs, NoTlsProvider,
     PerfCounter, QuoteDef, RecursiveFieldRuntime, RtFreeGuarded, RtTrap, SiteHere, StrConcat, StrFromChar,
     BufPushWithinCap, StrFromUtf8Unchecked, StrPush, StrSlice, TestCheckRuntime, VolatileLoad, VolatileStore, VolatileZero, WallNs
 }
@@ -91,6 +91,9 @@ pub fn NativeOpGap.text(r: NativeOpGap) -> str {
         .IntBinary => "integer binary"
         .IntCast => "integer cast"
         .IntClmul => "integer clmul"
+        .CompressBits => "compress_bits"
+        .ExpandBits => "expand_bits"
+        .Crc32cRawU64 => "crc32c_raw_u64"
         .IntFloatNeg => "integer float-negation"
         .IntToFloatCast => "int-to-float cast"
         .MonotonicNs => "MonotonicNs"
