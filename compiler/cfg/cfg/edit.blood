@@ -118,6 +118,13 @@ pub fn PlaceIndex.step(mut ix: PlaceIndex, mut g: Cfg, up: PlaceId, step: Step, 
     }
 }
 
+/// Extend `place` with one interned `Step.Deref` per element type in `elems`.
+priv fn cfg_apply_derefs(mut ix: PlaceIndex, mut g: Cfg, place: PlaceId, elems: [blood.TyId]) -> PlaceId {
+    let cur = place
+    for ety in elems { cur = ix.step(mut g, cur, .Deref, ety) }
+    cur
+}
+
 /// Interns the one-level siblings of every projected local place's ancestors: a tuple's items,
 /// or a non-linear, non-union single-hop struct's or variant's fields (a linear nominal is never
 /// split), so ownership sees every part a projection leaves behind. Silently skips ancestors with
