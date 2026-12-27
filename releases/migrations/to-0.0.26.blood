@@ -277,5 +277,10 @@ Migration {
 
         // `git.pack.RawObject` folded into `git.object.Object` (same package).
         .Rename { from: "git.pack.RawObject", to: "git.object.Object", origin: .Blood }
+
+        // `tui.TextAlign` and `ui.terminal.Srgb` folded onto their canonical twins.
+        // Callers naming them directly should declare `ui.tokens` / `vt` in `package.blood`.
+        .Rename { from: "tui.TextAlign", to: "ui.tokens.TextAlign", origin: .Blood }
+        .Rename { from: "ui.terminal.Srgb", to: "vt.Rgb", origin: .Blood }
     ]
 }
