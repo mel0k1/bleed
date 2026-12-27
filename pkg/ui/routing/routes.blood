@@ -386,7 +386,7 @@ priv fn focused_offscreen_field(window: u64, m: Membership, d: Decl, shown: Show
         if (shown.state[i] & FOCUS) == 0u8 { continue }
         if !std.f32.is_finite(shown.alpha[i]) || !(shown.alpha[i] > 0.0) { return .None }
         let at = shown.presented[i]
-        if !std.f32.is_finite(at.w) || !std.f32.is_finite(at.h) || !(at.w > 0.0 && at.h > 0.0) { return .None }
+        if !finite_rect(at) || !(at.w > 0.0 && at.h > 0.0) { return .None }
         let clipped = clip_to(shown.clip[i], at)
         if clipped.w > 0.0 && clipped.h > 0.0 { return .None }
         if node_in_disabled_subtree(d, i) || focus_occluded(d, shown, f.id) { return .None }
@@ -415,7 +415,7 @@ priv fn focused_offscreen_input(window: u64, m: Membership, d: Decl, shown: Show
     if shown.id[i] != focus || d.kind[i] is .Scroll || !is_input_handler_node(d, i) { return .None }
     if !std.f32.is_finite(shown.alpha[i]) || !(shown.alpha[i] > 0.0) { return .None }
     let at = shown.presented[i]
-    if !std.f32.is_finite(at.w) || !std.f32.is_finite(at.h) || !(at.w > 0.0 && at.h > 0.0) { return .None }
+    if !finite_rect(at) || !(at.w > 0.0 && at.h > 0.0) { return .None }
     let clipped = clip_to(shown.clip[i], at)
     if clipped.w > 0.0 && clipped.h > 0.0 { return .None }
     if node_in_disabled_subtree(d, i) || focus_occluded(d, shown, focus) { return .None }
@@ -517,8 +517,7 @@ fn Routing.prepare_at(mut r: Routing, mut latch: ui.authority.DisplayedLatch, m:
                     if u < live && shown.id[u] == ref_id {
                         let visible = !is_owned || (
                             std.f32.is_finite(shown.alpha[u]) && shown.alpha[u] > 0.0
-                            && std.f32.is_finite(shown.presented[u].w)
-                            && std.f32.is_finite(shown.presented[u].h)
+                            && finite_rect(shown.presented[u])
                             && shown.presented[u].w > 0.0 && shown.presented[u].h > 0.0
                         )
                         if visible {
@@ -945,9 +944,7 @@ fn Scene.refresh_input_focused_rect<Msg>(mut w: Scene<Msg>, allow_shown: bool) {
                 && w.slab.shown.id[i].bits == cur.owner.key
                 && i < w.slab.v.decl.owner_gen.len() && w.slab.v.decl.owner_gen[i] == cur.owner.gen {
                 let at = w.slab.shown.presented[i]
-                if std.f32.is_finite(at.x) && std.f32.is_finite(at.y)
-                    && std.f32.is_finite(at.w) && std.f32.is_finite(at.h)
-                    && at.w > 0.0 && at.h > 0.0 {
+                if ui.engine.finite_rect(at) && at.w > 0.0 && at.h > 0.0 {
                     w.eph.input_focused_rect = at
                 }
             }

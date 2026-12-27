@@ -493,7 +493,7 @@ pub fn a11y_node_rect(decl: ui.engine.Decl, shown: ui.engine.Shown, i: u64) -> u
 priv fn a11y_local_area(decl: ui.engine.Decl, shown: ui.engine.Shown, i: u64, in_scroll: bool, in_inner_clip: bool) -> ui.Rect {
     if i >= shown.live_row_len() { return ui.engine.empty_clip() }
     let area = a11y_node_rect(decl, shown, i)
-    if !std.f32.is_finite(area.w) || !std.f32.is_finite(area.h) || !(area.w > 0.0 && area.h > 0.0) {
+    if !finite_rect(area) || !(area.w > 0.0 && area.h > 0.0) {
         return ui.engine.empty_clip()
     }
     if !in_scroll {
@@ -678,7 +678,7 @@ priv fn a11y_node_area(
     if i < clips.overflow_until { return a11y_local_area(decl, shown, i, true, in_inner_clip) }
     if i >= shown.live_row_len() { return ui.engine.empty_clip() }
     let area = a11y_node_rect(decl, shown, i)
-    if !std.f32.is_finite(area.w) || !std.f32.is_finite(area.h) || !(area.w > 0.0 && area.h > 0.0) {
+    if !finite_rect(area) || !(area.w > 0.0 && area.h > 0.0) {
         return ui.engine.empty_clip()
     }
     if clips.sp > 0u64 && clips.frames[clips.sp - 1u64].has_clip {
