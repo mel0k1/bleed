@@ -4008,6 +4008,134 @@ int main(void) {
     }
 }
 
+test "Linux text_linux and ui_text_measure disable liga and clig on fixed-width faces" {
+    if std.os.target_os() != 0u8 { return }
+    provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
+        let cf = run(["pkg-config", "--cflags", "freetype2", "harfbuzz", "fontconfig"])?
+        let lf = run(["pkg-config", "--libs", "freetype2", "harfbuzz", "fontconfig"])?
+        if !(cf.status is .Code(0)) || !(lf.status is .Code(0)) { return }
+        let cap = r##"#define _POSIX_C_SOURCE 200809L
+#include <assert.h>
+#include <hb-ft.h>
+#include <math.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+static unsigned int g_nf = 99u;
+static bool g_fixed, g_no_liga, g_no_clig;
+static void cap_hb_shape(hb_font_t *font, hb_buffer_t *buf, const hb_feature_t *f, unsigned nf) {
+    FT_Face ft = hb_ft_font_get_face(font);
+    assert(ft != NULL);
+    g_fixed = FT_IS_FIXED_WIDTH(ft);
+    g_nf = nf;
+    g_no_liga = g_no_clig = false;
+    for (unsigned int i = 0u; i < nf; i++) {
+        bool global = f[i].start == HB_FEATURE_GLOBAL_START && f[i].end == HB_FEATURE_GLOBAL_END;
+        if (global && f[i].tag == HB_TAG('l', 'i', 'g', 'a') && f[i].value == 0u) g_no_liga = true;
+        if (global && f[i].tag == HB_TAG('c', 'l', 'i', 'g') && f[i].value == 0u) g_no_clig = true;
+    }
+    hb_shape(font, buf, f, nf);
+}
+static void assert_matches_face(void) {
+    assert(g_fixed ? (g_nf == 2u && g_no_liga && g_no_clig) : (g_nf == 0u));
+    g_nf = 99u;
+}
+#define hb_shape cap_hb_shape
+"##
+        let t_body = r##"#include "pkg/ui/linux/text_linux.c"
+static uint32_t shape_face(UiText *t, uint32_t face, const char *s, GlyphInst *out) {
+    TextRun tr = { .rect = (blood_f32x4){ 0.0f, 0.0f, 400.0f, 32.0f },
+        .byte_len = (uint32_t)strlen(s), .size_milli = 16u * 64u, .face = (uint8_t)face,
+        .rgba = { 255u, 255u, 255u, 255u } };
+    ClipRect clips[4];
+    uint32_t cn = 0u;
+    return ui_text_shape(t, &tr, 1u, (const uint8_t *)s, tr.byte_len, false, out, 0u, 32u,
+                         clips, &cn, 4u, 0u);
+}
+int main(void) {
+    UiText *t = ui_text_create(1.0f);
+    assert(t != NULL);
+    GlyphInst out[32] = { 0 };
+    SizedFont *mono = get_font(t, UI_FACE_MONO, 16u * 64u);
+    if (mono && FT_IS_FIXED_WIDTH(mono->ft)) {
+        (void)shape_face(t, UI_FACE_MONO, "file fi", out);
+        assert(g_fixed);
+        assert_matches_face();
+    }
+    SizedFont *sans = get_font(t, 0u, 16u * 64u);
+    if (sans && !FT_IS_FIXED_WIDTH(sans->ft)) {
+        (void)shape_face(t, 0u, "file fi", out);
+        assert(!g_fixed);
+        assert_matches_face();
+    }
+    const char *nimbus = "Nimbus Mono PS";
+    if (ui_text_register_face(t, UI_FACE_USER, (const uint8_t *)nimbus, strlen(nimbus), 0u)) {
+        SizedFont *nf = get_font(t, UI_FACE_USER, 16u * 64u);
+        if (nf && FT_IS_FIXED_WIDTH(nf->ft)) {
+            assert(shape_face(t, UI_FACE_USER, "file fi", out) == 6u);
+            float w_fi = 0.0f, w_xx = 0.0f;
+            const Shaped *sg = NULL;
+            assert(shape(t, nf, NULL, (const uint8_t *)"file fi", 7u, &w_fi, &sg) == 7u);
+            assert(shape(t, nf, NULL, (const uint8_t *)"xxxx xx", 7u, &w_xx, &sg) == 7u);
+            assert(fabsf(w_fi - w_xx) <= 0.01f);
+        }
+    }
+    ui_text_destroy(t);
+    return 0;
+}
+"##
+        let td = std.r#test.TempDir.with_prefix("ui_linux_noliga")?
+        defer std.r#test.TempDir.close_quiet(move td)
+        let hb_cf: Vec<str> = [
+            "-Wall", "-Wextra", "-Wshadow", "-Werror",
+            "-I.", "-Ipkg/ui/linux", "-Ipkg/ui/mac",
+        ]
+        hb_cf.append_cloned(std.text.split_whitespace(cf.stdout))
+        let hb_lf = with_rpath_flags(std.text.split_whitespace(lf.stdout))
+        hb_lf.push("-lm")
+        let bpath = td.join("noliga.bin")?
+        assert_built(cc_compile(
+            td.join("noliga.c")?, "$cap$t_body", hb_cf, hb_lf, .Some(bpath.clone()),
+        )?)
+        assert run([bpath])?.status is .Code(0)
+
+        let m_body = r##"#include "pkg/ui/linux/wgpu_linux.c"
+#if !UI_LINUX_MEASURE_DIRECT_HB
+#error "probe must compile the direct HarfBuzz measurement path"
+#endif
+int main(void) {
+    UiText *t = ui_text_create(1.0f);
+    assert(t != NULL);
+    const uint8_t *fi = (const uint8_t *)"file fi", *xx = (const uint8_t *)"xxxx xx";
+    const uint8_t *nimbus = (const uint8_t *)"Nimbus Mono PS";
+    assert(ui_text_measure(t, 1.0f, fi, 7u, 16.0f, UI_FACE_MONO, NULL, 0u) > 0.0f);
+    assert_matches_face();
+    assert(ui_text_measure(t, 1.0f, fi, 7u, 16.0f, 0u, NULL, 0u) > 0.0f);
+    assert_matches_face();
+    MeasureFaceFile nff = { 0 };
+    if (ui_measure_resolve_spec(g_measure.ft, (const char *)nimbus, 14u, 0u, &nff)) {
+        float w_fi = ui_text_measure(t, 1.0f, fi, 7u, 16.0f, 0u, nimbus, 14u);
+        assert(w_fi > 0.0f);
+        bool nfixed = g_fixed;
+        assert_matches_face();
+        float w_xx = ui_text_measure(t, 1.0f, xx, 7u, 16.0f, 0u, nimbus, 14u);
+        if (nfixed) assert(fabsf(w_fi - w_xx) < 0.01f);
+    }
+    ui_text_destroy(t);
+    return 0;
+}
+"##
+        let m_cf: Vec<str> = ["-pthread", "-DUI_LINUX_HAS_WGPU=0"]
+        m_cf.append_cloned(hb_cf)
+        m_cf.push("pkg/ui/linux/text_linux.c")
+        let mbpath = td.join("noliga_measure.bin")?
+        assert_built(cc_compile(
+            td.join("noliga_measure.c")?, "$cap$m_body", m_cf, hb_lf, .Some(mbpath.clone()),
+        )?)
+        assert run([mbpath])?.status is .Code(0)
+    }
+}
+
 test "shared ui_inbox never-drop eviction and LinuxShell quit latch preserve EV_UP, UI_EV_KEY_UP, UI_EV_COMMIT, and EV_QUIT" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
         let h: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.h")?
