@@ -113,8 +113,8 @@ pub enum Op {
     /// place; the ownership pass reads it as the point a view of one of `locals` may no longer be
     /// held (`blood.Code.ViewEscapes`), since the storage it reads is freed at this scope's exit.
     ScopeEnd { @blood.cfg.MapIds(scope: true) locals: Vec<blood.LocalId> }
-    /// A spliced call still borrows this argument at activation, even if its body never
-    /// reads it. Like ScopeEnd this is an ownership marker with no runtime instruction.
+    /// A spliced call or exclusive `for` turn still borrows this place at activation, even if its
+    /// body never reads it. Like ScopeEnd this is an ownership marker with no runtime instruction.
     SpliceMut { site: UseId }
 }
 
