@@ -847,7 +847,7 @@ priv fn qv2_run_in_resident_body(mut daemon: Option<DaemonState>, raw_inv: CliIn
             probed_key = probe_key
             probed_key_set = true
             let probe_stats = stat_v3_load(mut disk, "$cache_root/sources.stat", probe_key)
-            match pkg_discover_checkout_for_run(mut disk, root, mut probe_stats, true, false, false, pkg_auto_fetch_policy(inv, lib.frozen || opts.force_scratch_artifacts), daemon is .Some) {
+            match pkg_discover_checkout_for_run(mut disk, root, mut probe_stats, true, false, false, pkg_auto_fetch_policy(inv, lib.frozen || opts.force_scratch_artifacts), daemon is .Some, qv2_discover_image(identity, inv.read_only_store || lib.frozen || opts.force_scratch_artifacts, request.mode)) {
                 .Ready { value } => {
                     let fits = blood.drive_core.load_purpose_takes_tests(value.program.purpose)
                     seal_matches_build = fits
@@ -960,7 +960,7 @@ priv fn qv2_run_in_resident_body(mut daemon: Option<DaemonState>, raw_inv: CliIn
     } else { StatCacheV3 {} }
     let discovered = match move pre_discovered {
         .Some(disc) => disc
-        .None => match pkg_discover_checkout_for_run(mut disk, root, mut stats, read_stats, qv2_wants_tests(cmd, inv.read_only_store), inv.read_only_store && cmd is .Build, pkg_auto_fetch_policy(inv, lib.frozen || opts.force_scratch_artifacts), daemon is .Some) {
+        .None => match pkg_discover_checkout_for_run(mut disk, root, mut stats, read_stats, qv2_wants_tests(cmd, inv.read_only_store), inv.read_only_store && cmd is .Build, pkg_auto_fetch_policy(inv, lib.frozen || opts.force_scratch_artifacts), daemon is .Some, qv2_discover_image(identity, inv.read_only_store || lib.frozen || opts.force_scratch_artifacts, request.mode)) {
             .Ready { value } => value
             .NeedsClientFetch { text } => {
                 qv2_put_resident_opt_session(mut resident, move frozen_owner)
@@ -1121,7 +1121,7 @@ priv fn qv2_run_in_resident_body(mut daemon: Option<DaemonState>, raw_inv: CliIn
             product.key = .Some(key)
         }
         if qv2_build_product_layer1_ok("${inv.db}/k2-objects", product, inv, lib, disk) {
-            if build_product_hit(mut product, mut disk, inv, root, owner) is .Some(answer) {
+            if build_product_hit(mut product, mut disk, inv, root, owner, identity) is .Some(answer) {
                 warnings = move product.warnings
                 if read_stats { if policy.write_cap() is .Some(wcap) { admit_save_stats(wcap, mut disk, stat_path, stat_key, stats) } }
                 qv2_record_seal_hit(mut prof)
