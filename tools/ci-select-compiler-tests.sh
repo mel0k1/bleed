@@ -61,7 +61,6 @@ usage() { awk 'NR == 1 { next } !/^#/ { exit } { sub(/^# ?/, ""); print }' "$0";
 die() { printf 'tools/ci-select-compiler-tests.sh: %s\n' "$*" >&2; exit 2; }
 is_test_file() {
   case $1 in
-    compiler/eval/interp_test.blood) return 1 ;;
     *_tests.blood|*_test.blood|*_spec.blood|*/tests.blood|*_tests.blood\"|*_test.blood\"|*_spec.blood\"|*/tests.blood\") return 0 ;;
     *) return 1 ;;
   esac
