@@ -255,5 +255,8 @@ Migration {
         .Rename { from: "ui.FieldSelection.end", to: "ui.doc.Selection.end", origin: .Blood }
         .Rename { from: "ui.FieldSelection.empty", to: "ui.doc.Selection.is_empty", origin: .Blood }
         .Note { symbol: "ui.FieldSelection.empty", message: "update receiver dot-calls s.empty() to s.is_empty()", origin: .Blood }
+
+        // `git.pack.RawObject` folded into `git.object.Object` (same package).
+        .Rename { from: "git.pack.RawObject", to: "git.object.Object", origin: .Blood }
     ]
 }
