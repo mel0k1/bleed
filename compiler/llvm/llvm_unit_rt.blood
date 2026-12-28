@@ -491,6 +491,7 @@ priv fn write_unit_runtime(rt: RtInput, image: CrashImage) -> str fails { BodyGa
             push_darwin_shared_tls_accessors(mut out)
         }
         push_objc_try_thunk(mut out, target, rt.apple_objc, mode)
+        push_elf_pie_module_flags(mut out, target, mode)
         out.push("\n${unit_attrs_for(unit_unwind_for(target, rt.apple_objc, mode), target, rt.target_attrs)}")
     }
     out
