@@ -349,14 +349,22 @@ pub fn BodyDomains.seed_oracle(mut d: BodyDomains, g: blood.cfg.Cfg, env: blood.
         }
     }
     if extra.len() > 0 {
+        let folded_extra: Set<u32> = Set.new()
         let need_cross = for path in extra {
             let pi = blood.Ordinal.index(path)
-            if d.path_view_slot[pi] is Option.None && d.tree.paths[pi].root is blood.cfg.Root.Temp { break true }
+            if d.path_view_slot[pi] is Option.None
+                && d.tree.paths[pi].root is blood.cfg.Root.Temp
+                && !skip_folded_extra(d.tree, d.path_view_slot, d.type_slot_count, d.catch_all_roots, d.cut_slots, mut folded_extra, path) {
+                break true
+            }
         } else { false }
         let cross: Vec<bool> = if need_cross { compute_cross_block_temps(g, d.op_touch_off, d.op_touches, d.op_def_temp) } else { [] }
         for path in extra {
             let pi = blood.Ordinal.index(path)
-            if d.path_view_slot[pi] is Option.Some { continue }
+            if d.path_view_slot[pi] is Option.Some
+                || skip_folded_extra(d.tree, d.path_view_slot, d.type_slot_count, d.catch_all_roots, d.cut_slots, mut folded_extra, path) {
+                continue
+            }
             inherit_cut_slot(d.tree, d.path_view_slot, d.catch_all_roots, d.unslotted_cut_roots, mut d.cut_slots, path)
             let vid: ViewSlotId = blood.Ordinal.of(d.view_slots.len())
             d.path_view_slot[pi] = Option.Some(vid)
