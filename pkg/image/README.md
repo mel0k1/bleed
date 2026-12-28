@@ -20,7 +20,7 @@ doesn't certify the raster. `image.probe` returns `None` on any inspection error
 
 | Format | Decode | Encode |
 |---|---|---|
-| PNG | Gray, gray-alpha, RGB, RGBA and indexed; legal 1/2/4/8/16-bit depths, tRNS, Adam7 | `png_encode(src)` writes RGB8 if opaque, otherwise RGBA8 |
+| PNG | Gray, gray-alpha, RGB, RGBA and indexed; legal 1/2/4/8/16-bit depths, tRNS, Adam7 | `png_encode(src)` writes RGB8 if opaque, otherwise RGBA8; `png_encode_16(src)` writes 16-bit PNG |
 | JPEG | 8-bit Huffman sequential and progressive, L/RGB/YCbCr/CMYK/YCCK; scaled decode below | `jpeg_encode(src, quality)` writes baseline 4:4:4; `jpeg_encode_420(src, quality)` writes baseline 4:2:0. Both take quality 1–100 |
 | GIF | First image, or iterate a composited animation below | `gif_encode(src)` writes one exact GIF89a frame; at most 256 RGBA colors, alpha 0/255, one transparent color |
 | WebP | VP8, VP8L, ALPH; first frame of an animation | `webp_encode(src)` writes lossless VP8L, up to 16,384 per side |
@@ -34,6 +34,20 @@ JPEG and PPM keep the straight color channels and discard alpha. Use
 `image.flatten_rgba(src, 0xffffff)` first to composite onto white. GIF refuses
 unrepresentable colors with `Unsupported`; quantization is a caller decision.
 PPM scales against the declared maximum, rounding ties to even.
+
+`png_decode_16(bytes, caps)` decodes 16-bit grayscale, gray-alpha, RGB and RGBA
+PNGs into an `Image16` with exact native-endian `u16` samples (preserving both
+bytes of each big-endian PNG sample), including Adam7 and all five filter types;
+`tRNS` promotes grayscale to gray-alpha and RGB to RGBA. It probes with
+`image_source` first, propagating probe errors; once probed, other formats,
+other bit depths and indexed PNGs fail with `Unsupported`. Its `color` field is a
+`ColorType` (`.Gray`, `.GrayAlpha`, `.Rgb` or `.Rgba`), and `samples` stores
+values row by row. `png_encode_16(src)` writes a non-interlaced 16-bit PNG using
+adaptive per-row filtering and the existing zlib path. `Image16.to_rgba8(src)`
+returns straight RGBA8 by keeping each sample's high byte. `Image16.validate` and
+`pixel_samples16` enforce the caller pixel cap, `MAX_RASTER_PIXELS` and the
+256 MiB `MAX_RASTER_SAMPLES16` ceiling; both 16-bit PNG functions also keep the
+256 MiB filtered-stream limit.
 
 For PNG, `decode` and `png_decode(bytes, caps, .Libpng)` compare the original
 samples to the tRNS key, then strip the low byte of 16-bit samples.
