@@ -179,6 +179,117 @@ priv fn eval_frame_in(fn_: compiler.BirFunction, i: u32, args: Vec<Val>, mut clo
     spare
 }
 
+/// Whether `ty` names `BirTypeNode.Str` in `m`.
+priv fn eval_ty_is_str(m: compiler.BirModule, ty: u32) -> bool {
+    ty.to_u64() < m.types.len() && m.types[ty.to_u64()] is .Str
+}
+
+/// Whether the cell addressed by `place` in function or const-init `func` peels to `view str`.
+priv fn eval_place_cell_is_view_str(
+    m: compiler.BirModule,
+    func: u32,
+    place: compiler.BirPlace,
+) -> bool {
+    let root = place.root.to_u64()
+    let cty = match eval_entry_fn(m, func) {
+        .Some(.Func(index)) => {
+            let fn_ = m.functions[index].function
+            if root >= fn_.slots.len() { return false }
+            compiler.place_cell_ty(m, fn_, place, compiler.place_ty(fn_, place))
+        }
+        .Some(.Const(index)) => {
+            let fn_ = m.consts[index].init_fn
+            if root >= fn_.slots.len() { return false }
+            compiler.place_cell_ty(m, fn_, place, compiler.place_ty(fn_, place))
+        }
+        .None => return false
+    }
+    compiler.peels_to_view_str(m, cty)
+}
+
+/// Whether passing `arg` from `caller_func` to `param` widens a `view str` into a read `str`,
+/// matching native `CallStage.ViewStrAsStr` (including `ByPlace` trailing-`Deref` cells and thin
+/// `view` wrappers, since `eval_load_view` reads through `Deref` without staging).
+priv fn eval_call_arg_stages_view_str(
+    m: compiler.BirModule,
+    caller_func: u32,
+    arg: compiler.BirCallArg,
+    param: compiler.BirParam,
+) -> bool {
+    if !(param.convention is .Read) || !eval_ty_is_str(m, param.ty) { return false }
+    match arg {
+        .ByValue { reg, convention: .Read } =>
+            eval_reg_type_of(m, caller_func, reg) is .Some(ty)
+                && compiler.peels_to_view_str(m, ty)
+        .ByPlace { place, convention: .Read } =>
+            eval_place_cell_is_view_str(m, caller_func, place)
+        .ByValue | .ByPlace => false
+    }
+}
+
+/// Tags a widened `view str` with `STR_CAP_BORROWED` when it is a `Val.StrRef` (any length, so
+/// cloning a short reserved bank inlines it instead of pinning its `CellId`) or a non-inline
+/// `Val.Str`, and `0` for an inline `Val.Str`. Matches native `stage_str_view_slot` and
+/// `push_view_str_as_owned` so cloning charges its allocation and drops a lender's capacity.
+priv fn eval_stage_view_str(move v: Val) -> Val {
+    match move v {
+        .Str { s, meta, .. } => {
+            let cap = if s.len() > compiler.SSO_MAX_LEN { std.rt.STR_CAP_BORROWED } else { 0 }
+            .Str { s, meta, cap }
+        }
+        .StrRef { id, meta, start, len, .. } => {
+            .StrRef { id, meta, start, len, cap: std.rt.STR_CAP_BORROWED }
+        }
+        other => other
+    }
+}
+
+/// Drops lent-byte tracking once cloning promotes a borrowed string to an owned heap block,
+/// avoiding double-billing against `clk.bytes_max` while the destination stays live.
+priv fn eval_cloned_str_lent(out: Val, lb: u64) -> u64 {
+    if lb != 0 && str_cap_is_owned(val_str_cap(out)) { 0 } else { lb }
+}
+
+priv fn eval_stage_call_args_in(
+    m: compiler.BirModule,
+    caller_func: u32,
+    fn_: compiler.BirFunction,
+    param_offset: u64,
+    args: Vec<compiler.BirCallArg>,
+    mut vals: Vec<Val>,
+) {
+    if param_offset >= fn_.params.len() { return }
+    let n = std.num.min(args.len(), fn_.params.len() - param_offset)
+    let lim = std.num.min(n, vals.len())
+    for k in 0..lim {
+        if eval_call_arg_stages_view_str(m, caller_func, args[k], fn_.params[param_offset + k]) {
+            let raw = std.mem.replace<Val>(mut vals[k], .Unit)
+            vals[k] = eval_stage_view_str(move raw)
+        }
+    }
+}
+
+/// Stages `view str` call arguments or captures widened to read `str` parameters on `callee`
+/// starting at `param_offset`.
+priv fn eval_stage_call_args(
+    m: compiler.BirModule,
+    caller_func: u32,
+    callee: u32,
+    param_offset: u64,
+    args: Vec<compiler.BirCallArg>,
+    mut vals: Vec<Val>,
+) {
+    match eval_entry_fn(m, callee) {
+        .Some(.Func(index)) => eval_stage_call_args_in(
+            m, caller_func, m.functions[index].function, param_offset, args, mut vals,
+        )
+        .Some(.Const(index)) => eval_stage_call_args_in(
+            m, caller_func, m.consts[index].init_fn, param_offset, args, mut vals,
+        )
+        .None => ()
+    }
+}
+
 /// Reads call argument `k` of `caller` at instruction `(bb, ip)`: a non-`Read` `ByValue`
 /// argument is detached from the harness tape when it is repeated later in `args` or is
 /// non-movable in a counted caller, while `Read`, `Inout`, and genuinely movable moves keep
@@ -240,6 +351,9 @@ priv fn eval_frame_direct_in(m: compiler.BirModule, mut bc: ByteCode, fn_: compi
             }
             if child_lent != 0u64 { clock.lent_bytes = clock.lent_bytes + child_lent; added_lent = child_lent }
             let v = eval_call_arg_read(m, mut bc, caller, call_args, k, bb, ip, mut h, mut clock)?
+            if eval_call_arg_stages_view_str(m, caller.func, call_args[k], fn_.params[k]) {
+                v = eval_stage_view_str(move v)
+            }
             if added_lent != 0u64 { clock.lent_bytes = clock.lent_bytes - added_lent; added_lent = 0u64 }
             vals.push(v); lbs.push(lb)
             child_lent = child_lent + lb
@@ -392,9 +506,22 @@ priv fn eval_load_view(p: compiler.BirPlace, f: EvalFrame, h: Heap) -> Val fails
     v
 }
 
-priv fn eval_inputs(m: compiler.BirModule, mut bc: ByteCode, bb: u64, ip: u64, args: Vec<compiler.BirCallArg>, caps: Vec<Val>, f: EvalFrame, mut h: Heap, mut clock: EvalClock) -> Vec<Val> fails { Trap, Gap } {
+priv fn eval_inputs(
+    m: compiler.BirModule,
+    mut bc: ByteCode,
+    callee: u32,
+    bb: u64,
+    ip: u64,
+    args: Vec<compiler.BirCallArg>,
+    caps: Vec<Val>,
+    f: EvalFrame,
+    mut h: Heap,
+    mut clock: EvalClock,
+) -> Vec<Val> fails { Trap, Gap } {
     let vals = eval_args_read_call(m, mut bc, f, args, bb, ip, mut h, mut clock)?
-    vals.append_cloned(caps); vals
+    eval_stage_call_args(m, f.func, callee, 0, args, mut vals)
+    vals.append_cloned(caps)
+    vals
 }
 
 /// Whether every projection of `projs` is a `Deref`. A place that only dereferences its root
@@ -520,13 +647,28 @@ priv fn eval_stack_owner(env: StackEnvResume, top: EvalFrame, stack: Vec<EvalRes
     fail Gap { what: "stack closure outlived its frame" }
 }
 
-priv fn eval_stack_env_inputs(env: StackEnvResume, f: EvalFrame, stack: Vec<EvalResume>, fib: Fibers, h: Heap) -> Vec<Val> fails { Trap, Gap } {
-    match eval_stack_owner(env, f, stack, fib)? {
-        StackOwnerAt.Caller { at } => eval_args_read(env.captures, stack[at].caller, h)?
-        StackOwnerAt.Top => eval_args_read(env.captures, f, h)?
-        StackOwnerAt.Fiber { fiber, at: Option.Some(d) } => eval_args_read(env.captures, fib.all[fiber].stack[d].caller, h)?
-        StackOwnerAt.Fiber { fiber, at: Option.None } => eval_args_read(env.captures, fib.all[fiber].f, h)?
+priv fn eval_stack_env_inputs(
+    m: compiler.BirModule,
+    callee: u32,
+    param_offset: u64,
+    env: StackEnvResume,
+    f: EvalFrame,
+    stack: Vec<EvalResume>,
+    fib: Fibers,
+    h: Heap,
+) -> Vec<Val> fails { Trap, Gap } {
+    let (owner_func, vals) = match eval_stack_owner(env, f, stack, fib)? {
+        .Caller(at) => (stack[at].caller.func, eval_args_read(env.captures, stack[at].caller, h)?)
+        .Top => (f.func, eval_args_read(env.captures, f, h)?)
+        .Fiber { fiber, at: .Some(d) } => (
+            fib.all[fiber].stack[d].caller.func,
+            eval_args_read(env.captures, fib.all[fiber].stack[d].caller, h)?,
+        )
+        .Fiber { fiber, at: .None } =>
+            (fib.all[fiber].f.func, eval_args_read(env.captures, fib.all[fiber].f, h)?)
     }
+    eval_stage_call_args(m, owner_func, callee, param_offset, env.captures, mut vals)
+    vals
 }
 
 /// Per-capture lent bytes for a stack closure's captures, read from their owner frame, or empty.
@@ -1034,6 +1176,15 @@ priv fn eval_inst(m: compiler.BirModule, index: Vec<Option<u32>>, bb: u64, ip: u
                 lb
             } else { 0u64 }
             let loaded = eval_load_view(place, f, h)?
+            // Verified `LoadPlace` widens `view str` to `str` only through a trailing `Deref`,
+            // which `bc_inst` already routes to `BC_SLOW`.
+            if op is .LoadPlace
+                && eval_reg_type_of(m, f.func, dst) is .Some(dty)
+                && eval_ty_is_str(m, dty)
+                && eval_place_cell_is_view_str(m, f.func, place)
+            {
+                loaded = eval_stage_view_str(move loaded)
+            }
             let copy = own is Option.Some(compiler.OwnershipOp.Copy { .. })
             if copy {
                 let hmk = heap_mark(h); let cmk = eval_clock_mark(clk)
@@ -1042,7 +1193,8 @@ priv fn eval_inst(m: compiler.BirModule, index: Vec<Option<u32>>, bb: u64, ip: u
                         eval_clone_owned_val(m, mut h, move loaded, ty, want_buf, mut clk, f)?
                     } else { loaded }
                     let out = eval_detach_tape_val(m, mut bc, f.func, dst, move out, mut h, mut clk, f)?
-                    eval_put_lent(mut f, di, move out, lb)
+                    let out_lb = eval_cloned_str_lent(out, lb)
+                    eval_put_lent(mut f, di, move out, out_lb)
                 } catch {
                     Trap { kind, func, steps, site, detail } => {
                         heap_rollback(mut h, hmk); eval_clock_restore(mut clk, move cmk)
@@ -1084,7 +1236,8 @@ priv fn eval_inst(m: compiler.BirModule, index: Vec<Option<u32>>, bb: u64, ip: u
                         eval_clone_owned_val(m, mut h, move v, ty, want_buf, mut clk, f)?
                     } else { v }
                     let out = eval_detach_tape_val(m, mut bc, f.func, dst, move out, mut h, mut clk, f)?
-                    eval_put_lent(mut f, di, move out, lb)
+                    let out_lb = eval_cloned_str_lent(out, lb)
+                    eval_put_lent(mut f, di, move out, out_lb)
                 } catch {
                     Trap { kind, func, steps, site, detail } => {
                         heap_rollback(mut h, hmk); eval_clock_restore(mut clk, move cmk)
@@ -1142,6 +1295,7 @@ priv fn eval_inst(m: compiler.BirModule, index: Vec<Option<u32>>, bb: u64, ip: u
                         eval_clone_owned_val(m, mut h, move v, ty, want_buf, mut clk, f)?
                     } else { v }
                     let out = eval_detach_tape_val(m, mut bc, f.func, src, move cloned, mut h, mut clk, f)?
+                    lb = eval_cloned_str_lent(out, lb)
                     eval_store(place, out, mut f, mut h, mut clk)?
                 } catch {
                     Trap { kind, func, steps, site, detail } => {
@@ -3014,14 +3168,22 @@ priv fn eval_run_loop<C: EvalDeadline>(m: compiler.BirModule, index: Vec<Option<
                     let pending_lent = eval_lents_total(val_lent)
                     if pending_lent != 0u64 { heap_check_bytes(clk, f.lent_bytes, pending_lent)?; clk.lent_bytes = clk.lent_bytes + pending_lent }
                     defer { if pending_lent != 0u64 { clk.lent_bytes = clk.lent_bytes - pending_lent } }
-                    let cap_vals = match stack_env { Option.Some(se) => eval_stack_env_inputs(se, f, stack, fib, h)?, Option.None => captures }
+                    let cap_vals = match stack_env {
+                        .Some(se) => eval_stack_env_inputs(
+                            m, func, call_args.len(), se, f, stack, fib, h,
+                        )?
+                        .None => captures
+                    }
                     let call_bb = pc.bb.to_u64(); let call_ip = if pc.ip > 0u64 { pc.ip - 1u64 } else { 0u64 }
                     if is_special {
                         // Intercepted calls bypass eval_call_enter, but a link gap still refuses the call.
                         if bc_gap(bc, func) is .Some(what) { fail Gap { what } }
                         let mk = eval_call_mark(h, clk, cap, fib)
                         try {
-                            let vals = eval_inputs(m, mut bc, call_bb, call_ip, call_args, cap_vals, f, mut h, mut clk)?
+                            let vals = eval_inputs(
+                                m, mut bc, func, call_bb, call_ip,
+                                call_args, cap_vals, f, mut h, mut clk,
+                            )?
                             if tape_pick(m, h, mut fib, func, vals, mut cap)? is Option.Some(v) {
                                 let dst_i = eval_at(f, dst)?
                                 tape_write_back(m, func, call_args, cap.tape, mut fib, mut f, mut h, mut clk)?
@@ -3065,14 +3227,20 @@ priv fn eval_run_loop<C: EvalDeadline>(m: compiler.BirModule, index: Vec<Option<
                             }
                         }
                     } else if !eval_has_harness_tape(clk) {
-                        let vals = eval_inputs(m, mut bc, call_bb, call_ip, call_args, cap_vals, f, mut h, mut clk)?
+                        let vals = eval_inputs(
+                            m, mut bc, func, call_bb, call_ip,
+                            call_args, cap_vals, f, mut h, mut clk,
+                        )?
                         eval_call_enter(m, mut bc, func, dst, has_args, move Option<Vec<Val>>.Some(vals), move val_lent, move stack_env, mut f, mut pc, mut stack, mut pool, mut fib, mut h, mut clk, mut cap)?
                         if fork is .Some { stack[stack.len() - 1].fork = fork }
                         false
                     } else {
                         let mk = eval_call_mark(h, clk, cap, fib)
                         try {
-                            let vals = eval_inputs(m, mut bc, call_bb, call_ip, call_args, cap_vals, f, mut h, mut clk)?
+                            let vals = eval_inputs(
+                                m, mut bc, func, call_bb, call_ip,
+                                call_args, cap_vals, f, mut h, mut clk,
+                            )?
                             eval_call_enter(m, mut bc, func, dst, has_args, move Option<Vec<Val>>.Some(vals), move val_lent, move stack_env, mut f, mut pc, mut stack, mut pool, mut fib, mut h, mut clk, mut cap)?
                             if fork is .Some { stack[stack.len() - 1].fork = fork }
                             false
