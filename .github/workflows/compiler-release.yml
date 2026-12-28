@@ -1193,7 +1193,6 @@ jobs:
           test "$version" = "$EXPECTED_VERSION"
           (cd "$boot_ws" && BLOOD_STD_STORE=0 "$stage/blood" build --std-store "$stage/std-store")
           test -s "$stage/std-store/sysroot.k2"
-          chmod -R u+rwX,go+rX,go-w "$stage/std-store"
           cp -R std "$bdev_src/std"
           cp -R pkg/binfmt pkg/tar "$bdev_src/pkg/"
           cp -R apps/bdev "$bdev_src/apps/bdev"
@@ -1327,9 +1326,6 @@ jobs:
           rm -rf "$unpack"
           mkdir -p "$unpack"
           tar -xzf "$dir/$archive" -C "$unpack"
-          if [ -d "$unpack/std-store" ] && [ ! -L "$unpack/std-store" ]; then
-            chmod -R u+rwX "$unpack/std-store"
-          fi
           [ -f "$unpack/blood" ] && [ ! -L "$unpack/blood" ] || die "Archive did not unpack a regular blood binary."
           chmod +x "$unpack/blood"
       - name: Provision clang and lld
@@ -1743,9 +1739,6 @@ jobs:
           rm -rf "$unpack"
           mkdir -p "$unpack"
           tar --no-same-owner -xzf "$dir/$archive" -C "$unpack"
-          if [ -d "$unpack/std-store" ] && [ ! -L "$unpack/std-store" ]; then
-            chmod -R u+rwX "$unpack/std-store"
-          fi
           [ -f "$unpack/blood" ] && [ ! -L "$unpack/blood" ] || die "Archive did not unpack a regular blood binary."
           chmod +x "$unpack/blood"
       - name: Install toolchain
@@ -1832,9 +1825,6 @@ jobs:
           rm -rf "$unpack"
           mkdir -p "$unpack"
           tar --no-same-owner -xzf "$dir/$archive" -C "$unpack"
-          if [ -d "$unpack/std-store" ] && [ ! -L "$unpack/std-store" ]; then
-            chmod -R u+rwX "$unpack/std-store"
-          fi
           [ -f "$unpack/blood" ] && [ ! -L "$unpack/blood" ] || die "Archive did not unpack a regular blood binary."
           chmod +x "$unpack/blood"
       - name: Provision clang and lld
@@ -1929,9 +1919,6 @@ jobs:
           rm -rf "$unpack"
           mkdir -p "$unpack"
           tar --no-same-owner -xzf "$dir/$archive" -C "$unpack"
-          if [ -d "$unpack/std-store" ] && [ ! -L "$unpack/std-store" ]; then
-            chmod -R u+rwX "$unpack/std-store"
-          fi
           [ -f "$unpack/blood" ] && [ ! -L "$unpack/blood" ] || die "Archive did not unpack a regular blood binary."
           chmod +x "$unpack/blood"
       - name: Provision clang and lld
