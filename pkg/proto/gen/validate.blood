@@ -405,6 +405,75 @@ priv fn validate_field_type(
     .Some(.Plain { typ })
 }
 
+priv fn scalar_is_int64(s: Scalar) -> bool {
+    match s {
+        .Int64 | .Uint64 | .Sint64 | .Fixed64 | .Sfixed64 => true,
+        .Double | .Float | .Int32 | .Uint32 | .Sint32 | .Fixed32 | .Sfixed32
+        | .Bool | .String | .Bytes => false,
+    }
+}
+
+priv fn field_type_is_message(ft: FieldType) -> bool {
+    match ft {
+        .Plain { typ } => field_is_message(typ),
+        // map<K, V> lowers to a synthetic repeated TYPE_MESSAGE entry field.
+        .Map => true,
+    }
+}
+
+priv fn field_option_error(
+    kind: FieldOptionConstraint, label: RawLabel, ft: FieldType,
+) -> Option<str> {
+    match kind {
+        .Jstype => if ft is .Plain { typ: .Scalar { scalar } } && scalar_is_int64(scalar) {
+            .None
+        } else {
+            .Some("jstype option only applies to 64-bit integer fields")
+        },
+        .Lazy => if field_type_is_message(ft) {
+            .None
+        } else {
+            .Some("lazy = true only applies to message fields")
+        },
+        .UnverifiedLazy => if field_type_is_message(ft) {
+            .None
+        } else {
+            .Some("unverified_lazy = true only applies to message fields")
+        },
+        .Weak => if ft is .Plain { typ: .Message }
+            && (label is .Singular || label is .Optional) {
+            .None
+        } else {
+            .Some("weak = true only applies to non-repeated message fields")
+        },
+    }
+}
+
+/// Checks deferred non-default standard field options once the field's type is resolved.
+priv fn validate_field_options(
+    mut b: Builder, file_idx: u64, field_offset: u64, label: RawLabel, ft: FieldType,
+) {
+    if file_idx >= b.field_options.len() { return }
+    let len = b.field_options[file_idx].len()
+    if len == 0 { return }
+    let found = std.slice.binary_search_by(
+        b.field_options[file_idx].view_of(),
+        { (e: FieldOptionCheck) -> std.Ordering => e.field_offset.cmp(field_offset) },
+    ) catch { NotFound => return }
+    let start = found
+    while start > 0 && b.field_options[file_idx][start - 1].field_offset == field_offset {
+        start -= 1
+    }
+    let i = start
+    while i < len && b.field_options[file_idx][i].field_offset == field_offset {
+        let check = b.field_options[file_idx][i]
+        i += 1
+        if field_option_error(check.kind, label, ft) is .Some(msg) {
+            add_diag(mut b, .IllegalTypeOrLabel, file_idx, check.span, msg, .None)
+        }
+    }
+}
+
 priv fn validate_oneof(mut b: Builder, file_idx: u64, scope: str, mut st: MsgState, raw: RawOneof) -> Option<Oneof> {
     let before: u64 = b.diags.len()
     if claim_member_name(mut b, file_idx, scope, mut st, "oneof", raw.name, raw.span) {
@@ -449,6 +518,7 @@ priv fn validate_oneof(mut b: Builder, file_idx: u64, scope: str, mut st: MsgSta
         }
         match validate_field_type(mut b, file_idx, scope, rf) {
             .Some(ft) => {
+                validate_field_options(mut b, file_idx, rf.span.offset, rf.label, ft)
                 fields.push(Field {
                     name: rf.name.clone(), number: rf.number.to_u32(), label: .Singular,
                     typ: ft, packed: rf.packed, span: rf.span, json_name: rf.json_name.clone(), deprecated: rf.deprecated,
@@ -485,6 +555,9 @@ priv fn validate_plain_field(mut b: Builder, file_idx: u64, scope: str, mut st: 
         }
     }
     let ftype: Option<FieldType> = validate_field_type(mut b, file_idx, scope, raw)
+    if ftype is .Some(ft) {
+        validate_field_options(mut b, file_idx, raw.span.offset, raw.label, ft)
+    }
     if raw.packed is .Some(_) {
         if raw.is_map {
             add_diag(mut b, .IllegalTypeOrLabel, file_idx, raw.span, "packed option is not allowed on map fields", .None)
@@ -661,16 +734,20 @@ priv fn build_service(mut b: Builder, file_idx: u64, package: str, raw: RawServi
     .Some(Service { name: raw.name.clone(), full_name: full, methods, deprecated: raw.deprecated, span: raw.span })
 }
 
-priv fn build_from_raw(move raws: Vec<RawFile>, grpc: bool) -> SchemaResult {
-    build_from_raw_with_types(move raws, grpc, [], [])
+priv fn build_from_raw(
+    move raws: Vec<RawFile>, grpc: bool, move field_options: Vec<Vec<FieldOptionCheck>>,
+) -> SchemaResult {
+    build_from_raw_with_types(move raws, grpc, [], [], move field_options)
 }
 
 priv fn build_from_raw_with_types(
     move raws: Vec<RawFile>, grpc: bool, move expected_types: Vec<FieldTypeExpectation>,
     move map_entries: Vec<FileMapEntries>,
+    move field_options: Vec<Vec<FieldOptionCheck>> = [],
 ) -> SchemaResult {
     let b: Builder = new_builder(move raws)
     b.expected_types = move expected_types
+    b.field_options = move field_options
     for i in 0..map_entries.len() {
         if b.path_index.lookup_str(map_entries[i].file_path) is .Some(fi) {
             for j in 0..map_entries[i].names.len() {
