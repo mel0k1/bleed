@@ -53,6 +53,7 @@ Gzip, Deflate and Zstandard are in `std.compress`.
 - `mcp`, `mcp.stdio` (early): MCP server and stdio
 - `quic` (early): QUIC through ngtcp2 and OpenSSL
 - `tls`, `tls.io`: TLS 1.3 and certificate checks; only `tls.io` uses sockets
+- `tls.openssl` (early): Linux OpenSSL 3 `tls.Tls`
 
 ## Text and search
 
