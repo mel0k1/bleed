@@ -1636,3 +1636,123 @@ test "bidi implicit resolution and L2 reordering perform zero heap allocations" 
     }
     exercise_bidi_reorder_zero_alloc(mut levels, mut runs, mut items, mut parallel)
 }
+
+priv fn assert_wrapped_with(
+    text: str, cols: u64, method: WidthMethod, want: [str],
+) needs { std.test.Asserts } {
+    let at: u64 = 0
+    let idx: u64 = 0
+    while at <= text.len() {
+        let line = ui.tokens.next_wrapped_line_with(text, cols, mut at, method)
+        assert idx < want.len()
+        assert text[line.start..line.end] == want[idx]
+        idx += 1
+    }
+    assert idx == want.len()
+}
+
+priv fn assert_wrapped(text: str, cols: u64, want: [str]) needs { std.test.Asserts } {
+    assert_wrapped_with(text, cols, .Unicode, want)
+}
+
+test "wrap_break_with breaks at ZWSP and between CJK glyphs while honoring UAX #14" {
+    assert_wrapped("hello\u{200B}world", 6, ["hello", "world"])
+    assert_wrapped("hello\u{200B}world", 20, ["hello\u{200B}world"])
+    assert_wrapped("\u{200B}abcd", 3, ["\u{200B}abc", "d"])
+    assert_wrapped("ab\u{200B}\u{200B}cd", 3, ["ab", "cd"])
+    assert_wrapped("xa \u{200B}x", 3, ["xa", "x"])
+    assert_wrapped("xa\u{200B} x", 3, ["xa", "x"])
+    assert_wrapped("xa\u{200B}  ", 3, ["xa"])
+    assert_wrapped("xa \u{200B}x", 2, ["xa", "x"])
+    assert_wrapped("xa \u{200B}", 2, ["xa"])
+    assert_wrapped("xa \u{200B} ", 2, ["xa"])
+    assert_wrapped("界\u{200B}", 1, ["界"])
+    assert_wrapped("界\u{200B}x", 1, ["界", "x"])
+    assert_wrapped("  \u{200B}abcdef", 4, ["  \u{200B}ab", "cdef"])
+    assert_wrapped("  \u{200B}abcd", 2, ["  ", "ab", "cd"])
+    assert_wrapped("  \u{200B}ab", 2, ["  ", "ab"])
+    assert_wrapped("  abcd", 2, ["  ", "ab", "cd"])
+    assert_wrapped("  ab\u{200B}cdef", 3, ["  ", "ab", "cde", "f"])
+    assert_wrapped("  abcd測", 5, ["  ", "abcd", "測"])
+    assert_wrapped("  测。文字", 4, ["  ", "测。", "文字"])
+    assert_wrapped("  $中", 3, ["  ", "$中"])
+    assert_wrapped("  abcd%中", 5, ["  ", "abcd%", "中"])
+    assert_wrapped_with("AB 测试文字", 6, .Wcwidth, ["AB 测", "试文字"])
+    assert_wrapped_with("测试。文字", 4, .Wcwidth, ["测", "试。", "文字"])
+    for m in [WidthMethod.Wcwidth, .Unicode, .NoZwj, .UnicodeWide] {
+        assert_wrapped_with("AB カ・ナ", 6, m, ["AB", "カ・ナ"])
+        assert_wrapped_with("か\u{3099}\n\nA 日本語", 4, m, ["か\u{3099}", "", "A 日", "本語"])
+    }
+    assert_wrapped("测试。", 1, ["测", "试", "。"])
+    assert_wrapped("X あっ", 5, ["X", "あっ"])
+    assert_wrapped("日\u{3000}ABC", 5, ["日\u{3000}", "ABC"])
+    assert_wrapped("日日\u{3000}.文", 6, ["日", "日\u{3000}.", "文"])
+    assert_wrapped("测试foo", 4, ["测试", "foo"])
+    assert_wrapped("测试。foo", 6, ["测试。", "foo"])
+    assert_wrapped("AB测。", 4, ["AB", "测。"])
+    assert_wrapped("测试.", 4, ["测", "试."])
+    assert_wrapped("测试.文", 5, ["测试.", "文"])
+    assert_wrapped("测试.\u{200B}x", 4, ["测", "试.\u{200B}x"])
+    assert_wrapped("あ(测)", 4, ["あ", "(测)"])
+    for br in ["「测」", "\u{301A}测\u{301B}", "\u{301D}测\u{301E}", "\u{301D}测\u{301F}"] {
+        assert_wrapped("あ$br", 6, ["あ", br.clone()])
+    }
+    assert_wrapped("約 五%です", 5, ["約", "五%で", "す"])
+    assert_wrapped("約￥五", 4, ["約", "￥五"])
+    assert_wrapped("AB \u{323B0}\u{33479}", 5, ["AB \u{323B0}", "\u{33479}"])
+    let no_before = [
+        "%", "％", "℃", "‼", "‥", "-", "/", "|", ".", ")", "\u{2026}",
+        "\u{301C}", "\u{303B}", "\u{303C}", "\u{31F0}", "\u{31FF}", "\u{FF67}", "\u{FF70}",
+    ]
+    for ch in no_before {
+        assert_wrapped("测试${ch}文", 4, ["测", "试$ch", "文"])
+    }
+    let no_after = ["(", "$", "+", "\\", "€", "¥", "￥", "¡", "¿", "´", "\u{201A}", "\u{201E}"]
+    for ch in no_after {
+        assert_wrapped("x ${ch}测", 4, ["x", "${ch}测"])
+    }
+    assert_wrapped("测试\u{201A}文", 4, ["测试", "\u{201A}文"])
+    assert_wrapped("测试\u{201E}文", 4, ["测试", "\u{201E}文"])
+    for q in ["\"测试\"", "'测试'", "\u{201C}测试\u{201D}", "\u{00AB}测试\u{00BB}"] {
+        assert_wrapped("say $q", 6, ["say", q.clone()])
+    }
+    assert_wrapped("测试\u{201D}", 4, ["测", "试\u{201D}"])
+    assert_wrapped("测试\u{201C}文\u{201D}", 4, ["测试", "\u{201C}文\u{201D}"])
+    assert_wrapped("测试\u{201C}文\u{201D}", 5, ["测试", "\u{201C}文\u{201D}"])
+    assert_wrapped("测试\u{201C}a", 4, ["测", "试\u{201C}a"])
+    assert_wrapped("x a\u{201D}测", 4, ["x", "a\u{201D}测"])
+    assert_wrapped("\u{201C}文\u{201D}测试", 4, ["\u{201C}文\u{201D}", "测试"])
+    assert_wrapped("x \u{201C}文\u{201D}测", 6, ["x \u{201C}文\u{201D}", "测"])
+    for m in ["\u{102B}\u{103A}\u{1038}", "\u{102B}\u{0301}\u{102B}"] {
+        assert_wrapped("x 中\u{201D}${m}中", 7, ["x 中\u{201D}$m", "中"])
+    }
+    for g in ["\u{2060}", "\u{FEFF}", "\u{200D}"] {
+        assert_wrapped("a 中${g}文", 4, ["a", "中${g}文"])
+    }
+    for g in ["\u{00A0}", "\u{202F}", "\u{2007}", "\u{2011}"] {
+        assert_wrapped("中文${g}abc", 6, ["中", "文${g}abc"])
+        assert_wrapped("a 中${g}文", 5, ["a", "中${g}文"])
+    }
+    for fmt in ["\u{200E}", "\u{200F}", "\u{2066}", "\u{2069}", "\u{061C}", "\u{200E}\u{0301}"] {
+        assert_wrapped("测试${fmt}。", 4, ["测", "试${fmt}。"])
+    }
+    assert_wrapped("x $\u{200E}中", 4, ["x", "$\u{200E}中"])
+    assert_wrapped("x $\u{0001}中", 4, ["x", "$\u{0001}中"])
+    assert_wrapped("あ「\u{200E}中", 4, ["あ", "「\u{200E}中"])
+    assert_wrapped("x a\u{0301}中", 3, ["x a\u{0301}", "中"])
+    assert_wrapped("x \"\u{0301}中", 4, ["x", "\"\u{0301}中"])
+    assert_wrapped("x a\u{00A0}中", 4, ["x", "a\u{00A0}中"])
+    assert_wrapped("x \u{200E}中", 2, ["x \u{200E}", "中"])
+    assert_wrapped("测试\u{200E}\u{FF9E}文", 4, ["测", "试\u{200E}\u{FF9E}", "文"])
+    let plain = [
+        "foo/bar", "foo-bar", "100%ok", "$100", "foo\u{2025}bar", "foo\u{2026}bar", "\u{2026}foo",
+    ]
+    for w in plain {
+        assert_wrapped("x $w", ui.tokens.str_width_with(w, .Unicode), ["x", w.clone()])
+    }
+    for s in ["测试。文字", "测试\u{200E}\u{0301}。"] {
+        assert ui.tokens.text_tests.za_wrap_break_with(s, 0, s.len(), 4, .Unicode).cols == 2
+    }
+    let quoted = "测试\u{201C}文\u{201D}"
+    assert ui.tokens.text_tests.za_wrap_break_with(quoted, 0, quoted.len(), 4, .Unicode).cols == 4
+}
