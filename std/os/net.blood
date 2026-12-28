@@ -984,25 +984,7 @@ pub fn std.os.send_more(fd: std.os.Fd, bytes: [u8]) -> u64 needs { std.os.Libc }
 }
 
 priv fn std.send_with_flags(fd: std.os.Fd, bytes: [u8], flags: i32) -> u64 needs { std.os.Libc } fails { std.os.Errno } {
-    if bytes.len == 0 {
-        return 0
-    }
-    if std.os.target() is .Windows {
-        return std.rt.win_net_send(fd.raw, bytes)?
-    }
-    let raw: i32 = fd.raw;
-    {
-        let head: [u8] = bytes[0..std.os.io_end(0, bytes.len)]
-        loop {
-            let got: std.os.Attempt<u64> = try {
-                let n: i64 = provide { NetSys } { NetSys.send(raw, head, flags)? }
-                std.os.Attempt.Done { value: n.to_u64() }
-            } catch {
-                std.os.Errno { code } => std.os.interrupted(code),
-            }
-            if std.os.settle(got)? is .Some(value) { break value } else { continue }
-        }
-    }
+    net_send_borrowed_flags(fd.borrow(), bytes, flags)?
 }
 
 /// Calls POSIX `recv(2)` once into `buf` with `flags`, retrying `EINTR` and rejecting negative or
