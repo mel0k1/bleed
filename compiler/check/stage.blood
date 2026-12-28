@@ -31,6 +31,9 @@ priv fn stage_default_for(
         let from = stage_mark(s)
         let patch_from = s.elab.patches.len()
         if e.id < env.d.exprs.len() { v_at(mut s, e.id.to_u32()) }
+        let prev_stored = s.elab.in_stored_default
+        s.elab.in_stored_default = true
+        defer { s.elab.in_stored_default = prev_stored }
         try {
             s.elab.managed = true
             try {
