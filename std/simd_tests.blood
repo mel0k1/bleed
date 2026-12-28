@@ -451,6 +451,13 @@ priv fn alignr_ok(got: [u8], prev: [u8], cur: [u8], k: u64) -> bool {
     true
 }
 
+priv fn load_tail_ok(got: [u8], src: [u8], at: u64, pad: u8) -> bool {
+    for i in 0..got.len() {
+        if got[i] != (if at + i < src.len() { src[at + i] } else { pad }) { return false }
+    }
+    true
+}
+
 /// Byte, mask, `prefix_xor`, `load_tail`, `alignr`, `u16x16`, `u32x{4,8}`, and `f64x{2,4}` probe
 /// shared between compile-time BIR VM evaluation and native runtime parity checks.
 @overflow(wrap)
@@ -796,7 +803,7 @@ priv fn assert_alignr_ref(got: [u8], prev: [u8], cur: [u8], k: u64) needs { std.
 }
 
 priv fn assert_load_tail_ref(got: [u8], src: [u8], at: u64, pad: u8) needs { std.r#test.Asserts } {
-    for i in 0..got.len() { assert got[i] == (if at + i < src.len() { src[at + i] } else { pad }) }
+    assert load_tail_ok(got, src, at, pad)
 }
 
 priv fn assert_swizzle_ref(got: [u8], tbl: [u8], ix: [u8]) needs { std.r#test.Asserts } {
@@ -1608,14 +1615,81 @@ test "load_tail pads every tail length and alignr shifts every offset at 16, 32,
             assert_alignr_ref(std.simd.u8x16.alignr(vp16, vc16, k.to_u32()).to_array(), p[0..16], c[0..16], k)
         }
     }
+    assert VM_LOAD_TAIL_OK
+    assert check_load_tail_all()
+    let buf: [u8; 80] = [0; 80]
+    for i in 0..buf.len() { buf[i] = ((i * 37 + 13) & 0xff).to_u8() }
+    let pads: [u8; 3] = [0x00, 0xaa, 0xff]
+    for pad in pads {
+        for at in [0u64, 1, 7] {
+            for rem in 0..=65 {
+                let src = buf[0..at + rem]
+                assert_load_tail_ref(std.simd.u8x64.load_tail(src, at, pad).to_array(), src, at, pad)
+                if rem <= 33 {
+                    assert_load_tail_ref(std.simd.u8x32.load_tail(src, at, pad).to_array(), src, at, pad)
+                }
+                if rem <= 17 {
+                    assert_load_tail_ref(std.simd.u8x16.load_tail(src, at, pad).to_array(), src, at, pad)
+                }
+            }
+        }
+    }
+    for rem in 0..=65 {
+        let exact: Vec<u8> = Vec.with_capacity(rem)
+        for i in 0..rem { exact.push(buf[i]) }
+        let ev = exact.view_of()
+        assert_load_tail_ref(std.simd.u8x64.load_tail(ev, 0, 0xaa).to_array(), ev, 0, 0xaa)
+        if rem <= 33 { assert_load_tail_ref(std.simd.u8x32.load_tail(ev, 0, 0xaa).to_array(), ev, 0, 0xaa) }
+        if rem <= 17 { assert_load_tail_ref(std.simd.u8x16.load_tail(ev, 0, 0xaa).to_array(), ev, 0, 0xaa) }
+    }
     provide { std.mem.Arena } {
         let short = std.slice.new<u8>(5, 7)
         assert_load_tail_ref(std.simd.u8x64.load_tail(short, 0, 9).to_array(), short, 0, 9)
         assert_load_tail_ref(std.simd.u8x64.load_tail(short, 5, 9).to_array(), short, 5, 9)
         let empty = std.slice.new<u8>(0, 0)
-        assert (std.simd.u8x16.load_tail(empty, 0, 3) == 3).all()
+        for pad in pads {
+            assert (std.simd.u8x16.load_tail(empty, 0, pad) == pad).all()
+            assert (std.simd.u8x32.load_tail(empty, 0, pad) == pad).all()
+            assert (std.simd.u8x64.load_tail(empty, 0, pad) == pad).all()
+        }
     }
 }
+
+@budget(max_heap_allocs: 0, max_buffer_copies: 0)
+priv fn check_load_tail_all() -> bool {
+    let buf: [u8; 72] = [0; 72]
+    for i in 0..buf.len() { buf[i] = ((i * 29 + 5) & 0xff).to_u8() }
+    let at: u64 = 3
+    for pad in [0x00u8, 0xaa, 0xff] {
+        for rem in [0u64, 1, 2, 3, 4, 7, 8, 9, 15, 16, 17, 31, 32, 33, 47, 48, 49, 63, 64, 65] {
+            let src = buf[0..at + rem]
+            if !load_tail_ok(std.simd.u8x64.load_tail(src, at, pad).to_array(), src, at, pad) { return false }
+            if rem <= 33 && !load_tail_ok(std.simd.u8x32.load_tail(src, at, pad).to_array(), src, at, pad) { return false }
+            if rem <= 17 && !load_tail_ok(std.simd.u8x16.load_tail(src, at, pad).to_array(), src, at, pad) { return false }
+        }
+    }
+    for rem in [0u64, 5] {
+        let x16 = std.simd.u8x16.load_tail(buf[0..rem], 0, 0).to_array()
+        let y16 = x16
+        x16[0] = 9
+        y16[0] = 8
+        let x32 = std.simd.u8x32.load_tail(buf[0..rem * 4], 0, 0).to_array()
+        let y32 = x32
+        x32[0] = 9
+        y32[0] = 8
+        let x64 = std.simd.u8x64.load_tail(buf[0..rem * 4], 0, 0).to_array()
+        let y64 = x64
+        x64[0] = 9
+        y64[0] = 8
+        if x16[0] != 9 || y16[0] != 8 || x32[0] != 9 || y32[0] != 8 || x64[0] != 9 || y64[0] != 8 { return false }
+    }
+    let empty: [u8; 0] = []
+    load_tail_ok(std.simd.u8x16.load_tail(empty, 0, 0xaa).to_array(), empty, 0, 0xaa)
+        && load_tail_ok(std.simd.u8x32.load_tail(empty, 0, 0xaa).to_array(), empty, 0, 0xaa)
+        && load_tail_ok(std.simd.u8x64.load_tail(empty, 0, 0xaa).to_array(), empty, 0, 0xaa)
+}
+
+priv const VM_LOAD_TAIL_OK: bool = check_load_tail_all()
 
 test "boolx2, boolx4, boolx8, boolx16, boolx32, and boolx64 masks match exhaustive small masks and wide edges" {
     assert std.simd.boolx2.splat(true).bitmask() == 0x3
@@ -2380,6 +2454,23 @@ test "in_range traps requires_violation when lo exceeds hi" {
         trap_req({ => let _ = std.simd.u8x16.splat(0).in_range(10, 5) })
         trap_req({ => let _ = std.simd.u8x32.splat(0).in_range(10, 5) })
         trap_req({ => let _ = std.simd.u8x64.splat(0).in_range(10, 5) })
+    }
+}
+
+test "load_tail traps requires_violation when at exceeds slice length" {
+    provide { std.r#test.TrapChild } {
+        let one: [u8; 4] = [1, 2, 3, 4]
+        let empty: [u8; 0] = []
+        for at in [5u64, std.u64.MAX] {
+            let off = at.black_box()
+            trap_req({ => let _ = std.simd.u8x16.load_tail(one, off, 0) })
+            trap_req({ => let _ = std.simd.u8x32.load_tail(one, off, 0) })
+            trap_req({ => let _ = std.simd.u8x64.load_tail(one, off, 0) })
+        }
+        let eoff = 1u64.black_box()
+        trap_req({ => let _ = std.simd.u8x16.load_tail(empty, eoff, 0) })
+        trap_req({ => let _ = std.simd.u8x32.load_tail(empty, eoff, 0) })
+        trap_req({ => let _ = std.simd.u8x64.load_tail(empty, eoff, 0) })
     }
 }
 
