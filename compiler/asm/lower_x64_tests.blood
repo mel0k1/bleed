@@ -1403,8 +1403,18 @@ test "a Coerced enum's boundary words never widen its own cell" {
 /// is padding and the exact-word load and store must keep 3 and 6 bytes rather than the 2 or 4 a
 /// \`left >= 2\` / \`left >= 4\` ladder leaves behind.
 test "a three- and a six-byte Coerced result keep every byte of one cell" {
-    xt_coerced(xt_fails3_wire().module, 3, 1, 1)?
-    xt_coerced(xt_fails6_wire().module, 6, 2, 1)?
+    for (m_def, sz, al) in [
+        (xt_fails3_wire().module, 3u64, 1u64),
+        (xt_fails6_wire().module, 6u64, 2u64),
+    ] {
+        let memo = abi_memo(m_def)
+        let ty = (m_def.types.len() - 1).to_u32()
+        let s = native_return(return_abi(m_def, mut memo, ty), ty, sz)?
+        assert s.n == 1 && s.fp == 0 && !s.sret && s.is_words && s.left(0) == sz
+        let m_tag = m_def
+        m_tag.enums[0].repr = BirRepr.Tag { tag: BirScalar.U8 }
+        xt_coerced(m_tag, sz, al, 1)?
+    }
 }
 
 test "every fixture lowers to a structurally valid object" {

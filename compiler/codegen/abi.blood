@@ -212,8 +212,8 @@ pub enum ParamAbi {
     /// Passed directly as SSA: a scalar (`i1`, `i8`..`i64`, `float`, `double`), a `{ ptr, i64 }` or
     /// `{ ptr, i64, i64 }` pair or triple, or a plain aggregate's `{ i64, .. }` words ([[compiler.register_words]]).
     Scalar { value: AbiValue }
-    /// Payload enum (`<= 16 B`, excluding 8-byte [[tagged_word_single]] enums) passed in two GPRs
-    /// (`{ i64, i64 }`) with zeroed padding.
+    /// Payload enum (`<= 16 B`, excluding `1..=8`-byte [[tagged_word_single]] enums) passed in two
+    /// GPRs (`{ i64, i64 }`) with zeroed padding.
     Coerced
     /// Aggregate `move` passed as the address of the caller's own place,
     /// `ptr [noalias ]nonnull nocapture align <A> dereferenceable(<N>)`, which the callee's parameter
@@ -509,7 +509,7 @@ priv fn triple_enum_variants_defined(m: BirModule, mut memo: AbiMemo, row: u64) 
     yes
 }
 
-/// Shared eligibility check for [[tagged_word_single]] (8 B -> `{ i64 }`) and
+/// Shared eligibility check for [[tagged_word_single]] (`1..=8` B -> `{ i64 }`) and
 /// [[tagged_word_triple]] (24 B -> `{ i64, i64, i64 }`): 64-bit target, `Default`-repr
 /// `EnumEncoding.Tagged` enum without explicit `@align`, and every inline variant field passing
 /// [[triple_field_defined]] so internal padding cannot poison a widened `i64` lane.
@@ -524,17 +524,19 @@ priv fn tagged_reg_enum_ok(m: BirModule, mut memo: AbiMemo, def: u32) -> bool {
     triple_enum_variants_defined(m, mut memo, at.to_u64())
 }
 
-/// Whether an 8-byte (`align <= 8`) `Default`-repr `EnumEncoding.Tagged` enum without `@align`
+/// Whether a `1..=8`-byte (`align <= 8`) `Default`-repr `EnumEncoding.Tagged` enum without `@align`
 /// crosses 64-bit `fastcc` returns and moved parameters as one `{ i64 }` lane instead of the
-/// two-word `{ i64, i64 }` `Coerced` carrier, and stages in its own 8-byte `%E_` cell instead of
-/// 16 bytes. On 64-bit targets an 8-byte tagged enum cannot hold an inline pointer (tag >= 1 B,
+/// two-word `{ i64, i64 }` `Coerced` carrier, and stages in its own compact `%E_` cell instead of
+/// 16 bytes. On 64-bit targets a `<= 8`-byte tagged enum cannot hold an inline pointer (tag >= 1 B,
 /// pointer = 8 B), so integer-lane transport preserves provenance; `AbiValue.Words` omits
-/// `noundef`. Non-`Default` reprs, explicit `@align`, padded payloads, and 32-bit targets keep
-/// `Coerced`.
+/// `noundef`. Sub-8-byte enums load and store strictly `size` bytes via [[abi_words_defined_mask]]
+/// and `push_abi_store`. Non-`Default` reprs, explicit `@align`, padded payloads, and 32-bit
+/// targets keep `Coerced`.
 priv fn tagged_word_single(
     m: BirModule, mut memo: AbiMemo, def: u32, size: u64, align: u64,
 ) -> bool {
-    size == 8u64 && align > 0u64 && align <= 8u64 && tagged_reg_enum_ok(m, mut memo, def)
+    size >= 1u64 && size <= 8u64 && align > 0u64 && align <= 8u64
+        && tagged_reg_enum_ok(m, mut memo, def)
 }
 
 /// Whether a 24-byte, 8-aligned `Default`-repr `EnumEncoding.Tagged` enum without `@align` crosses
@@ -716,17 +718,18 @@ priv fn defined_byte_mask_now(
 }
 
 /// Defined-byte mask for loading an `AbiValue.Words` value of `ty` across `lane_count` 8-byte
-/// lanes. Enums (`NicheWords`, [[tagged_word_single]], [[tagged_word_triple]]) and dense
-/// whole-word aggregates return the full carrier mask so they keep a single direct load; padded
-/// or non-multiple-of-8 aggregates from [[register_words]] return their exact
-/// [[defined_byte_mask]] so callers never read padding or bytes past `size`.
+/// lanes. Whole-word enums (`NicheWords`, 8-byte [[tagged_word_single]], [[tagged_word_triple]])
+/// and dense whole-word aggregates return the full carrier mask so they keep a single direct load;
+/// sub-8-byte [[tagged_word_single]] enums return `low_byte_mask(size)` (every byte in `0..size`
+/// is zero-initialized or defined); padded or non-multiple-of-8 aggregates from [[register_words]]
+/// return their exact [[defined_byte_mask]] so callers never read padding or bytes past `size`.
 priv fn abi_words_defined_mask(
     m: BirModule, mut memo: AbiMemo, ty: u32, lane_count: u64,
 ) -> u32 {
     let full = low_byte_mask(lane_count * 8u64)
     if ty.to_u64() >= m.types.len() { return full }
-    if m.types[ty.to_u64()] is BirTypeNode.Enum { .. } { return full }
     let sa = type_size_align(m, mut memo, ty)
+    if m.types[ty.to_u64()] is BirTypeNode.Enum { .. } { return low_byte_mask(sa.size) & full }
     if sa.size == lane_count * 8u64 && dense_layout(m, mut memo, ty) { return full }
     match defined_byte_mask(m, mut memo, ty) {
         .Some(mask) => mask & full
