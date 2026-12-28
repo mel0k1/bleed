@@ -1361,9 +1361,9 @@ test "native program runtime registers the thread-exit hook and flushes on C thr
 
 test "push_fail_report flushes stdio and terminates via _exit(1) without @exit" {
     let rep_ir: str = ""
-    push_fail_report(mut rep_ir, "hidden ", 8)
-    assert rep_ir.contains("define hidden void @__blood_fail_report() cold noreturn noinline #0 {")
-    assert rep_ir.contains("exit:\n%fl = call i32 @fflush(ptr null)\ncall void @_exit(i32 1)\nunreachable\n")
+    push_fail_report(mut rep_ir, "hidden ")
+    let want = "define hidden void @__blood_fail_report() cold noreturn noinline #0 {\nentry:\n%nl = call i32 (ptr, ...) @printf(ptr nonnull @.str_nl)\n%fl = call i32 @fflush(ptr null)\ncall void @_exit(i32 1)\nunreachable\n}\n\n"
+    assert rep_ir == want
     assert !rep_ir.contains("@exit(")
 }
 
