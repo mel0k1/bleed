@@ -539,23 +539,11 @@ pub fn kaizen_resolve_base(
             .Err(e) => return .Err(e),
         }
     }
-    let mb: KaizenRun = kaizen_git(
-        ["merge-base", base_sha.clone(), head_ref.clone()], root,
-    )
-    if mb.code == 0u64 {
-        let resolved: str = kz_trim_nl(mb.stdout)
-        if ci_is_commit_oid(resolved) { return .Ok(resolved) }
+    match ci_resolve_merge_base_env(root, base_sha, head_ref, .None) {
+        .Ok(.Some(oid)) => .Ok(oid),
+        .Ok(.None) => .Err("no merge base between ${base_ref} and ${head_ref}"),
+        .Err(e) => .Err(e),
     }
-    let cat: KaizenRun = kaizen_git(["cat-file", "commit", head_ref.clone()], root)
-    if cat.code == 0u64 {
-        for line in kaizen_raw_lines(cat.stdout) {
-            if line.len() == 0u64 { break }
-            if line.starts_with("parent ") && line[7u64..line.len()].clone() == base_sha {
-                return .Ok(base_sha)
-            }
-        }
-    }
-    .Err("no merge base between ${base_ref} and ${head_ref}")
 }
 
 /// Resolves `<common_dir>/info/kaizen-private-leaks` under `flavor` so drive-qualified Windows
@@ -837,7 +825,7 @@ priv fn kz_check_source_ext_alias(mut t: KaizenTally, root: str) -> Option<()> n
     }
     let hits: Vec<str> = []
     for f in kz_split_nul(listed.stdout) {
-        if f.ends_with(".\u{1FA78}") && !hits.contains(f) { hits.push(f.clone()) }
+        if ci_is_source_ext_alias(f) && !hits.contains(f) { hits.push(f.clone()) }
     }
     hits.sort()
     if hits.len() > 0u64 {

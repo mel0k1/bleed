@@ -55,6 +55,9 @@ priv enum KzLexMode {
     /// Strip `//` and nested `/* ... */` comments and replace string, raw-string (`r`),
     /// `b"`/`c"`, triple-quoted, and char literals with `' '`, preserving `r#ident` and code.
     Blank,
+    /// Emit code bytes only (including inside `${...}` interpolations and after bare-CR `//`
+    /// line comments), replacing skipped comments and string/char literals with `' '`.
+    Code,
     /// Strip `//` and nested `/* ... */` comments, emit code bytes (including inside `${...}`
     /// holes bracketed by `KZ_SEG_HOLE_OPEN`/`KZ_SEG_HOLE_CLOSE`), and emit `KZ_SEG_LIT` plus a
     /// matching `KzLitSpan` for each closed string or char literal (check #9b).
@@ -170,8 +173,9 @@ priv fn kz_lex_scan_core(
     let keep: bool = mode is .Keep
     let inline: bool = mode is .Inline
     let blank: bool = mode is .Blank
+    let code: bool = mode is .Code
     let segs: bool = mode is .Segs
-    let strict: bool = inline || blank || segs
+    let strict: bool = inline || blank || code || segs
     if segs {
         st.raw_lo = .None
         // Enclosing frames are inside `${...}` and already cleared `lit_lo` on entry, so only the
@@ -187,7 +191,7 @@ priv fn kz_lex_scan_core(
         let ch: u8 = b[i]
         let nxt: u8 = if i + 1u64 < n { b[i + 1u64] } else { 0u8 }
         let top: u64 = st.frames.len()
-        let emit: bool = top == 0u64
+        let emit: bool = top == 0u64 || (code && st.frames[top - 1u64].depth >= 0i64)
         if st.block_depth > 0u64 {
             if ch == '/' && nxt == '*' {
                 st.block_depth += 1u64
@@ -206,7 +210,7 @@ priv fn kz_lex_scan_core(
                     kz_lex_push_slice(mut out, b, i, end)
                 } else if inline && emit && rh > 0u64 {
                     out.push_byte('#')
-                } else if blank && emit {
+                } else if (blank || code) && emit {
                     out.push_byte(' ')
                 } else if segs {
                     kz_lex_push_lit(mut out, mut lits, KzLitSpan { lo: st.raw_lo, hi: i, is_raw: true, has_hole: false, starts_dash: false })
@@ -236,6 +240,8 @@ priv fn kz_lex_scan_core(
                 if keep {
                     out.push_byte('$')
                     out.push_byte('{')
+                } else if code {
+                    out.push_byte(' ')
                 } else if segs {
                     out.push_byte(KZ_SEG_HOLE_OPEN)
                 }
@@ -264,7 +270,7 @@ priv fn kz_lex_scan_core(
                 i += 1u64
             }
         } else if ch == '/' && nxt == '/' {
-            if inline {
+            if inline || code {
                 i += 2u64
                 while i < n && b[i] != '\r' { i += 1u64 }
                 if i < n {
@@ -274,7 +280,7 @@ priv fn kz_lex_scan_core(
             } else {
                 break
             }
-        } else if (keep || blank || segs) && ch == '/' && nxt == '*' {
+        } else if !inline && ch == '/' && nxt == '*' {
             st.block_depth = 1u64
             if keep || segs || emit { out.push_byte(' ') }
             i += 2u64
@@ -353,7 +359,7 @@ priv fn kz_lex_scan_core(
             i += step
         } else if top > 0u64 && ch == '{' {
             st.frames[top - 1u64].depth = st.frames[top - 1u64].depth + 1i64
-            if keep || segs { out.push_byte(ch) }
+            if keep || code || segs { out.push_byte(ch) }
             i += 1u64
         } else if top > 0u64 && ch == '}' {
             let d: i64 = st.frames[top - 1u64].depth
@@ -367,6 +373,8 @@ priv fn kz_lex_scan_core(
             }
             if keep {
                 out.push_byte(ch)
+            } else if code {
+                out.push_byte(if d == 0i64 { ';' } else { ch })
             } else if segs {
                 out.push_byte(if d == 0i64 { KZ_SEG_HOLE_CLOSE } else { ch })
             }
