@@ -530,6 +530,101 @@ priv fn build_alias_eof_lang() -> Language fails { BadTable } {
     lang
 }
 
+@derive(Copy)
+priv enum EmptyLoopKind {
+    SelfShift,
+    ExtraShift,
+    GlrShiftReduce,
+    ErrorFallback,
+}
+
+/// Builds `doc -> raw | doc raw`, `raw -> '`' content '`'`, where `content = /[^\0`]*/`
+/// accepts the empty string directly in state 2's lexer start state (mode 3).
+priv fn build_raw_string_grammar() -> Vec<u8> {
+    // Symbols: 0=end, 1='`', 2=content, 3=raw, 4=doc (token_count=3, state_count=8).
+    let cells: Vec<u16> = Vec.filled(40, 0)
+    let pairs: [(u64, u16); 14] = [
+        (6, 1), (8, 5), (9, 6),
+        (12, 2),
+        (16, 3),
+        (20, 4), (21, 4),
+        (25, 5), (26, 5),
+        (30, 6), (31, 1), (33, 7),
+        (35, 7), (36, 7),
+    ]
+    for (idx, val) in pairs {
+        cells[idx] = val
+    }
+    let meta: [u8; 5] = [0, META_VISIBLE, META_VIS_NAMED, META_VIS_NAMED, META_VIS_NAMED]
+    let names: [str; 5] = ["end", "`", "content", "raw", "doc"]
+    let out = start_grammar("rawstr", cells.view_of(), meta, names, 3, 8, 4, 8, 7)
+    let lm_off = out.len() - 8 * 6
+    out.put_u16_le(lm_off + 2 * 6, 3)
+    out.put_u32_le(HDR_LEX_ASCII, 4)
+    push_single_entries(mut out, 7, 1)
+    push_shift(mut out, 2)
+    push_shift(mut out, 3)
+    push_shift(mut out, 4)
+    push_reduce(mut out, 3, 3, 0, 0)
+    push_reduce(mut out, 4, 1, 0, 0)
+    push_accept(mut out)
+    push_reduce(mut out, 4, 2, 0, 0)
+    push_lex_states(mut out, [
+        (LEX_NO_ACCEPT, 1, LEX_NO_TRANS, 0, 0, 0, 2),
+        (SYM_EOF, LEX_NO_TRANS, LEX_NO_TRANS, 0, 0, 0, 0),
+        (1, LEX_NO_TRANS, LEX_NO_TRANS, 0, 0, 0, 0),
+        (2, LEX_NO_TRANS, 3, 0, 0, 2, 2),
+    ])
+    push_ascii_runs(mut out, [(' ', ' ', LEX_SKIP_FLAG), ('`', '`', 2), (1, 95, 3), (97, 127, 3)])
+    out
+}
+
+/// Builds a crafted 2-state grammar whose lexer start state accepts empty non-EOF token `t` (1)
+/// in a zero-progress loop (0=end, 1=t, 2=a).
+priv fn build_empty_token_loop_grammar(kind: EmptyLoopKind) -> Vec<u8> {
+    let cells: Vec<u16> = Vec.filled(6, 0)
+    cells[4] = 1
+    let (ai, ls): (u32, u32) = match kind {
+        .SelfShift => {
+            cells[1] = 1
+            (1, 1)
+        },
+        .ExtraShift => (1, 1),
+        .GlrShiftReduce => {
+            cells[5] = 1
+            (2, 1)
+        },
+        .ErrorFallback => (1, 2),
+    }
+    let meta: [u8; 3] = [0, META_VIS_NAMED, META_VIS_NAMED]
+    let out = start_grammar("eloop", cells.view_of(), meta, ["end", "t", "a"], 2, 2, ls, 2, ai)
+    if kind is .ErrorFallback {
+        let lm_off = out.len() - 2 * 6
+        out.put_u16_le(lm_off + 6, 1)
+    }
+    match kind {
+        .SelfShift | .ErrorFallback => {
+            push_single_entries(mut out, 1, 1)
+            push_shift(mut out, 1)
+        },
+        .ExtraShift => {
+            push_single_entries(mut out, 1, 1)
+            out.push_bytes([WIRE_SHIFT, WIRE_SHIFT_EXTRA])
+            push_u16s(mut out, [0, 0, 0])
+        },
+        .GlrShiftReduce => {
+            push_entries(mut out, [(0, 0, 0), (0, 2, 0)])
+            push_reduce(mut out, 2, 0, 0, 0)
+            push_shift(mut out, 1)
+        },
+    }
+    push_lex_state(mut out, 1, LEX_NO_TRANS, LEX_NO_TRANS, 0, 0, 0, 0)
+    if kind is .ErrorFallback {
+        push_lex_state(mut out, LEX_NO_ACCEPT, LEX_NO_TRANS, LEX_NO_TRANS, 0, 0, 0, 0)
+    }
+    out
+}
+
 priv fn extent(pad_row: u32, pad_col: u32, size_row: u32, size_col: u32) -> PointExtent { PointExtent { pad_row, pad_col, size_row, size_col } }
 
 priv fn edit_raw(sb: u32, oe: u32, ne: u32, sp: Point, op: Point, np: Point) -> InputEdit { InputEdit { start_byte: sb, old_end_byte: oe, new_end_byte: ne, start_point: sp, old_end_point: op, new_end_point: np } }
@@ -907,6 +1002,22 @@ priv fn assert_size_extent(pe: PointExtent, sr: u32, sc: u32) needs { std.r#test
     assert pe.size_col == sc
 }
 
+priv fn assert_empty_loop_stops(
+    kind: EmptyLoopKind,
+    src: str,
+) needs { std.r#test.Asserts } fails { BadTable } {
+    let lang = load_language(build_empty_token_loop_grammar(kind).view_of())?
+    let p = parser_new()
+    let tr = parse_fresh(mut p, lang, src)
+    assert tr.root != NODE_NONE
+    assert node_has_error(tr.nodes[tr.root.to_u64()])
+    if kind is .GlrShiftReduce {
+        assert p.gss.nodes.len() > 0
+        assert_gss_links_unique(p.gss)
+        assert !stack_graph_has_cycle(p.gss)
+    }
+}
+
 // Data-driven contract tables
 priv const SUM_SMALL_CELLS: [u16; 8] = [0, 0, 0, 0, 0, 1, 0, 3]
 
@@ -1074,12 +1185,12 @@ test "load_language rejects RLE size bombs, expansion mismatch, and malformed ze
     for (cnt, want) in BAD_EMPTY_RLE_CASES { assert_patch_u16_bad(117, cnt, want, mut base) }
 }
 
-test "load_language rejects empty non-EOF start accept, bad ASCII runs, and touching Unicode ranges" {
+test "load_language rejects out-of-bounds start accept, bad ASCII runs, and bad Unicode ranges" {
     let sum = build_sum_grammar(15, .Large)
     let total = sum.len()
     assert total >= 116
     let runs_off = total - 20
-    assert_patch_u16_bad(runs_off - 96, 1, "lex_mode start state accepts empty non-EOF token", mut sum)
+    assert_patch_u16_bad(runs_off - 96, 4, "lex_state accept_symbol out of bounds", mut sum)
     assert_patch_u8_bad(runs_off + 4, '\n', "lex_state ascii runs must be strictly increasing and non-overlapping", mut sum)
     assert_patch_u8_bad(runs_off + 17, 128, "invalid ascii run bounds", mut sum)
     let bad_uni = start_grammar("u", [0u16, 0], [0u8], ["end"], 1, 2, 1, 1, 0)
@@ -1885,6 +1996,134 @@ test "parse_fresh distinguishes exact keywords from prefixes via keyword capture
         let cid = tree.children[rn.children_start.to_u64()]
         assert node_is_keyword(tree.nodes[cid.to_u64()]) == (flag is .Keyword)
     }
+}
+
+test "load_language accepts empty-matching start tokens and parses raw strings and skips" {
+    let lang = load_language(build_raw_string_grammar().view_of())?
+    let p = parser_new()
+    let cases: [(str, str); 5] = [
+        ("``", "doc 0:0-0:2\nraw 0:0-0:2\ncontent 0:1-0:1\n"),
+        ("`hi`", "doc 0:0-0:4\nraw 0:0-0:4\ncontent 0:1-0:3\n"),
+        ("`a\nb`", "doc 0:0-1:2\nraw 0:0-1:2\ncontent 0:1-1:1\n"),
+        ("`0123456789abcdef0123`", "doc 0:0-0:22\nraw 0:0-0:22\ncontent 0:1-0:21\n"),
+        ("`é`", "doc 0:0-0:4\nraw 0:0-0:4\ncontent 0:1-0:3\n"),
+    ]
+    for (src, want_pts) in cases {
+        let tr = parse_fresh(mut p, lang, src)
+        assert_root_ok(tr)
+        assert_sexp(tr, tr.root, lang, "(doc (raw (content)))")
+        assert_points(tr, tr.root, lang, want_pts)
+    }
+    for bad in ["", "`", "`abc"] {
+        let tr = parse_fresh(mut p, lang, bad)
+        assert tr.root != NODE_NONE
+        assert node_has_error(tr.nodes[tr.root.to_u64()])
+    }
+
+    // Inserting padding before an empty raw string reuses the untouched empty content leaf.
+    let pad_tree = parse_fresh(mut p, lang, "``")
+    let pad_ed = edit_between("``", " ``", 0, 0, 1)
+    let pad_edited = parser_edit_tree(mut p, mut pad_tree, pad_tree.root, pad_ed)
+    let pad_root = parse_incremental_from(mut p, mut pad_tree, lang, " ``", pad_edited)
+    assert p.last_reused_nodes > 0
+    assert_sexp(pad_tree, pad_root, lang, "(doc (raw (content)))")
+    assert_points(pad_tree, pad_root, lang, "doc 0:1-0:3\nraw 0:1-0:3\ncontent 0:2-0:2\n")
+
+    // Empty-accepting start state with skip transitions keeps padding and clamps dead skips.
+    let skip_raw = start_grammar(
+        "eskip", [0, 0, 0, 0], [0, META_VIS_NAMED], ["end", "t"], 2, 2, 2, 1, 0,
+    )
+    skip_raw.put_u32_le(HDR_LEX_ASCII, 2)
+    push_action_entry(mut skip_raw, 0, 0, 0)
+    push_lex_states(mut skip_raw, [
+        (1, LEX_NO_TRANS, LEX_NO_TRANS, 0, 0, 0, 2),
+        (LEX_NO_ACCEPT, LEX_NO_TRANS, LEX_NO_TRANS, 0, 0, 0, 0),
+    ])
+    push_ascii_runs(mut skip_raw, [('\n', '\n', 1 | LEX_SKIP_FLAG), (' ', ' ', LEX_SKIP_FLAG)])
+    let skip_lang = load_language(skip_raw.view_of())?
+    assert_lex_case(skip_lang.main_lex, "  x", .Keep, .Hit, 1, 2, 2, .None)
+    let dead = run_lex_dfa(skip_lang.main_lex, "\nx", 0, 0, false)
+    assert dead.found
+    assert dead.symbol == 1
+    assert dead.token_start == 0
+    assert dead.token_end == 0
+    assert dead.pe.pad_row == 0
+    assert dead.pe.pad_col == 0
+    assert_size_extent(dead.pe, 0, 0)
+
+    // STATE_ERROR ignores zero-width non-EOF internal tokens when lexing and reusing.
+    let err_lang = load_language(build_empty_token_loop_grammar(.SelfShift).view_of())?
+    let et = tree_new(8, 8, false)
+    let skipped = lex_token(mut p, mut et, err_lang, "x", 0, STATE_ERROR, NODE_NONE, true)
+    assert et.nodes[skipped.to_u64()].symbol == SYM_ERROR
+    assert et.nodes[skipped.to_u64()].pad_bytes == 0
+    assert et.nodes[skipped.to_u64()].size_bytes == 1
+    let at_eof = lex_token(mut p, mut et, err_lang, "", 0, STATE_ERROR, NODE_NONE, true)
+    assert et.nodes[at_eof.to_u64()].symbol == SYM_ERROR
+    assert et.nodes[at_eof.to_u64()].size_bytes == 0
+    let empty_tok = lex_token(mut p, mut et, err_lang, "x", 0, 1, NODE_NONE, true)
+    let en = et.nodes[empty_tok.to_u64()]
+    assert en.symbol == 1
+    assert en.size_bytes == 0
+    let err_entry = lang_action_entry(err_lang, STATE_ERROR, 1)
+    assert err_entry.count == 1
+    assert !can_reuse_first_leaf(err_lang, STATE_ERROR, en, err_entry)
+}
+
+test "parsers terminate on crafted empty-token self-shift and GLR shift-reduce loops" {
+    let kinds: [EmptyLoopKind; 3] = [.SelfShift, .ExtraShift, .ErrorFallback]
+    for kind in kinds {
+        assert_empty_loop_stops(kind, "")?
+        assert_empty_loop_stops(kind, "x")?
+    }
+    assert_empty_loop_stops(.GlrShiftReduce, "x")?
+}
+
+@trials(64)
+@seed(0)
+prop "incremental edits across empty-matching raw strings match parse_fresh" {
+    let pool: [str; 6] = ["", " ", "a", "a\nb", "é", "0123456789abcdef01"]
+    let lang = load_language(build_raw_string_grammar().view_of())?
+    let count = 1 + std.Gen.below(4)
+    let edit_idx = std.Gen.below(count)
+    let old_src: Vec<u8> = []
+    let new_src: Vec<u8> = []
+    let start_b: u32 = 0
+    let old_end: u32 = 0
+    let new_end: u32 = 0
+    for i in 0..count {
+        let gap = std.Gen.below(3)
+        for _ in 0..gap {
+            old_src.push_byte(' ')
+            new_src.push_byte(' ')
+        }
+        old_src.push_byte('`')
+        new_src.push_byte('`')
+        let body = pool[std.Gen.below(pool.len())]
+        if i == edit_idx {
+            let repl = pool[std.Gen.below(pool.len())]
+            start_b = old_src.len().to_u32()
+            old_src.push_str(body)
+            new_src.push_str(repl)
+            old_end = old_src.len().to_u32()
+            new_end = new_src.len().to_u32()
+        } else {
+            old_src.push_str(body)
+            new_src.push_str(body)
+        }
+        old_src.push_byte('`')
+        new_src.push_byte('`')
+    }
+    let p = parser_new()
+    let tr = parse_fresh(mut p, lang, old_src.view_of())
+    assert_root_ok(tr)
+    let ed = edit_between(old_src.view_of(), new_src.view_of(), start_b, old_end, new_end)
+    let edited = parser_edit_tree(mut p, mut tr, tr.root, ed)
+    let inc_root = parse_incremental_from(mut p, mut tr, lang, new_src.view_of(), edited)
+    let fresh = parse_fresh(mut p, lang, new_src.view_of())
+    assert_root_ok(fresh)
+    let bufs = new_fmt_bufs(128)
+    assert_tree_format_eq(tr, inc_root, lang, fresh, fresh.root, lang, mut bufs)
 }
 
 test "det_do_reduce preserves trailing extras and reduces all-extra stacks" {
