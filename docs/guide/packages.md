@@ -39,7 +39,7 @@ Only `name` is required: <=128 ASCII letters, digits, `_`, `-`, `.`; each segmen
 Workspace { members: ["app", "pkg/*"] }
 ```
 
-`members` is required (`pkg/*` is one level, `pkg/**` all). Optional: `grants`, `toolchain` (below), `default` (no effect yet). Commands cover every member unless you name what to check or test. Start: `blood new [PATH]` (`--lib`, `--workspace`), then `blood test` / `blood build app.main -o ./demo`.
+`members` is required (`pkg/*` is one level, `pkg/**` all). Optional: `grants`, `toolchain` (below), `default` (no effect yet). Commands cover every member unless named. Start: `blood new [PATH]` (`--lib`, `--workspace`), then `blood test` / `blood build app.main -o ./demo`.
 
 Put tests in a sibling `foo_tests.blood` (`*_spec.blood`, `tests.blood` and inline `test` also work). Without `batches`, test files get their own batch (skipped by builds). With it, add `Batch { name: "tests", marks: [.Test, .Leaf], include: [...], exclude: [...] }` (first match wins; paths from workspace or package root; `*` crosses subfolders).
 
@@ -89,6 +89,6 @@ Blood's own packages lock to `refs/tags/vX.Y.Z`, so run `blood pkg update` after
 
 Keep these set for `check`/`test`/`build` too. Private GitHub repos: `gh auth login` and `gh auth setup-git`.
 
-See also: `blood guide std`, `blood guide language`, `blood guide ui`. This list is [`pkg/README.md`](../../pkg/README.md):
+See also `blood guide`. This list is [`pkg/README.md`](../../pkg/README.md):
 
 <!-- include: pkg/README.md -->
