@@ -1,0 +1,351 @@
+/// Tolerant HTML tokenizer and flat-arena tree builder. No I/O, capabilities, or external entity
+/// loading; input is validated as UTF-8 and bounded by [[ParseOptions]]. Raw text and RCDATA
+/// elements keep their element nodes and content; `template` and `noscript` are parsed as
+/// ordinary elements.
+namespace html
+
+/// Parses UTF-8 HTML bytes with optional limits, stripping a leading UTF-8 BOM. Defaults come
+/// from [[ParseOptions]]: 16 MiB input, 262,144 nodes, and depth 128. Fails
+/// [[ParseError.InputTooLarge]], [[ParseError.InvalidUtf8]], [[ParseError.NodeLimit]], or
+/// [[ParseError.DepthLimit]].
+pub fn parse(data: [u8], options: ParseOptions = ParseOptions {}) -> Tree fails { ParseError } {
+    if data.len > options.max_input_bytes {
+        fail ParseError.InputTooLarge { limit: options.max_input_bytes }
+    }
+    validate_utf8(data)?
+    let trimmed: [u8] = strip_bom(data)
+    build_tree(trimmed, options)?
+}
+
+priv fn validate_utf8(data: [u8]) fails { ParseError } {
+    std.bytes.validate_utf8(data) catch {
+        std.Malformed { at } => fail ParseError.InvalidUtf8 { at },
+    }
+}
+
+priv fn strip_bom(data: [u8]) -> [u8] {
+    if data.len >= 3 && data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF {
+        data[3..]
+    } else {
+        data
+    }
+}
+
+/// Lowercase ASCII letters of a validated UTF-8 byte slice into one owned string.
+priv fn lower_bytes(bytes: [u8]) -> str {
+    let out = std.bytes.Bytes.with_capacity(bytes.len)
+    for i in 0..bytes.len {
+        out.push_byte(std.text.ascii_lower(bytes[i]))
+    }
+    out.into_str_lossy()
+}
+
+/// Decode character references in a validated UTF-8 slice under `context`.
+priv fn decode_slice(src: [u8], context: DecodeContext) -> str {
+    let out = std.bytes.Bytes.with_capacity(src.len)
+    decode_entities_into(src, context, mut out)
+    out.into_str_lossy()
+}
+
+priv fn is_tag_name_char(b: u8) -> bool {
+    std.text.is_ascii_alnum(b) || b == ':' || b == '-' || b == '_'
+}
+
+priv fn skip_comment(data: [u8], at: u64) -> u64 {
+    let end: u64 = std.bytes.find(data, at + 4, data.len, b"-->")
+    if end < data.len { end + 3 } else { data.len }
+}
+
+priv fn skip_decl(data: [u8], at: u64) -> u64 {
+    let gt: u64 = std.bytes.find_byte(data, at + 2, data.len, '>')
+    if gt < data.len { gt + 1 } else { data.len }
+}
+
+/// Index of a matching ASCII case-insensitive closing `</name` tag, or data.len when absent.
+priv fn find_raw_close(data: [u8], start: u64, name: str) -> u64 {
+    let n: u64 = data.len
+    let i: u64 = start
+    while i < n {
+        if data[i] == '<' && is_end_tag_at(data, i, n, name) { return i }
+        i += 1
+    }
+    n
+}
+
+priv fn is_raw_text_tag(name: str) -> bool {
+    matches_ascii_name(name, RAW_TEXT_TAGS)
+}
+
+priv fn is_rcdata_tag(name: str) -> bool {
+    matches_ascii_name(name, RCDATA_TAGS)
+}
+
+priv fn is_void_tag(name: str) -> bool {
+    matches_ascii_name(name, HTML_VOID_TAGS)
+}
+
+priv fn is_heading_tag(name: str) -> bool {
+    name.len == 2 && name.byte(0) == 'h' && name.byte(1) >= '1' && name.byte(1) <= '6'
+}
+
+/// Block-level HTML tags used by the tree builder's implied `p` closing.
+priv fn is_block_tag(name: str) -> bool {
+    is_heading_tag(name)
+        || name == "p" || name == "blockquote" || name == "ul" || name == "ol"
+        || name == "li" || name == "pre" || name == "hr" || name == "table"
+        || name == "div" || name == "section" || name == "article" || name == "aside"
+        || name == "main" || name == "header" || name == "footer" || name == "nav"
+        || name == "figure" || name == "figcaption" || name == "dl" || name == "dt"
+        || name == "dd" || name == "form" || name == "fieldset" || name == "details"
+        || name == "summary" || name == "address" || name == "center" || name == "body"
+        || name == "html" || name == "thead" || name == "tbody" || name == "tfoot"
+        || name == "tr" || name == "td" || name == "th" || name == "caption"
+        || name == "colgroup"
+}
+
+priv fn check_depth(depth: u64, limit: u64) fails { ParseError } {
+    if depth > limit { fail ParseError.DepthLimit { limit } }
+}
+
+priv fn push_node(mut nodes: Vec<Node>, move node: Node, limit: u64) -> u64 fails { ParseError } {
+    if nodes.len() >= limit { fail ParseError.NodeLimit { limit } }
+    let id: u64 = nodes.len()
+    nodes.push(move node)
+    id
+}
+
+priv struct RawTag {
+    priv name: str
+    priv attrs: Vec<NodeAttr>
+    priv self_closing: bool
+    priv next: u64
+}
+
+priv fn parse_start_tag(data: [u8], at: u64) -> RawTag {
+    let n: u64 = data.len
+    let ns: u64 = at + 1
+    let j: u64 = ns
+    while j < n && is_tag_name_char(data[j]) { j += 1 }
+    let name: str = lower_bytes(data[ns..j])
+    let attrs: Vec<NodeAttr> = Vec.new<NodeAttr>()
+    let self_closing: bool = false
+    let i: u64 = j
+    while i < n {
+        while i < n && std.text.is_ascii_space(data[i]) { i += 1 }
+        if i >= n { break }
+        let b: u8 = data[i]
+        if b == '>' {
+            i += 1
+            break
+        }
+        if b == '/' {
+            if i + 1 < n && data[i + 1] == '>' {
+                self_closing = true
+                i += 2
+                break
+            }
+            i += 1
+            continue
+        }
+        let name_start: u64 = i
+        while i < n && !std.text.is_ascii_space(data[i]) && data[i] != '=' && data[i] != '>' && data[i] != '/' {
+            i += 1
+        }
+        if i == name_start {
+            i += 1
+            continue
+        }
+        let attr_name: str = lower_bytes(data[name_start..i])
+        while i < n && std.text.is_ascii_space(data[i]) { i += 1 }
+        let value: str = ""
+        if i < n && data[i] == '=' {
+            i += 1
+            while i < n && std.text.is_ascii_space(data[i]) { i += 1 }
+            if i < n && (data[i] == '"' || data[i] == '\'') {
+                let quote: u8 = data[i]
+                i += 1
+                let vs: u64 = i
+                while i < n && data[i] != quote { i += 1 }
+                let ve: u64 = i
+                if i < n { i += 1 }
+                value = decode_slice(data[vs..ve], .Attribute)
+            } else {
+                let vs: u64 = i
+                while i < n && !std.text.is_ascii_space(data[i]) && data[i] != '>' { i += 1 }
+                value = decode_slice(data[vs..i], .Attribute)
+            }
+        }
+        attrs.push(NodeAttr { name: attr_name, value })
+    }
+    RawTag { name, attrs, self_closing, next: i }
+}
+
+priv fn tree_add_text(mut nodes: Vec<Node>, parent: u64, text: str, limit: u64) fails { ParseError } {
+    if text.len == 0 { return }
+    let id: u64 = push_node(mut nodes, Node {
+        kind: NodeKind.Text,
+        tag: "",
+        text: text.clone(),
+        attrs: Vec.new<NodeAttr>(),
+        children: Vec.new<u64>(),
+    }, limit)?
+    nodes[parent].children.push(id)
+}
+
+priv fn tree_close(mut stack: Vec<u64>, nodes: [Node], name: str) {
+    let k: u64 = stack.len()
+    while k > 1 {
+        k -= 1
+        if nodes[stack[k]].tag == name {
+            stack.truncate(k)
+            return
+        }
+    }
+}
+
+priv fn tree_auto_close(mut stack: Vec<u64>, nodes: [Node], name: str) {
+    if is_block_tag(name) {
+        while stack.len() > 1 {
+            let top: u64 = stack.len() - 1
+            if nodes[stack[top]].tag == "p" { stack.truncate(top) } else { break }
+        }
+    }
+    if name == "li" {
+        while stack.len() > 1 {
+            let top: u64 = stack.len() - 1
+            let t: str = nodes[stack[top]].tag
+            if t == "li" {
+                stack.truncate(top)
+                break
+            }
+            if t == "ul" || t == "ol" || t == "body" || t == "blockquote" || t == "div" {
+                break
+            }
+            stack.truncate(top)
+        }
+    }
+    if name == "body" {
+        while stack.len() > 1 {
+            let top: u64 = stack.len() - 1
+            if nodes[stack[top]].tag == "head" { stack.truncate(top) } else { break }
+        }
+    }
+}
+
+priv fn build_tree(data: [u8], options: ParseOptions) -> Tree fails { ParseError } {
+    if options.max_nodes == 0 {
+        fail ParseError.NodeLimit { limit: 0 }
+    }
+    let nodes: Vec<Node> = Vec.new<Node>()
+    nodes.push(Node {
+        kind: NodeKind.Document,
+        tag: "",
+        text: "",
+        attrs: Vec.new<NodeAttr>(),
+        children: Vec.new<u64>(),
+    })
+    let stack: Vec<u64> = Vec.new<u64>()
+    stack.push(0)
+    let n: u64 = data.len
+    let i: u64 = 0
+    while i < n {
+        if data[i] != '<' {
+            let start: u64 = i
+            while i < n && data[i] != '<' { i += 1 }
+            let text: str = decode_slice(data[start..i], .Data)
+            tree_add_text(mut nodes, stack[stack.len() - 1], text, options.max_nodes)?
+            continue
+        }
+        if i + 1 >= n {
+            tree_add_text(mut nodes, stack[stack.len() - 1], "<", options.max_nodes)?
+            i += 1
+            continue
+        }
+        let c1: u8 = data[i + 1]
+        if c1 == '!' {
+            if std.bytes.starts_with(data[i..], b"<!--") {
+                i = skip_comment(data, i)
+            } else if std.bytes.starts_with(data[i..], b"<![CDATA[") {
+                let start: u64 = i + 9
+                let end: u64 = std.bytes.find(data, start, data.len, b"]]>")
+                if end > start {
+                    let raw: str = std.text.from_utf8_slice(data[start..end]) ?? ""
+                    tree_add_text(mut nodes, stack[stack.len() - 1], raw, options.max_nodes)?
+                }
+                i = if end < n { end + 3 } else { n }
+            } else {
+                i = skip_decl(data, i)
+            }
+            continue
+        }
+        if c1 == '?' {
+            i = skip_decl(data, i)
+            continue
+        }
+        if c1 == '/' {
+            let ns: u64 = i + 2
+            let j: u64 = ns
+            while j < n && is_tag_name_char(data[j]) { j += 1 }
+            if j == ns {
+                tree_add_text(mut nodes, stack[stack.len() - 1], "<", options.max_nodes)?
+                i += 1
+                continue
+            }
+            let name: str = lower_bytes(data[ns..j])
+            let gt: u64 = std.bytes.find_byte(data, j, data.len, '>')
+            let after: u64 = if gt < n { gt + 1 } else { n }
+            tree_close(mut stack, nodes.view_of(), name)
+            i = after
+            continue
+        }
+        if std.text.is_ascii_alpha(c1) {
+            let tag: RawTag = parse_start_tag(data, i)
+            let RawTag { name, attrs, self_closing, next } = move tag
+            if !self_closing && (is_raw_text_tag(name) || is_rcdata_tag(name)) {
+                check_depth(stack.len(), options.max_depth)?
+                let close: u64 = find_raw_close(data, next, name)
+                let end: u64 = if close < n { close } else { n }
+                let text: str = if is_rcdata_tag(name) {
+                    decode_slice(data[next..end], .Data)
+                } else {
+                    std.text.from_utf8_slice(data[next..end]) ?? ""
+                }
+                let id: u64 = push_node(mut nodes, Node {
+                    kind: NodeKind.Element,
+                    tag: name.clone(),
+                    text,
+                    attrs,
+                    children: Vec.new<u64>(),
+                }, options.max_nodes)?
+                let parent: u64 = stack[stack.len() - 1]
+                nodes[parent].children.push(id)
+                if close < n {
+                    let gt: u64 = std.bytes.find_byte(data, close, data.len, '>')
+                    i = if gt < n { gt + 1 } else { n }
+                } else {
+                    i = n
+                }
+                continue
+            }
+            tree_auto_close(mut stack, nodes.view_of(), name)
+            check_depth(stack.len(), options.max_depth)?
+            let id: u64 = push_node(mut nodes, Node {
+                kind: NodeKind.Element,
+                tag: name.clone(),
+                text: "",
+                attrs,
+                children: Vec.new<u64>(),
+            }, options.max_nodes)?
+            let parent: u64 = stack[stack.len() - 1]
+            nodes[parent].children.push(id)
+            if !self_closing && !is_void_tag(name) {
+                stack.push(id)
+            }
+            i = next
+            continue
+        }
+        tree_add_text(mut nodes, stack[stack.len() - 1], "<", options.max_nodes)?
+        i += 1
+    }
+    Tree { nodes }
+}

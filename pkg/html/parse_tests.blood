@@ -1,0 +1,205 @@
+/// Focused tests for the tolerant HTML parser and flat-arena tree.
+namespace html
+
+priv fn nested_divs(n: u64) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.with_capacity(n * 11u64 + 8u64)
+    for _ in 0..n { out.push_str("<div>") }
+    out.push_str("x")
+    for _ in 0..n { out.push_str("</div>") }
+    out
+}
+
+priv fn parse_err(data: [u8]) -> Option<ParseError> {
+    match try parse(data) {
+        .Ok(_) => Option.None,
+        .Err(err) => Option.Some(err),
+    }
+}
+
+priv fn parse_err_with(data: [u8], options: ParseOptions) -> Option<ParseError> {
+    match try parse(data, options) {
+        .Ok(_) => Option.None,
+        .Err(err) => Option.Some(err),
+    }
+}
+
+test "parse decodes entities with text and attribute context rules" {
+    let tree: Tree = parse("<p title=\"&notit; &copy=1 &amp;\">&notit; &copy=1 &#65;</p>")?
+    let p_id: u64 = tree.find_first(0, "p") ?? 0
+    assert (tree.attr(p_id, "title") ?? "") == "&notit; &copy=1 &"
+    assert tree.text_content(p_id) == "\u{00AC}it; \u{00A9}=1 A"
+    let rc: Tree = parse("<textarea>&copy=1 &lt;</textarea>")?
+    let area_id: u64 = rc.find_first(0, "textarea") ?? 0
+    assert rc.text_content(area_id) == "\u{00A9}=1 <"
+}
+
+test "parse builds document elements attributes text and title" {
+    let src: str = "<!DOCTYPE html><!-- c --><html><head><title>My &amp; Page</title><style>p{}</style><script>if (a < b) {}</script></head><body class=\"lead\" data-x='1' disabled><h1 id=\"hi\">Hello</h1><p>one<br>two</p><img src=\"a.png\" alt=\"x\"></body></html>"
+    let tree: Tree = parse(src)?
+    assert tree.nodes[0].kind is .Document
+    assert tree.title() is .Some(_)
+    assert (tree.title() ?? "") == "My & Page"
+    let html_id: u64 = tree.find_first(0, "html") ?? 0
+    assert html_id > 0
+    let body_id: u64 = tree.find_first(html_id, "body") ?? 0
+    assert body_id > 0
+    let cls: str = tree.attr(body_id, "class") ?? ""
+    assert cls == "lead"
+    assert (tree.attr(body_id, "data-x") ?? "") == "1"
+    assert tree.has_attr(body_id, "disabled")
+    assert tree.has_attr(body_id, "class")
+    let h1_id: u64 = tree.find_first(body_id, "h1") ?? 0
+    assert (tree.attr(h1_id, "id") ?? "") == "hi"
+    assert tree.text_content(h1_id) == "Hello"
+    let style_id: u64 = tree.find_first(html_id, "style") ?? 0
+    assert style_id > 0
+    assert tree.text_content(style_id) == "p{}"
+    let script_id: u64 = tree.find_first(html_id, "script") ?? 0
+    assert script_id > 0
+    assert tree.text_content(script_id) == "if (a < b) {}"
+    let all: str = tree.text_content(0)
+    assert std.text.contains(all, "My & Page")
+    assert std.text.contains(all, "p{}")
+    assert std.text.contains(all, "if (a < b) {}")
+    assert std.text.contains(all, "Hello")
+    let img_id: u64 = tree.find_first(body_id, "img") ?? 0
+    assert (tree.attr(img_id, "src") ?? "") == "a.png"
+    assert (tree.attr(img_id, "alt") ?? "") == "x"
+}
+
+test "traversal walks every node and collects raw text with breaks" {
+    let tree: Tree = parse("<div>a<br>b<span>c</span></div>")?
+    let div_id: u64 = tree.find_first(0, "div") ?? 0
+    assert tree.text_content(div_id) == "a\nbc"
+    let seen: Vec<u64> = Vec.new<u64>()
+    tree.walk(0, { id => seen.push(id) })
+    assert seen.len() == tree.nodes.len()
+    assert seen[0] == 0
+    assert tree.children(div_id).len() == 4
+}
+
+test "title returns the first title element text including empty" {
+    let none: Tree = parse("<p>x</p>")?
+    assert none.title() is Option.None
+    let empty: Tree = parse("<title></title>")?
+    assert empty.title() == Option.Some("")
+    let first: Tree = parse("<title>one</title><title>two</title>")?
+    assert first.title() == Option.Some("one")
+}
+
+test "void and self-closing elements do not capture following siblings" {
+    let tree: Tree = parse("<div><img src=a><p/>y</div>")?
+    let div_id: u64 = tree.find_first(0, "div") ?? 0
+    assert tree.children(div_id).len() == 3
+    let img_id: u64 = tree.find_first(0, "img") ?? 0
+    assert tree.children(img_id).len() == 0
+    assert tree.text_content(div_id) == "y"
+}
+
+test "implied p and li closes and boolean attributes parse" {
+    let tree: Tree = parse("<p>one<p>two<ul><li>a<li>b</ul><input disabled>")?
+    let paras: u64 = 0
+    let items: u64 = 0
+    for i in 0..tree.nodes.len() {
+        if tree.nodes[i].kind is .Element {
+            if tree.nodes[i].tag == "p" { paras += 1 }
+            if tree.nodes[i].tag == "li" { items += 1 }
+        }
+    }
+    assert paras == 2
+    assert items == 2
+    let input_id: u64 = tree.find_first(0, "input") ?? 0
+    assert tree.has_attr(input_id, "disabled")
+    assert (tree.attr(input_id, "disabled") ?? "x") == ""
+}
+
+test "depth is bounded before traversal and typed errors are clean" {
+    let ok: Tree = parse(nested_divs(128).view_of())?
+    assert ok.find_first(0, "div") is .Some(_)
+    assert parse_err(nested_divs(129).view_of()) == Option.Some(ParseError.DepthLimit { limit: 128 })
+    assert parse_err([0xFFu8]) == Option.Some(ParseError.InvalidUtf8 { at: 0 })
+    assert parse_err([0x6Fu8, 0xFFu8]) == Option.Some(ParseError.InvalidUtf8 { at: 1 })
+    assert parse_err_with("<div><span>x</span></div>", ParseOptions { max_depth: 1 }) == Option.Some(ParseError.DepthLimit { limit: 1 })
+    let ok2: Tree = parse("<div><span>x</span></div>")?
+    assert ok2.find_first(0, "span") is .Some(_)
+}
+
+test "parse options bound input nodes and depth and accept edge limits" {
+    let defaults: ParseOptions = ParseOptions {}
+    assert defaults.max_input_bytes == 16_777_216
+    assert defaults.max_nodes == 262_144
+    assert defaults.max_depth == 128
+    assert parse_err_with("<p>x</p>", ParseOptions { max_input_bytes: 7 }) == Option.Some(ParseError.InputTooLarge { limit: 7 })
+    let exact: Tree = parse("<p>x</p>", ParseOptions { max_input_bytes: 8 })?
+    assert exact.text_content(0) == "x"
+    assert parse_err_with("", ParseOptions { max_nodes: 0 }) == Option.Some(ParseError.NodeLimit { limit: 0 })
+    let root_only: Tree = parse("", ParseOptions { max_nodes: 1 })?
+    assert root_only.nodes.len() == 1
+    let two: Tree = parse("<p></p>", ParseOptions { max_nodes: 2 })?
+    assert two.nodes.len() == 2
+    assert parse_err_with("<p>x</p>", ParseOptions { max_nodes: 2 }) == Option.Some(ParseError.NodeLimit { limit: 2 })
+    let closed: Tree = parse("<div><p>a<p>b</div>", ParseOptions { max_depth: 2 })?
+    let div_id: u64 = closed.find_first(0, "div") ?? 0
+    assert closed.children(div_id).len() == 2
+    assert closed.text_content(div_id) == "ab"
+}
+
+test "utf8 bom comments cdata and textarea rcdata" {
+    let tree: Tree = parse("\u{FEFF}<p>x</p>")?
+    let p_id: u64 = tree.find_first(0, "p") ?? 0
+    assert tree.text_content(p_id) == "x"
+    let cdata: Tree = parse("<div><![CDATA[a &amp; b]]><!-- ignored --><textarea>skip &amp; &lt;</textarea></div>")?
+    let div_id: u64 = cdata.find_first(0, "div") ?? 0
+    assert cdata.text_content(div_id) == "a &amp; bskip & <"
+}
+
+test "standalone extraction preserves raw text rcdata template and noscript" {
+    let src: str = r#"<!DOCTYPE html><html><head><title>Config &amp; Values</title><style>.x::before { content: "&amp;"; }</style></head><body><script id="cfg" type="application/json">{"name":"A &amp; B","tag":"<b>"}</script><textarea name="bio">Line <b>&amp; &lt;x&gt;</textarea><template><p>templated &amp; text</p></template><noscript><p>Enable JS</p></noscript><p>Body &copy;</p></body></html>"#
+    let tree: Tree = parse(src)?
+    assert (tree.title() ?? "") == "Config & Values"
+    let script_id: u64 = tree.find_first(0, "script") ?? 0
+    assert script_id > 0
+    assert (tree.attr(script_id, "id") ?? "") == "cfg"
+    assert (tree.attr(script_id, "type") ?? "") == "application/json"
+    let script_text: str = r#"{"name":"A &amp; B","tag":"<b>"}"#
+    assert tree.nodes[script_id].text == script_text
+    assert tree.text_content(script_id) == script_text
+    assert tree.find_first(script_id, "b") is .None
+    let style_id: u64 = tree.find_first(0, "style") ?? 0
+    assert style_id > 0
+    assert tree.text_content(style_id) == r#".x::before { content: "&amp;"; }"#
+    let textarea_id: u64 = tree.find_first(0, "textarea") ?? 0
+    assert textarea_id > 0
+    assert (tree.attr(textarea_id, "name") ?? "") == "bio"
+    assert tree.nodes[textarea_id].text == "Line <b>& <x>"
+    assert tree.text_content(textarea_id) == "Line <b>& <x>"
+    assert tree.find_first(textarea_id, "b") is .None
+    let template_id: u64 = tree.find_first(0, "template") ?? 0
+    assert template_id > 0
+    let template_p: u64 = tree.find_first(template_id, "p") ?? 0
+    assert template_p > 0
+    assert tree.text_content(template_id) == "templated & text"
+    let noscript_id: u64 = tree.find_first(0, "noscript") ?? 0
+    assert noscript_id > 0
+    let noscript_p: u64 = tree.find_first(noscript_id, "p") ?? 0
+    assert noscript_p > 0
+    assert tree.text_content(noscript_id) == "Enable JS"
+    let all: str = tree.text_content(0)
+    assert std.text.contains(all, "Config & Values")
+    assert std.text.contains(all, "A &amp; B")
+    assert std.text.contains(all, "Line <b>& <x>")
+    assert std.text.contains(all, "templated & text")
+    assert std.text.contains(all, "Enable JS")
+    assert std.text.contains(all, "Body \u{00A9}")
+}
+
+test "custom max depth iterates without recursion and bounds raw nodes" {
+    let deep: std.bytes.Bytes = nested_divs(4096u64)
+    let tree: Tree = parse(deep.view_of(), ParseOptions { max_depth: 4096 })?
+    assert tree.find_first(0, "div") is .Some(_)
+    assert tree.text_content(0) == "x"
+    let seen: Vec<u64> = Vec.new<u64>()
+    tree.walk(0, { id => seen.push(id) })
+    assert seen.len() == 4098
+    assert parse_err_with("<div><script>raw</script></div>", ParseOptions { max_depth: 1 }) == Option.Some(ParseError.DepthLimit { limit: 1 })
+}
