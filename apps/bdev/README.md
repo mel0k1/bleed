@@ -21,7 +21,7 @@ blood build bdev.main -o target/bdev
 | `release-diff` | Diff `gen-std-sig` outputs (`--old` / `--new` / `--out`), draft a release bundle (`api-diff.txt`, `commits.txt`, `breaking.txt`) against a prior `v*` tag (`--draft` / `--from` / `--root` / `--out`), or validate a `UPGRADE.md` draft for UTF-8, NUL bytes, non-emptiness, size, private references, and unreleased tooling (`--check` / `--max-bytes`) |
 | `pkg-snapshot` | Opt-in deterministic first-party package date-snapshot builder, verifier, and `nightly`/`stable` channel promoter (`build`, `verify`, `promote`) |
 | `receipt` | Capture and inspect build/test receipts |
-| `bench-validate`, `bench-run`, `bench-cli-suite` | Benchmark manifest validation and execution |
+| `bench-validate`, `bench-run`, `bench-cli-suite`, `bench-rebuild` | Benchmark manifest validation, execution, and standalone `--dev` rebuild timing |
 | `ab` | Run isolated, interleaved AB/BA benchmarks for two `blood` binaries |
 | `strobe` | Interleaved ABBA statistical regression benchmarking over `std.perf.stats` |
 | `gen-std-sig`, `gen-errors`, `gen-guide`, `gen-packages`, `check-examples` | Generate stdlib signature, error, and package-catalog tables, stage/check guide cards, and run `skills/blood/examples/` |

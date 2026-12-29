@@ -51,6 +51,7 @@ blood-dev bench-run --compare baseline.json candidate.json --fail-on-regression
 - `compress`: builds and runs the workspace package `bench/compress` (`bench.compress.run.main`), captures its TSV rows, CRC-32 values, retired instructions, and peak RSS into `suites[].data`. Set `COMPRESS_BENCH_CHECK=1` to enable `--check` against `bench/compress/results/<label>.tsv`.
 - `ui` (`blood-pkg`): builds and runs `bench/ui` (`bench.ui.main`) headless and validates its JSON payload.
 - `blood-test`: delegates to `bench/blood-test/run.sh` (default `--runs 3`) and validates its JSON output.
+- `rebuild` (`rebuild-http-sqlite`): delegates to `blood-dev bench-rebuild` (default `--runs 5`), staging an isolated copy of `bench/everyday/todobackend` (`http` + `sql.sqlite`, excluding `pkg/http/h3` and `pkg/sql/pg`) and checking cache-contract and SHA-256 parity across `cold`, `noop`, `noop_newout`, `edit_main`, `revert_main`, `edit_dep`, and `revert_dep` (plus untimed no-op warmups). `--settle-ms` pauses run before and after the no-op warmups; edit and revert runs start immediately after writing with no settle pause. `bench-run --compare` gates `median_wall_ns` against `max_wall_regression_pct` with a 5 ms noise floor (matching `blood-test`).
 - Opt-in suites outside `workspace.blood` (`1brc`, `jsonbench`, `tasks`, `ingress`, [`io-uring`](io-uring/README.md), `wasm`, `bvr`, [`zoekt`](zoekt/README.md)) and not-yet-wired tool/engine suites remain `status: "planned"` until automated runners are attached.
 
 ## CLI suite (`blood-dev bench-cli-suite`)
