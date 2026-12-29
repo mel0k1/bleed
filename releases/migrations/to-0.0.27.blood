@@ -25,8 +25,10 @@ Migration {
         .Note { symbol: "grpc.parse_trailers_only", message: "now fails with ResourceExhausted when grpc-status-details-bin would decode to more than 65,536 bytes (grpc.MAX_STATUS_DETAILS_BYTES), checked before allocating; 65,536 bytes remains accepted", origin: .Blood }
         .Note { symbol: "grpc.peer_accepts_gzip", message: "removed; read grpc.accepted_encodings(fields).gzip (now takes [http.H2Field])", origin: .Blood }
         .Note { symbol: "http.H2GrpcHead", message: "grpc_encoding_kind now reports 4 for deflate and 5 for zstd instead of 2 (unsupported)", origin: .Blood }
+        .Note { symbol: "http.h2.GrpcContentTypeMode", message: "removed; http.h2.grpc_content_type now always accepts optional SP/HTAB (OWS) before ';'", origin: .Blood }
         .Note { symbol: "http.h2.GrpcEncoding", message: "adds Deflate and Zstd (http.h2.grpc_encoding returns them instead of Unsupported); update exhaustive matches", origin: .Blood }
         .Note { symbol: "http.h2.grpc_accepts_gzip", message: "removed; call http.h2.grpc_accepts_encoding(value, .Gzip)", origin: .Blood }
+        .Note { symbol: "http.h2.grpc_content_type", message: "removes mode: http.h2.GrpcContentTypeMode parameter; always accepts optional SP/HTAB (OWS) before ';' (drop the second argument)", origin: .Blood }
         .Note { symbol: "mcp.RequestMetadata", message: "adds client_capabilities: Option<mcp.JsonObject> = .None (2026-07-28 requests only) and raw: Option<mcp.JsonObject> = .None (verbatim compact params._meta); update exhaustive patterns without ..", origin: .Blood }
         .Note { symbol: "mcp.Resource.Contents", message: "adds meta: Option<mcp.JsonObject> = .None to both Text and Blob variants (emitted as _meta in resources/read and embedded Content.Resource; update exhaustive patterns without ..)", origin: .Blood }
         .Note { symbol: "mcp.Session.reply_resource_contents", message: "adds cache: Option<mcp.CachePolicy> = .None and now fails { mcp.Error } (Error.Kind.InvalidConfig on negative ttl, validated before consuming the pending CallId); propagate with ? or handle the error", origin: .Blood }
