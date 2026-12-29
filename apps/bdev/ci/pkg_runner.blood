@@ -1749,7 +1749,7 @@ priv fn ci_pkg_log_selection(picked: [(str, str)], names: [str], mode: CiPkgName
     let targets_line: str = "blood-dev ci pkg-tests: picked ${picked.len} target(s):"
     for p in picked {
         targets_line.push(" ")
-        targets_line.push(bdev_escape_diag(p.0))
+        targets_line.push(if mode is .Grouped { ci_pkg_escape_grouped(p.0) } else { bdev_escape_diag(p.0) })
     }
     std.sys.Stdio.eprintln(targets_line)
     if mode is .Omit {
@@ -1767,7 +1767,11 @@ priv fn ci_pkg_log_selection(picked: [(str, str)], names: [str], mode: CiPkgName
         std.sys.Stdio.eprintln("blood-dev ci pkg-tests: selected ${names.len} test(s):")
     }
     for i in 0u64..shown {
-        std.sys.Stdio.eprintln("  ${bdev_escape_diag(names[i])}")
+        if mode is .Grouped {
+            std.sys.Stdio.eprintln(ci_pkg_format_grouped_name(names[i]))
+        } else {
+            std.sys.Stdio.eprintln("  ${bdev_escape_diag(names[i])}")
+        }
     }
     if names.len > shown {
         std.sys.Stdio.eprintln("  ... (${names.len - shown} more test(s) omitted)")
@@ -1775,4 +1779,15 @@ priv fn ci_pkg_log_selection(picked: [(str, str)], names: [str], mode: CiPkgName
     if mode is .Grouped {
         std.sys.Stdio.eprintln("::endgroup::")
     }
+}
+
+/// Escapes terminal hazards and breaks legacy `##[` markers for `.Grouped` CI log lines.
+priv fn ci_pkg_escape_grouped(text: str) -> str {
+    std.text.replace(bdev_escape_diag(text), "##[", "# #[")
+}
+
+/// Formats one selected test name inside a `.Grouped` CI log block with a `  - ` prefix so trimmed
+/// lines cannot start with `::`.
+priv fn ci_pkg_format_grouped_name(name: str) -> str {
+    "  - ${ci_pkg_escape_grouped(name)}"
 }
