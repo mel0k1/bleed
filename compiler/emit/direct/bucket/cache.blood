@@ -161,7 +161,7 @@ priv fn emit_buf_graph_unit_chunk(all: [DirectFnUnit], id_order: Vec<u64>, bucke
         bind.Pack.pack(fu.unit.group, mut buf.items)
         bind.Pack.pack(fu.unit.forwarded_caps, mut buf.items)
     }
-    blood.digest("k2.emit.buf-facts-graph.units.v3", buf.view_of())
+    blood.digest("blood.emit.buf-facts-graph.units.v4", buf.view_of())
 }
 
 /// Chunk `t` of the graph key: node chunks `0..nn`, then unit chunks.
