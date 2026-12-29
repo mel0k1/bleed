@@ -55,7 +55,11 @@ priv fn partition_point_index(count: u64, pred: u64 -> bool) -> u64 {
     lo
 }
 
-priv fn parse_head(bytes: [u8], sp: std.bytes.Span) -> (u16, Bounds, LocaFormat) fails { Error } {
+priv fn parse_head(
+    bytes: [u8],
+    sp: std.bytes.Span,
+    outline_format: OutlineFormat,
+) -> (u16, Bounds, LocaFormat) fails { Error } {
     let o = sp.off.to_u64()
     if sp.len.to_u64() < 54 {
         fail Error { kind: .Truncated, at: o }
@@ -86,6 +90,9 @@ priv fn parse_head(bytes: [u8], sp: std.bytes.Span) -> (u16, Bounds, LocaFormat)
         .Long
     } else {
         fail Error { kind: .InvalidTable, at: o + 50 }
+    }
+    if (outline_format is .TrueType) && std.bytes.load_i16_be(bytes, o + 52) != 0 {
+        fail Error { kind: .InvalidTable, at: o + 52 }
     }
     (upem, bounds, format)
 }
@@ -147,6 +154,9 @@ priv fn parse_hhea(
     let asc = std.bytes.load_i16_be(bytes, o + 4)
     let desc = std.bytes.load_i16_be(bytes, o + 6)
     let gap = std.bytes.load_i16_be(bytes, o + 8)
+    if std.bytes.load_i16_be(bytes, o + 32) != 0 {
+        fail Error { kind: .InvalidTable, at: o + 32 }
+    }
     let nhm = std.bytes.load_u16_be(bytes, o + 34)
     if nhm < 1 || nhm > glyph_count {
         fail Error { kind: .InvalidTable, at: o + 34 }
@@ -422,6 +432,9 @@ priv fn parse_cmap_groups(
     if !span_fits(sub_off, 16, cmap_end) {
         return .None
     }
+    if std.bytes.load_u16_be(bytes, sub_off + 2) != 0 {
+        return .None
+    }
     let slen = std.bytes.load_u32_be(bytes, sub_off + 4).to_u64()
     if slen < 16 || !span_fits(sub_off, slen, cmap_end) {
         return .None
@@ -650,6 +663,123 @@ priv fn parse_cmap_subtable(
     }
 }
 
+/// Inclusive index span of `cmap` encoding records in one priority or UVS bucket.
+/// `numTables` is a `u16`, so record indices fit in `u16`.
+@derive(Copy)
+priv struct CmapSpan {
+    priv first: u16,
+    priv last: u16,
+}
+
+priv fn extend_cmap_span(slot: Option<CmapSpan>, idx: u16) -> Option<CmapSpan> {
+    match slot {
+        .Some(sp) => .Some(CmapSpan { first: sp.first, last: idx }),
+        .None => .Some(CmapSpan { first: idx, last: idx }),
+    }
+}
+
+/// Prefer format 12 over many-to-one format 13 within full-repertoire records.
+@inline
+priv fn cmap_effective_priority(max_prio: u8, fmt: u16) -> u8 {
+    if fmt == 13 && max_prio >= 9 { max_prio - 2 } else { max_prio }
+}
+
+/// Tries base encoding records in `span` matching effective priority `target_prio` in file order.
+/// `span.first` was already located during the initial pass; each subsequent record re-read in
+/// `(first + 1)..=last` charges 8 bytes to `work_left` (leaving `base_budget` untouched).
+priv fn select_cmap_base_bucket(
+    bytes: [u8],
+    o: u64,
+    header_end: u64,
+    cmap_end: u64,
+    target_prio: u8,
+    span: CmapSpan,
+    mut failed_base: SeenOffsets,
+    mut saw_malformed: bool,
+    mut base_budget: u64,
+    mut work_left: u64,
+) -> Option<(CmapSubtable, CmapEncoding)> fails { Error } {
+    let first = span.first.to_u64()
+    let last = span.last.to_u64()
+    let i = first
+    while i <= last {
+        let rec = o + 4 + i * 8
+        if i > first {
+            charge_work(mut work_left, 8, rec)?
+        }
+        let pid = std.bytes.load_u16_be(bytes, rec)
+        let eid = std.bytes.load_u16_be(bytes, rec + 2)
+        let max_prio = cmap_priority(pid, eid)
+        if max_prio > 0 {
+            let rel_u32 = std.bytes.load_u32_be(bytes, rec + 4)
+            let rel = rel_u32.to_u64()
+            if rel >= header_end && span_fits(o + rel, 2, cmap_end) {
+                let fmt = std.bytes.load_u16_be(bytes, o + rel)
+                if cmap_effective_priority(max_prio, fmt) == target_prio {
+                    if failed_base.contains(rel_u32) {
+                        saw_malformed = true
+                    } else {
+                        let res = parse_cmap_subtable(
+                            bytes, o + rel, cmap_end, fmt, mut base_budget, mut work_left,
+                        )?
+                        match res {
+                            .Valid(parsed) => return .Some((parsed, cmap_encoding(pid, eid))),
+                            .Malformed => {
+                                failed_base.insert(rel_u32)
+                                saw_malformed = true
+                            },
+                            .Unsupported => (),
+                        }
+                    }
+                }
+            }
+        }
+        i += 1
+    }
+    .None
+}
+
+/// Tries `(0, 5)` format 14 UVS records in `span` in file order after a Unicode base is chosen.
+/// Each record re-read in `(first + 1)..=last` charges 8 bytes to `work_left`.
+priv fn select_cmap_uvs(
+    bytes: [u8],
+    o: u64,
+    sp_len: u64,
+    header_end: u64,
+    span: CmapSpan,
+    mut work_left: u64,
+) -> Option<UvsTable> fails { Error } {
+    let cmap_end = o + sp_len
+    let uvs_budget = cmap_scan_budget(sp_len)
+    let failed_uvs = SeenOffsets.new()
+    let first = span.first.to_u64()
+    let last = span.last.to_u64()
+    let i = first
+    while i <= last {
+        let rec = o + 4 + i * 8
+        if i > first {
+            charge_work(mut work_left, 8, rec)?
+        }
+        let pid = std.bytes.load_u16_be(bytes, rec)
+        let eid = std.bytes.load_u16_be(bytes, rec + 2)
+        if pid == 0 && eid == 5 {
+            let rel_u32 = std.bytes.load_u32_be(bytes, rec + 4)
+            let rel = rel_u32.to_u64()
+            if rel >= header_end && rel < sp_len && !failed_uvs.contains(rel_u32) {
+                let parsed = parse_cmap_fmt14(
+                    bytes, o + rel, cmap_end, mut uvs_budget, mut work_left,
+                )?
+                if parsed is .Some(_) {
+                    return parsed
+                }
+                failed_uvs.insert(rel_u32)
+            }
+        }
+        i += 1
+    }
+    .None
+}
+
 priv fn parse_cmap(
     bytes: [u8],
     sp: std.bytes.Span,
@@ -670,80 +800,72 @@ priv fn parse_cmap(
     }
     let header_end = 4 + num_sub * 8
     charge_work(mut work_left, header_end, o)?
-    // Keep UVS and base budgets separate so malformed format 14 records cannot starve base cmap.
-    let base_budget = cmap_scan_budget(sp_len)
-    let uvs_budget = cmap_scan_budget(sp_len)
-    let best_prio: u8 = 0
-    let best: Option<CmapSubtable> = .None
-    let best_rel: u32 = 0
-    let best_encoding: CmapEncoding = .Unicode
+    let buckets: [Option<CmapSpan>; 11] = [.None; 11]
+    let uvs_span: Option<CmapSpan> = .None
     let saw_malformed = false
-    let uvs: Option<UvsTable> = .None
-    let failed_base = SeenOffsets.new()
-    let failed_uvs = SeenOffsets.new()
     let i: u64 = 0
     while i < num_sub {
         let rec = o + 4 + i * 8
         let pid = std.bytes.load_u16_be(bytes, rec)
         let eid = std.bytes.load_u16_be(bytes, rec + 2)
-        let rel_u32 = std.bytes.load_u32_be(bytes, rec + 4)
-        let rel = rel_u32.to_u64()
+        let rel = std.bytes.load_u32_be(bytes, rec + 4).to_u64()
         if pid == 0 && eid == 5 {
-            if (uvs is .None) && rel >= header_end && rel < sp_len
-                && !failed_uvs.contains(rel_u32) {
-                uvs = parse_cmap_fmt14(bytes, o + rel, cmap_end, mut uvs_budget, mut work_left)?
-                if uvs is .None {
-                    failed_uvs.insert(rel_u32)
-                }
+            if rel >= header_end && rel < sp_len {
+                uvs_span = extend_cmap_span(uvs_span, i.to_u16())
             }
         } else {
             let max_prio = cmap_priority(pid, eid)
-            if max_prio > best_prio {
+            if max_prio > 0 {
                 if rel < header_end || !span_fits(o + rel, 2, cmap_end) {
                     saw_malformed = true
                 } else {
                     let fmt = std.bytes.load_u16_be(bytes, o + rel)
-                    // Prefer format 12 over many-to-one format 13 within full-repertoire records.
-                    let prio = if fmt == 13 && max_prio >= 9 { max_prio - 2 } else { max_prio }
-                    if prio > best_prio {
-                        if (best is .Some(_)) && rel_u32 == best_rel {
-                            best_prio = prio
-                            best_encoding = cmap_encoding(pid, eid)
-                        } else if failed_base.contains(rel_u32) {
-                            saw_malformed = true
-                        } else {
-                            let res = parse_cmap_subtable(
-                                bytes, o + rel, cmap_end, fmt, mut base_budget, mut work_left,
-                            )?
-                            match res {
-                                .Valid(parsed) => {
-                                    best_prio = prio
-                                    best = .Some(parsed)
-                                    best_rel = rel_u32
-                                    best_encoding = cmap_encoding(pid, eid)
-                                },
-                                .Malformed => {
-                                    failed_base.insert(rel_u32)
-                                    saw_malformed = true
-                                },
-                                .Unsupported => (),
-                            }
-                        }
-                    }
+                    let prio = cmap_effective_priority(max_prio, fmt).to_u64()
+                    buckets[prio] = extend_cmap_span(buckets[prio], i.to_u16())
                 }
             }
         }
         i += 1
     }
+    // Visit base records in descending effective priority and stop at the first valid mapping.
+    // Keep UVS and base budgets separate so malformed format 14 records cannot starve base cmap.
+    let base_budget = cmap_scan_budget(sp_len)
+    let failed_base = SeenOffsets.new()
+    let best: Option<CmapSubtable> = .None
+    let best_encoding: CmapEncoding = .Unicode
+    let prio: u64 = 10
+    while prio >= 1 {
+        if buckets[prio] is .Some(span) {
+            let found = select_cmap_base_bucket(
+                bytes,
+                o,
+                header_end,
+                cmap_end,
+                prio.to_u8(),
+                span,
+                mut failed_base,
+                mut saw_malformed,
+                mut base_budget,
+                mut work_left,
+            )?
+            if found is .Some((sub, enc)) {
+                best = .Some(sub)
+                best_encoding = enc
+                break
+            }
+        }
+        prio -= 1
+    }
     if (best is .None) && saw_malformed {
         fail Error { kind: .InvalidTable, at: o }
     }
-    let kept_uvs: Option<UvsTable> = if (best is .Some(_)) && (best_encoding is .Unicode) {
-        uvs
-    } else {
-        .None
+    // Defer format 14 UVS parsing until a supported Unicode base subtable is selected.
+    let uvs: Option<UvsTable> = match uvs_span {
+        .Some(span) if (best is .Some(_)) && (best_encoding is .Unicode) =>
+            select_cmap_uvs(bytes, o, sp_len, header_end, span, mut work_left)?,
+        .Some(_) | .None => .None,
     }
-    CmapData { subtable: best, encoding: best_encoding, uvs: kept_uvs }
+    CmapData { subtable: best, encoding: best_encoding, uvs }
 }
 
 priv fn unicode_to_mac_roman_high(codepoint: u32) -> Option<u32> {
@@ -1244,8 +1366,10 @@ priv fn hmtx_raw_lsb(face: Face, gid: u16) -> i16 {
 
 /// Returns the advance width of `glyph` in font design units, or `0` when out of range.
 ///
-/// Follows `USE_MY_METRICS` links on TrueType compound glyphs; on a cycle, or when
-/// `MAX_COMPOUND_DEPTH` or `MAX_COMPOUND_COMPONENTS` is reached before a terminal glyph, returns
+/// Follows the first `USE_MY_METRICS` link per TrueType compound glyph without validating
+/// trailing components or full outlines. If that traversal hits a cycle, a malformed or
+/// out-of-range scanned component record, a missing or truncated target glyph header, reaches
+/// `MAX_COMPOUND_DEPTH`, or exceeds `MAX_COMPOUND_COMPONENTS` before a terminal glyph, returns
 /// `glyph`'s own `hmtx` advance width rather than an intermediate component's.
 pub fn Face.advance_width(face: Face, glyph: GlyphId) -> u16 {
     let raw = glyph.to_u32()
@@ -1258,8 +1382,10 @@ pub fn Face.advance_width(face: Face, glyph: GlyphId) -> u16 {
 
 /// Returns the left side bearing of `glyph` in font design units, or `0` when out of range.
 ///
-/// Follows `USE_MY_METRICS` links on TrueType compound glyphs; on a cycle, or when
-/// `MAX_COMPOUND_DEPTH` or `MAX_COMPOUND_COMPONENTS` is reached before a terminal glyph, returns
+/// Follows the first `USE_MY_METRICS` link per TrueType compound glyph without validating
+/// trailing components or full outlines. If that traversal hits a cycle, a malformed or
+/// out-of-range scanned component record, a missing or truncated target glyph header, reaches
+/// `MAX_COMPOUND_DEPTH`, or exceeds `MAX_COMPOUND_COMPONENTS` before a terminal glyph, returns
 /// `glyph`'s own `hmtx` left side bearing rather than an intermediate component's.
 pub fn Face.left_side_bearing(face: Face, glyph: GlyphId) -> i16 {
     let raw = glyph.to_u32()
