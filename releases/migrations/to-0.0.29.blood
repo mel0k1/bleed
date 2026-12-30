@@ -9,7 +9,12 @@
 //   methods and `layer` operations, including `@intrinsic` `impl` signatures).
 //   Remove `pub` from `impl` blocks and `pub`/`priv` from operations (operation
 //   visibility is declared on the `trait` or `service`). `priv impl` and
-//   `@derive priv impl` remain valid.
+//   `@derive priv impl` remain valid when their head names a `priv` item (below).
+// - `priv impl` and `@derive priv impl` are now rejected with `privacy_violation`
+//   when the trait, trait type arguments, target type, and generic bounds name
+//   only public declarations (including builtin types and `pub` structs with
+//   `priv` fields). Omit `priv` to write a bare `impl`, or wrap the target in a
+//   `priv` newtype.
 // - CLI: `blood map --smells`, the `smells` field on `blood map --json`
 //   (`MapReport`), and the now always-empty `modules` field on each `hotspots`
 //   ranking entry (`MapRanking`) are removed with no compatibility alias
