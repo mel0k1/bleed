@@ -18,11 +18,17 @@
 //   target type, or generic bounds reference a private (`priv`) declaration
 //   are now hidden across packages (even if a `pub` signature previously
 //   returned that type).
+// - Bare `@sealed` is now a reserved built-in attribute on `trait`, ordinary
+//   `service`, and `struct` (rejected on `extern service`, `enum`, and other
+//   targets, and with parentheses or duplicates). Qualify any custom attribute
+//   named `sealed` (for example `@pkg.sealed`). `SIG_HASH_DOMAIN` moves from
+//   `b2.sig.v17` to `blood.sig.v18` (moving `store_vintage`) and
+//   `sig_shell_digest` moves from `b2.sig.shell.v3` to `blood.sig.shell.v4`.
 
 Migration {
     schema_version: 1
     to: "0.0.29"
     rules: [
-        .Note { symbol: "blood_core.CACHE_FORMAT", message: "bumped from 47 to 49 (older local compiler cache entries are invalidated and rebuilt; FORM_VERSION bumped to 7 for private-owner method buckets and so bare and @derive impls referencing a priv trait, type arg, target, or generic bound are hidden across packages)", origin: .Blood }
+        .Note { symbol: "blood_core.CACHE_FORMAT", message: "bumped from 47 to 50 (older local compiler cache entries are invalidated and rebuilt; FORM_VERSION bumped to 7 for private-owner method buckets and so bare and @derive impls referencing a priv trait, type arg, target, or generic bound are hidden across packages; adds @sealed on trait, service, and struct, moving SIG_HASH_DOMAIN to blood.sig.v18, sig_shell_digest to blood.sig.shell.v4, and store_vintage)", origin: .Blood }
     ]
 }
