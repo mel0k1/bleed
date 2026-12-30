@@ -34,6 +34,13 @@
 //   named `sealed` (for example `@pkg.sealed`). `SIG_HASH_DOMAIN` moves from
 //   `b2.sig.v17` to `blood.sig.v18` (moving `store_vintage`) and
 //   `sig_shell_digest` moves from `b2.sig.shell.v3` to `blood.sig.shell.v4`.
+// - Written `impl` binding keys are now package-scoped (`BindKey.Impl.pkg` and
+//   `~impl:` store keys), and local `store_vintage`, `CATALOG_VERSION` (11),
+//   and `K2_MANIFEST_VERSION` (7) are bumped. Two packages can declare
+//   same-head `impl`s in the same namespace without colliding at ingest, and
+//   an app item no longer collides with a `std` written `impl` marker.
+//   `~impl:` is now a reserved prefix like `~priv:` (rename any root-namespace
+//   `test "~impl:..."` titles). Re-run `blood load .` to rebuild local stores.
 
 Migration {
     schema_version: 1
