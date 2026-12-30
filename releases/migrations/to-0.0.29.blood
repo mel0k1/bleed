@@ -4,6 +4,12 @@
 // `.Note` entries because fields are not top-level items.
 //
 // Other wire/behavioral changes without a single-symbol rewrite (for UPGRADE.md):
+// - `pub impl`, `@derive pub impl`, and `pub` on `impl` methods or `layer`
+//   operations are now rejected with `syntax_error` (joining `priv` on `impl`
+//   methods and `layer` operations, including `@intrinsic` `impl` signatures).
+//   Remove `pub` from `impl` blocks and `pub`/`priv` from operations (operation
+//   visibility is declared on the `trait` or `service`). `priv impl` and
+//   `@derive priv impl` remain valid.
 // - CLI: `blood map --smells`, the `smells` field on `blood map --json`
 //   (`MapReport`), and the now always-empty `modules` field on each `hotspots`
 //   ranking entry (`MapRanking`) are removed with no compatibility alias
