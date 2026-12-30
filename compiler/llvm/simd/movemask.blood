@@ -59,11 +59,13 @@ priv fn mm_flags_at(flags: buf<u8>, i: u64) -> std.Flags8<MmPred> {
 priv fn target_is_le_neon(t: LlvmTarget) -> bool {
     match t {
         LlvmTarget.Aarch64MacOs | LlvmTarget.Aarch64Linux | LlvmTarget.Aarch64Android | LlvmTarget.Aarch64Windows
+        | LlvmTarget.Aarch64Freestanding
         | LlvmTarget.Aarch64Ios | LlvmTarget.Aarch64IosSimulator | LlvmTarget.Aarch64MacCatalyst
         | LlvmTarget.Aarch64Tvos | LlvmTarget.Aarch64TvosSimulator
         | LlvmTarget.Aarch64Xros | LlvmTarget.Aarch64XrosSimulator
         | LlvmTarget.Aarch64Watchos | LlvmTarget.Aarch64WatchosSimulator => true
         LlvmTarget.X86_64MacOs | LlvmTarget.X86_64Linux | LlvmTarget.X86_64Windows
+        | LlvmTarget.X86_64Freestanding
         | LlvmTarget.Wasm32Unknown | LlvmTarget.Wasm32Wasi => false
     }
 }

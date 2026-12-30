@@ -559,9 +559,11 @@ pub fn test_skip_reason_ok(reason: str) -> bool {
     reason.trim().len() > 0u64
 }
 
-/// The `TARGET_OS_WORDS` bit for a 0..3 OS tag (`0`=linux, `1`=macos, `2`=windows, `3`=wasm).
+/// The `TARGET_OS_WORDS` bit for an OS tag (`0`=linux, `1`=macos, `2`=windows, `3`=wasm, `4`=bare
+/// metal). Bare metal names no `@target(os = ..)` word, so only the all-OS default mask `255`
+/// selects it; OS-masked entries cut off it on their own bit.
 pub fn target_os_bit(os_tag: u8) -> u8 {
-    if os_tag < 4u8 { 1u8 << os_tag } else { 0u8 }
+    if os_tag < 8u8 { 1u8 << os_tag } else { 0u8 }
 }
 
 /// Nominal variants carry their 16-byte origin; a structural kind cannot accidentally acquire one.

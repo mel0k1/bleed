@@ -1,4 +1,4 @@
-/// Tests for `target_profile.blood`: all 18 `TARGET_PROFILES` rows and their pinned answers, the
+/// Tests for `target_profile.blood`: all 20 `TARGET_PROFILES` rows and their pinned answers, the
 /// ten Apple arm64 destinations' SDK/triple/floor facts, unified triple parsing (versioned and unversioned Apple
 /// spellings), `CAbi`, `ObjFormat`, `BlameSection`, `ErrnoKind`, artifact extensions, and
 /// `bind.Pack` roundtrip.
@@ -14,9 +14,9 @@ priv fn tp_pack_roundtrip(p: TargetProfile) -> TargetProfile fails { std.Malform
     out
 }
 
-test "all 18 TARGET_PROFILES rows agree on lookup, triple parsing, CAbi, ObjFormat, ErrnoKind, and artifact extensions" {
-    assert TARGET_PROFILES.len == 18
-    for i in 0..18 {
+test "all 20 TARGET_PROFILES rows agree on lookup, triple parsing, CAbi, ObjFormat, ErrnoKind, and artifact extensions" {
+    assert TARGET_PROFILES.len == 20
+    for i in 0..20 {
         let p = TARGET_PROFILES[i]
         assert target_profile(p.target) == p
         assert target_from_name_or_triple(p.spelling()) == .Some(TargetSpec.from_llvm(p.target))
@@ -25,7 +25,9 @@ test "all 18 TARGET_PROFILES rows agree on lookup, triple parsing, CAbi, ObjForm
         assert target_is_windows(p.target) == (p.os is TargetOsKind.Windows)
         assert target_is_wasm(p.target) == (p.obj_format is ObjFormat.Wasm)
         assert target_is_freestanding(p.target) == p.is_freestanding()
-        assert p.is_freestanding() == (p.target is LlvmTarget.Wasm32Unknown)
+        assert p.is_freestanding()
+            == (p.target is LlvmTarget.Wasm32Unknown | LlvmTarget.X86_64Freestanding
+                | LlvmTarget.Aarch64Freestanding)
         assert target_ptr_width(p.target) == p.ptr_width
         assert target_stores_le(p.target) == (p.endian is Endian.Little)
         assert target_blame_section(p.target) == p.blame_section_name()
@@ -36,7 +38,7 @@ test "all 18 TARGET_PROFILES rows agree on lookup, triple parsing, CAbi, ObjForm
         assert p.spelling().len > 0u64
         assert p.triple().len > 0u64
         assert tp_pack_roundtrip(p)? == p
-        for j in (i + 1)..18 {
+        for j in (i + 1)..20 {
             let q = TARGET_PROFILES[j]
             assert p.target != q.target
             assert p.spelling() != q.spelling()
@@ -116,6 +118,35 @@ test "all 18 TARGET_PROFILES rows agree on lookup, triple parsing, CAbi, ObjForm
     assert c_target_int_bits(LlvmTarget.Aarch64Android, CTargetIntKind.Size) == 64u64
     assert c_target_int_bits(LlvmTarget.Aarch64Android, CTargetIntKind.Nfds) == 32u64
     assert c_target_int_bits(LlvmTarget.Aarch64Android, CTargetIntKind.Off) == 64u64
+
+    let fx = target_profile(LlvmTarget.X86_64Freestanding)
+    let fa = target_profile(LlvmTarget.Aarch64Freestanding)
+    assert fx.os == TargetOsKind.Bare && fa.os == TargetOsKind.Bare
+    assert fx.arch == TargetArch.X86_64 && fa.arch == TargetArch.Aarch64
+    assert fx.ptr_width == PtrWidth.B64 && fa.ptr_width == PtrWidth.B64
+    assert fx.c_abi == CAbi.SysV64 && fa.c_abi == CAbi.Aapcs64
+    assert fx.c_narrow_int_ext == CNarrowIntExt.SignZeroExt && fx.c_bool_ext == CBoolExt.ZeroExt
+    assert fa.c_narrow_int_ext == CNarrowIntExt.None && fa.c_bool_ext == CBoolExt.None
+    assert fx.obj_format == ObjFormat.Elf && fa.obj_format == ObjFormat.Elf
+    assert fx.errno == ErrnoKind.FreestandingStub && fa.errno == ErrnoKind.FreestandingStub
+    assert fx.errno_fn_name() == "__errno_location" && fa.errno_fn_name() == "__errno_location"
+    assert fx.uses_comdat() && fa.uses_comdat()
+    assert fx.exe_ext() == "" && fa.exe_ext() == "" && fx.dylib_ext() == ".so" && fa.dylib_ext() == ".so"
+    assert fx.test_bin_ext() == ".bin" && fa.test_bin_ext() == ".bin"
+    assert fx.os_tag() == 4u8 && fa.os_tag() == 4u8
+    assert fx.blame_section == BlameSection.Omitted && fx.blame_section_name() == ""
+    assert fa.blame_section == BlameSection.Omitted && fa.blame_section_name() == ""
+    assert fx.is_freestanding() && fa.is_freestanding()
+    assert !fx.is_darwin() && !fx.is_apple_app() && !fx.is_apple_arm64() && !fx.is_windows() && !fx.is_wasm()
+    assert apple_sdk(TargetOsKind.Bare) is Option.None && !apple_os_runs_on_mac(TargetOsKind.Bare)
+    assert fx.spelling() == "freestanding-x64" && fx.triple() == "x86_64-unknown-none"
+    assert fa.spelling() == "freestanding-arm64" && fa.triple() == "aarch64-unknown-none"
+    assert shard_layout(LlvmTarget.X86_64Freestanding) == shard_layout(LlvmTarget.X86_64Linux)
+    assert shard_layout(LlvmTarget.Aarch64Freestanding) == shard_layout(LlvmTarget.Aarch64Linux)
+    assert c_target_int_bits(LlvmTarget.X86_64Freestanding, CTargetIntKind.Long) == 64u64
+    assert c_target_int_bits(LlvmTarget.X86_64Freestanding, CTargetIntKind.Off) == 64u64
+    assert c_target_int_bits(LlvmTarget.Aarch64Freestanding, CTargetIntKind.Nfds) == 32u64
+    assert blood.target_os_bit(4u8) == 16u8 && blood.target_os_bit(255u8) == 0u8
 }
 
 priv const LAYOUT_APPLE_ARM64: str = "e-m:o-i64:64-i128:128-n32:64-S128"
@@ -124,7 +155,7 @@ priv const LAYOUT_WASM32: str = "e-m:e-p:32:32-p10:8:8-p20:8:8-i64:64-i128:128-n
 
 /// Every target's OS tag, default environment, `is_windows`, `is_coff`, C `long` and `off_t` bits,
 /// and data layout, spelled out so no derived rule can move one silently.
-priv const PINNED_TARGET_PROFILES: [(LlvmTarget, u8, ParsedEnv, bool, bool, u64, u64, str); 18] = [
+priv const PINNED_TARGET_PROFILES: [(LlvmTarget, u8, ParsedEnv, bool, bool, u64, u64, str); 20] = [
     (.Aarch64MacOs, 1, .Darwin, false, false, 64, 64, LAYOUT_APPLE_ARM64),
     (.X86_64MacOs, 1, .Darwin, false, false, 64, 64, "e-m:o-p270:32:32-p271:32:32-p272:64:64-i64:64-f80:128-n8:16:32:64-S128"),
     (.X86_64Linux, 0, .Gnu, false, false, 64, 64, "e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-f80:128-n8:16:32:64-S128"),
@@ -143,6 +174,8 @@ priv const PINNED_TARGET_PROFILES: [(LlvmTarget, u8, ParsedEnv, bool, bool, u64,
     (.Aarch64Watchos, 1, .Darwin, false, false, 64, 64, LAYOUT_APPLE_ARM64),
     (.Aarch64WatchosSimulator, 1, .Darwin, false, false, 64, 64, LAYOUT_APPLE_ARM64),
     (.Aarch64Android, 0, .Android, false, false, 64, 64, LAYOUT_ELF_ARM64),
+    (.X86_64Freestanding, 4, .None, false, false, 64, 64, "e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-f80:128-n8:16:32:64-S128"),
+    (.Aarch64Freestanding, 4, .None, false, false, 64, 64, LAYOUT_ELF_ARM64),
 ]
 
 @budget(max_heap_allocs: 0)
@@ -177,7 +210,7 @@ test "is_windows reads only the OS and is_coff only the object format" {
 }
 
 test "each OS accepts its default C environment and no other, except musl on Linux" {
-    let envs: [ParsedEnv; 6] = [.Darwin, .Gnu, .Msvc, .Wasm, .Musl, .Android]
+    let envs: [ParsedEnv; 7] = [.Darwin, .Gnu, .Msvc, .Wasm, .Musl, .Android, .None]
     for p in TARGET_PROFILES {
         for env in envs {
             let musl_linux = p.os is .Linux && env is .Musl
@@ -393,6 +426,15 @@ test "unified target_from_triple accepts versioned and unversioned Apple app tri
     assert target_from_triple("wasm32") == Option.Some(LlvmTarget.Wasm32Unknown)
     assert target_from_triple("wasi") == Option.Some(LlvmTarget.Wasm32Wasi)
 
+    assert target_from_triple("x86_64-unknown-none") == Option.Some(LlvmTarget.X86_64Freestanding)
+    assert target_from_triple("x86_64-none") == Option.Some(LlvmTarget.X86_64Freestanding)
+    assert target_from_triple("aarch64-unknown-none") == Option.Some(LlvmTarget.Aarch64Freestanding)
+    assert target_from_triple("aarch64-none") == Option.Some(LlvmTarget.Aarch64Freestanding)
+    assert target_from_name_or_triple("freestanding-x64") == .Some(TargetSpec.freestanding(.X86_64))
+    assert target_from_name_or_triple("freestanding-arm64") == .Some(TargetSpec.freestanding(.Aarch64))
+    assert TargetSpec.freestanding(.X86_64).triple() == "x86_64-unknown-none"
+    assert TargetSpec.freestanding(.Aarch64).triple() == "aarch64-unknown-none"
+
     let want_android = TargetSpec.Android
     assert target_from_name_or_triple("android-arm64") == Option.Some(want_android)
     assert target_from_triple("android-arm64") is Option.None
@@ -420,6 +462,8 @@ test "unified target_from_triple accepts versioned and unversioned Apple app tri
         "aarch64-linux-android0", "aarch64-linux-android21", "aarch64-linux-android27",
         "aarch64-linux-android28.1", "aarch64-linux-android.", "aarch64-linux-android99999999999999",
         "aarch64-linux-androidabc", "x86_64-linux-android28", "wasm32-linux-android28",
+        "x86_64-unknown-none-gnu", "x86_64-unknown-none-elf", "x86_64-pc-none", "wasm32-none",
+        "none-x86_64", "x86_64-unknown-none-softfloat",
     ] {
         assert target_from_triple(bad) is Option.None
     }

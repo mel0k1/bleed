@@ -76,6 +76,8 @@ priv fn posix_crash_target_layout(target: LlvmTarget) -> Option<CrashTargetLayou
         })
         LlvmTarget.X86_64Windows
         | LlvmTarget.Aarch64Windows
+        | LlvmTarget.X86_64Freestanding
+        | LlvmTarget.Aarch64Freestanding
         | LlvmTarget.Wasm32Unknown
         | LlvmTarget.Wasm32Wasi => .None
     }

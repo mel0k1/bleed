@@ -1,5 +1,5 @@
 /// Tests for `target.blood`: projection parity with `compiler/codegen/target_profile.blood` across
-/// all eighteen `TARGET_PROFILES` rows and both Linux musl environments, short-name/triple/Pack
+/// all twenty `TARGET_PROFILES` rows and both Linux musl environments, short-name/triple/Pack
 /// round-trips, negative parsing refusals, and platform-specific manifest native inputs.
 namespace blood.drive_core;
 
@@ -74,6 +74,8 @@ priv fn target_test_cases() -> Vec<TargetSpecCase> {
             triple: "arm64-apple-watchos10.4-simulator",
         },
         TargetSpecCase { target: ANDROID_ARM64, llvm_target: compiler.LlvmTarget.Aarch64Android, arch: compiler.TargetArch.Aarch64, os: compiler.TargetOsKind.Android, obj_format: compiler.ObjFormat.Elf, env: compiler.ParsedEnv.Android, short: "android-arm64", triple: "aarch64-unknown-linux-android28" },
+        TargetSpecCase { target: FREESTANDING_X64, llvm_target: compiler.LlvmTarget.X86_64Freestanding, arch: compiler.TargetArch.X86_64, os: compiler.TargetOsKind.Bare, obj_format: compiler.ObjFormat.Elf, env: compiler.ParsedEnv.None, short: "freestanding-x64", triple: "x86_64-unknown-none" },
+        TargetSpecCase { target: FREESTANDING_ARM64, llvm_target: compiler.LlvmTarget.Aarch64Freestanding, arch: compiler.TargetArch.Aarch64, os: compiler.TargetOsKind.Bare, obj_format: compiler.ObjFormat.Elf, env: compiler.ParsedEnv.None, short: "freestanding-arm64", triple: "aarch64-unknown-none" },
     ]
 }
 
@@ -481,7 +483,7 @@ test "all twenty canonical targets differ in equality, ordering, hash, Show, tri
     assert !(MACOS_ARM64 == MACOS_X64)
 
     let all = target_test_all_canonical()
-    assert all.len() == 20
+    assert all.len() == 22
     for i in 0..all.len() {
         let ti = all[i]
         assert Target.parse(ti.triple())? == ti
