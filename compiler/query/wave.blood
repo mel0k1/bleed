@@ -137,6 +137,9 @@ pub struct Wave {
     // `ReadyFrontier.saved` at `run_frontier` entry so later phases reuse them
     // (including library-folded reads).
     priv cutoff_saved: Map<blood_core.OutputKey, Option<blood_core.Answer>> = Map.new()
+    // Single-slot decoded `LinkInputs` produced by `try_link_delta_in`, moved out once by
+    // `read_dev_link` when its product, byte length, and recorded `.LinkInputs` digest match.
+    priv patched_link: Option<PatchedLinkHandoff> = .None
     // Each read's memo word a stored memo worked out, for this wave's interner (`ObsTables`).
     obs: ObsTables = ObsTables {}
     issues: Vec<QueryIssue> = []
@@ -1406,6 +1409,7 @@ priv fn begin_settle_product(
     mut cache: Cache, mut wave: Wave, product: blood_core.Product,
 ) -> SettleRetire {
     wave.cut = .None
+    clear_patched_link_for(mut wave, product)
     let t0 = cache.stats.prof.now()
     let fresh = wave.produced.insert(product)
     cache.stats.prof.lap(PROF_STORE, t0)
@@ -1763,6 +1767,8 @@ priv enum MemoInstallMode {
     /// Clean-at-parent seed write during a read-only wave.
     SeedClean
     /// Caller already moved `reads`/`operands` out of `prior`, so `replace_memo_of` must always run.
+    /// If `wake_ring` or `splice_links` fails with `CacheFault`, `prior` is left emptied; callers
+    /// rely on `wave/engine.blood` resetting the cache via `reset_to_fresh` before retrying.
     PatchedInPlace
 }
 
@@ -3010,6 +3016,7 @@ priv fn insert_replayed_outputs(
     cache: Cache, mut wave: Wave, product: blood_core.Product,
     move outputs: Vec<blood_core.Output>,
 ) {
+    clear_patched_link_for(mut wave, product)
     let is_new = !wave.computed.contains(product)
     wave.computed.insert(product, move outputs)
     if is_new && cache.seed is .None { wave.replayed_count += 1 }

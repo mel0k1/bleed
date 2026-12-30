@@ -143,16 +143,23 @@ test "link_delta: patch_link_inputs_bytes is byte-identical, preserves step_impu
         cones: [],
         native_roots: [r2.row.id],
     }
+    let want_bytes = blood_core.packed(want)
     let patches: Vec<LinkRowPatch> = [p1, p2, p3]
-    let got = patch_link_inputs_bytes(prior_bytes.view_of(), move patches) ?? fail std.NotFound {}
-    assert got == blood_core.packed(want)
+    let got_only = patch_link_inputs(prior_bytes.view_of(), patches.clone(), .BytesOnly) ?? fail std.NotFound {}
+    assert got_only.bytes == want_bytes
+    assert got_only.decoded is .None
+    let got = patch_link_inputs(prior_bytes.view_of(), move patches, .RetainDecoded) ?? fail std.NotFound {}
+    let PatchedLinkInputs { bytes: got_bytes, decoded: got_dec_opt } = move got
+    assert got_bytes == want_bytes
+    let got_dec = move got_dec_opt ?? fail std.NotFound {}
+    assert blood_core.packed(got_dec) == want_bytes
 
     // Graph summary altered by rt_extra / user_extra must reject.
     let drifted = prior.clone()
     drifted.graph[0].summary.callees.push(.Concrete { def: cd_lin(7777) })
     let drifted_bytes = blood_core.packed(drifted)
     let one: Vec<LinkRowPatch> = [build_link_row_patch(ld_dep(r1), r1.clone(), n1.clone()) ?? fail std.NotFound {}]
-    assert patch_link_inputs_bytes(drifted_bytes.view_of(), one.clone()) is .None
+    assert patch_link_inputs(drifted_bytes.view_of(), one.clone(), .RetainDecoded) is .None
 
     // `.Tests` root, non-empty cohort fields, missing/duplicate unit, duplicate patch key,
     // truncated frame, and trailing byte must all reject.
@@ -160,30 +167,30 @@ test "link_delta: patch_link_inputs_bytes is byte-identical, preserves step_impu
         request: LinkRequest { roots: .Tests { tests: [cd_lin(1001)] }, ..req.clone() },
         ..prior.clone()
     }
-    assert patch_link_inputs_bytes(blood_core.packed(test_in).view_of(), one.clone()) is .None
+    assert patch_link_inputs(blood_core.packed(test_in).view_of(), one.clone(), .RetainDecoded) is .None
 
     let rt_in = LinkInputs { runtime: [r3.row.id], ..prior.clone() }
-    assert patch_link_inputs_bytes(blood_core.packed(rt_in).view_of(), one.clone()) is .None
+    assert patch_link_inputs(blood_core.packed(rt_in).view_of(), one.clone(), .RetainDecoded) is .None
 
     let nu_in = LinkInputs { native_units: [r2.row.id], ..prior.clone() }
-    assert patch_link_inputs_bytes(blood_core.packed(nu_in).view_of(), one.clone()) is .None
+    assert patch_link_inputs(blood_core.packed(nu_in).view_of(), one.clone(), .RetainDecoded) is .None
 
     let miss_in = LinkInputs { units: [r2.row.clone()], ..prior.clone() }
-    assert patch_link_inputs_bytes(blood_core.packed(miss_in).view_of(), one.clone()) is .None
+    assert patch_link_inputs(blood_core.packed(miss_in).view_of(), one.clone(), .RetainDecoded) is .None
 
     let dup_in = LinkInputs { units: [prior.units[0].clone(), prior.units[0].clone()], ..prior.clone() }
-    assert patch_link_inputs_bytes(blood_core.packed(dup_in).view_of(), one.clone()) is .None
+    assert patch_link_inputs(blood_core.packed(dup_in).view_of(), one.clone(), .RetainDecoded) is .None
 
     let dup_p: Vec<LinkRowPatch> = [
         build_link_row_patch(ld_dep(r1), r1.clone(), n1.clone()) ?? fail std.NotFound {},
         build_link_row_patch(ld_dep(r1), r1.clone(), n1.clone()) ?? fail std.NotFound {},
     ]
-    assert patch_link_inputs_bytes(prior_bytes.view_of(), move dup_p) is .None
+    assert patch_link_inputs(prior_bytes.view_of(), move dup_p, .RetainDecoded) is .None
 
     let trunc = prior_bytes.view_of()[0..prior_bytes.len() - 1]
-    assert patch_link_inputs_bytes(trunc, one.clone()) is .None
+    assert patch_link_inputs(trunc, one.clone(), .RetainDecoded) is .None
     let extra = prior_bytes.clone(); extra.push(0u8)
-    assert patch_link_inputs_bytes(extra.view_of(), one.clone()) is .None
+    assert patch_link_inputs(extra.view_of(), one.clone(), .RetainDecoded) is .None
 }
 
 test "link_delta: repeated Selection body edits skip scan_link_prior, match cold bytes, and survive topology fallback" {
@@ -336,5 +343,79 @@ test "link_delta: library exports, gate flags, and damaged operand" {
         wave.computed.insert(helper_unit, [fake_out])
         let _ = wave.produced.insert(helper_unit)
         assert (try try_link_delta(mut cache, mut wave, link_p, LINK_DELTA_MAX_WAITS)) is .Err(.Cache(.Damaged))
+    }
+}
+
+test "link_delta: decoded LinkInputs handoff is single-use, guarded by product/len/digest/cap, and cleared on release" {
+    provide { std.sim.SimDisk, std.sys.SimFs, std.sys.Process.Test } {
+        lr_init_store(IMAGE_WRITER, IMAGE_BRANCH)?
+        let s0 = "pub fn main() -> u64 { helper() }\nfn helper() -> u64 { 1 }\n"
+        let owner0 = real_owner(s0)?
+        let main = for entry in owner0.admit_catalog()? {
+            if blood.ingest.vis_label(entry.name.label) == "main" { break entry.id }
+        } else { fail std.NotFound {} }
+        let link_p = member_product(main, .Link)
+        let other_p = member_product(as_id(cd_lin(9876)), .Link)
+        let req = image_request(main, .Link)
+        req.copy_answers = false
+
+        let cold = QuerySession.check(move owner0, req)?
+        assert cold.is_clean() && cold.reader.wave.patched_link is .None
+        cold.close()
+
+        let bypass = close_cache_env_bypass()
+        let s1 = std.text.replace(s0, "{ 1 }", "{ 2 }")
+        let w1 = real_check(s1, req)?
+        assert w1.is_clean()
+        let want_bytes = w1.output(link_p, .LinkInputs)? ?? fail std.NotFound {}
+        let want_digest = w1.reader.wave.memo.digests.get_cloned(output_key(link_p, .LinkInputs)) ?? fail std.NotFound {}
+        let expect_handoff = !bypass && w1.reader.cache.cache_cap_bytes >= want_bytes.len()
+        assert (w1.reader.wave.patched_link is .Some(_)) == expect_handoff
+
+        // Unrelated product leaves the 1-slot handoff intact.
+        assert take_patched_link(mut w1.reader.wave, other_p, want_bytes.len()) is .None
+        assert (w1.reader.wave.patched_link is .Some(_)) == expect_handoff
+
+        // `selected_link` consumes the handoff once, matches the wire bytes, and keeps `r.links` empty.
+        let got = w1.selected_link(link_p)?
+        assert blood_core.packed(got) == want_bytes
+        assert w1.reader.wave.patched_link is .None
+        assert w1.reader.links.is_empty() && !w1.reader.members.is_empty()
+
+        // Second read falls back cleanly to decoding the resident facet.
+        let got2 = read_dev_link(mut w1.reader, link_p)?
+        assert blood_core.packed(got2) == want_bytes
+
+        // Length mismatch and digest mismatch drop the slot and fall back to decoding.
+        w1.reader.wave.patched_link = .Some(PatchedLinkHandoff {
+            product: link_p, digest: want_digest, byte_len: want_bytes.len() + 1u64, inputs: got.clone(),
+        })
+        assert take_patched_link(mut w1.reader.wave, link_p, want_bytes.len()) is .None
+        assert w1.reader.wave.patched_link is .None
+
+        w1.reader.wave.patched_link = .Some(PatchedLinkHandoff {
+            product: link_p, digest: blood_core.input_digest(b"stale"), byte_len: want_bytes.len(), inputs: got.clone(),
+        })
+        assert take_patched_link(mut w1.reader.wave, link_p, want_bytes.len()) is .None
+        assert w1.reader.wave.patched_link is .None
+
+        // `cache_cap_bytes == 0` skips the handoff and decodes the resident facet directly.
+        w1.reader.cache.set_cache_cap_bytes(0)
+        w1.reader.wave.patched_link = .Some(PatchedLinkHandoff {
+            product: link_p, digest: want_digest, byte_len: want_bytes.len(), inputs: got.clone(),
+        })
+        let got_zero = read_dev_link(mut w1.reader, link_p)?
+        assert blood_core.packed(got_zero) == want_bytes
+        assert w1.reader.wave.patched_link is .Some(_)
+
+        // `release_cohort` and `release_for_emit` clear the slot.
+        w1.release_cohort(link_p)
+        assert w1.reader.wave.patched_link is .None
+        w1.reader.wave.patched_link = .Some(PatchedLinkHandoff {
+            product: link_p, digest: want_digest, byte_len: want_bytes.len(), inputs: move got,
+        })
+        w1.release_for_emit()
+        assert w1.reader.wave.patched_link is .None
+        w1.close()
     }
 }
