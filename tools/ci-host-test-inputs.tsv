@@ -21,6 +21,7 @@ compiler/drive/build/ref_swap_tests.blood	any	compiler/drive/build/product/**,co
 compiler/drive/build/targets_tests.blood	any	std/**
 compiler/drive/build_tests.blood	linux	std/**
 compiler/drive/chan_unwind_tests.blood	linux	std/**
+compiler/drive/cli/rewrite/idempotency_tests.blood	any	releases/migrations/**,std/**/*.blood
 compiler/drive/cli/rewrite/release_tests.blood	any	releases/migrations/**
 compiler/drive/cli_tests.blood	any	docs/guide/**
 compiler/drive/default_call_reach_tests.blood	linux	std/**
