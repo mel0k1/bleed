@@ -1,0 +1,32 @@
+/// Raw machine syscalls: the lowest door the language keeps open for the programs that live
+/// under an operating system rather than on top of one.
+///
+/// `std.ffi.Sys.syscall` crosses the kernel's own register convention - seven `u64` words in,
+/// one `u64` back - with the number meaning whatever the target kernel says it means. x86-64
+/// and arm64 Linux conventions are wired today (the number in the kernel's syscall register,
+/// six argument registers); every other target reports a gap at emit time and the interpreter
+/// refuses it, so a `syscall` call never silently does nothing. There is no C library
+/// underneath: the numbers are the kernel ABI's own, the caller validates every argument, and
+/// the return word is a raw `u64` the caller decodes (negative `errno` encodings included).
+///
+/// The door is a service, and opening it is the user's decision: a module declares
+/// `needs { std.ffi.Sys }`, the program wires a layer (the default [[std.ffi.Sys.Live]] calls
+/// the machine directly), and the layer's intrinsic carries the `std.Unsafe` capability - so a
+/// package that never asked for `ffi` cannot link a machine call into itself. Blood's
+/// guarantees end at the syscall edge: ownership checked until it, the kernel trusted after it.
+namespace std;
+
+/// The raw machine syscall service: one op, the kernel's own ABI.
+pub shareable service std.ffi.Sys default std.ffi.Sys.Live {
+    /// `nr` is the kernel call number in the target's own ABI and `a1..a6` are its six argument
+    /// words; the result is the kernel's raw return word. Linux conventions on x86-64 and arm64
+    /// today.
+    fn syscall(nr: u64, a1: u64, a2: u64, a3: u64, a4: u64, a5: u64, a6: u64) -> u64;
+}
+
+/// The default layer: the machine door itself, no libc, no wrappers.
+pub layer std.ffi.Sys.Live: std.ffi.Sys {
+    fn syscall(nr: u64, a1: u64, a2: u64, a3: u64, a4: u64, a5: u64, a6: u64) -> u64 { syscall_raw(nr, a1, a2, a3, a4, a5, a6) }
+}
+
+priv fn syscall_raw(nr: u64, a1: u64, a2: u64, a3: u64, a4: u64, a5: u64, a6: u64) -> u64 = @intrinsic("syscall");

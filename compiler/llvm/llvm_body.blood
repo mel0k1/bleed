@@ -95,7 +95,8 @@ pub fn push_core_op(mut e: Emit, mut fe: FnEmitter, c: FnCtx, scan: CheckScan, m
         | BirOp.ConstructRec { .. } | BirOp.TakeRec { .. } | BirOp.ContractBegin | BirOp.ContractEnd
         | BirOp.TraceFail { .. } | BirOp.UnwindBegin { .. } | BirOp.UnwindEnd { .. } | BirOp.InterruptTake { .. } | BirOp.TestCheck { .. }
         | BirOp.SiteHere { .. } | BirOp.TargetLinux { .. } | BirOp.TypeSize { .. } | BirOp.TargetOs { .. }
-        | BirOp.RtCellAddr { .. } | BirOp.CurrentTid { .. } | BirOp.RtSlicePtr { .. } | BirOp.CpuHas { .. } => push_control_op(mut e, mut fe, c, scan, m, op)?
+        | BirOp.RtCellAddr { .. } | BirOp.CurrentTid { .. } | BirOp.RtSlicePtr { .. } | BirOp.CpuHas { .. }
+        | BirOp.Syscall { .. } => push_control_op(mut e, mut fe, c, scan, m, op)?
         BirOp.MakeEnum { .. } | BirOp.ExtractEnumTag { .. } | BirOp.ExtractEnumField { .. } | BirOp.CCall { .. }
         | BirOp.LaneSplat { .. } | BirOp.LaneBinary { .. } | BirOp.LaneGet { .. } | BirOp.LaneOp { .. } | BirOp.CryptoSha256Blocks { .. } | BirOp.Crc32Ieee { .. } | BirOp.CryptoAesCtrXor { .. } | BirOp.CryptoGhashBlocks { .. } | BirOp.CryptoSha512Blocks { .. } | BirOp.CryptoSha1Blocks { .. } => push_call_op(mut e, mut fe, c, m, op)?
         BirOp.StorePlace { .. } | BirOp.SliceLen { .. } | BirOp.ExtractField { .. } | BirOp.CheckBounds { .. }
@@ -129,6 +130,28 @@ pub fn push_core_op(mut e: Emit, mut fe: FnEmitter, c: FnCtx, scan: CheckScan, m
         | BirOp.TakeSlot { .. } =>
             fail BodyGap { reason: "unported instruction" }
     }
+}
+
+/// One raw machine syscall through inline `syscall` (x86-64) or `svc` (arm64) IR: the kernel
+/// number and six argument words cross in the target's own register convention, the return word
+/// lands in `dst`. Linux number conventions only; wasm and non-Linux targets report a gap.
+priv fn emit_syscall(mut out: str, fe: FnEmitter, c: FnCtx, dst: u32, nr: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) fails { BodyGap } {
+    let arch = target_profile(c.target).arch
+    if arch is TargetArch.Wasm32 { fail BodyGap { reason: "syscall: no machine calls under wasm32" } }
+    let os = target_profile(c.target).os
+    if !(os is TargetOsKind.Linux | TargetOsKind.Android | TargetOsKind.Bare | TargetOsKind.Unknown) {
+        fail BodyGap { reason: "syscall: Linux number conventions only, got ${target_profile(c.target).triple()}" }
+    }
+    let dr = reg_ssa(fe, dst)
+    let line: str = match arch {
+        TargetArch.X86_64 =>
+            "  ${dr} = call i64 asm sideeffect \"syscall\", \"={rax},{rax},{rdi},{rsi},{rdx},{r10},{r8},{r9},~{rcx},~{r11},~{memory}\"(i64 ${reg_ssa(fe, nr)}, i64 ${reg_ssa(fe, a1)}, i64 ${reg_ssa(fe, a2)}, i64 ${reg_ssa(fe, a3)}, i64 ${reg_ssa(fe, a4)}, i64 ${reg_ssa(fe, a5)}, i64 ${reg_ssa(fe, a6)}) nounwind\n"
+        TargetArch.Aarch64 =>
+            "  ${dr} = call i64 asm sideeffect \"svc #0\", \"={x0},{x0},{x1},{x2},{x3},{x4},{x5},{x8},~{x9},~{x10},~{x11},~{x12},~{x13},~{x14},~{x15},~{x16},~{x17},~{memory}\"(i64 ${reg_ssa(fe, a1)}, i64 ${reg_ssa(fe, a2)}, i64 ${reg_ssa(fe, a3)}, i64 ${reg_ssa(fe, a4)}, i64 ${reg_ssa(fe, a5)}, i64 ${reg_ssa(fe, a6)}, i64 ${reg_ssa(fe, nr)}) nounwind\n"
+        TargetArch.Wasm32 => ""
+    }
+    out.push(line)
+    push_inst_end(mut out, fe)
 }
 
 /// Destination, scalar width, operation kind, and operand registers for [[emit_carry_arith]].
@@ -345,6 +368,7 @@ pub fn push_control_op(mut e: Emit, mut fe: FnEmitter, c: FnCtx, scan: CheckScan
                 _ => inst_ir2(mut e.out, fe, "  ~0 = add i8 0, ~1", reg_ssa(fe, dst), ir_id("", tag.to_u64()))
             }
         }
+        BirOp.Syscall { dst, nr, a1, a2, a3, a4, a5, a6 } => emit_syscall(mut e.out, fe, c, dst, nr, a1, a2, a3, a4, a5, a6)?
         BirOp.RtCellAddr { dst, ty, cell } => {
             let sa = type_size_align(m, mut e.memo.abi, ty)
             let s = match cell { RtCell.Root => RtSingleton.Root, RtCell.Tls => RtSingleton.Tls }

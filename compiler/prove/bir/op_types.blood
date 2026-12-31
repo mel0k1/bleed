@@ -883,6 +883,16 @@ priv fn verify_op_types(m: compiler.BirModule, f: compiler.BirFunction, inst: co
             req_rule(m.types[reg_ty_idx(m, regs, dst, compiler.VerifyRule.LoadType)?] is compiler.BirTypeNode.Bool, compiler.VerifyRule.LoadType)?
             req_rule(reg_scalar(m, regs, mask, compiler.BirScalar.U16, compiler.VerifyRule.LoadType)?, compiler.VerifyRule.LoadType)?
         }
+        compiler.BirOp.Syscall { dst, nr, a1, a2, a3, a4, a5, a6 } => {
+            req_rule(reg_scalar(m, regs, dst, compiler.BirScalar.U64, compiler.VerifyRule.LoadType)?, compiler.VerifyRule.LoadType)?
+            req_rule(reg_scalar(m, regs, nr, compiler.BirScalar.U64, compiler.VerifyRule.LoadType)?, compiler.VerifyRule.LoadType)?
+            req_rule(reg_scalar(m, regs, a1, compiler.BirScalar.U64, compiler.VerifyRule.LoadType)?, compiler.VerifyRule.LoadType)?
+            req_rule(reg_scalar(m, regs, a2, compiler.BirScalar.U64, compiler.VerifyRule.LoadType)?, compiler.VerifyRule.LoadType)?
+            req_rule(reg_scalar(m, regs, a3, compiler.BirScalar.U64, compiler.VerifyRule.LoadType)?, compiler.VerifyRule.LoadType)?
+            req_rule(reg_scalar(m, regs, a4, compiler.BirScalar.U64, compiler.VerifyRule.LoadType)?, compiler.VerifyRule.LoadType)?
+            req_rule(reg_scalar(m, regs, a5, compiler.BirScalar.U64, compiler.VerifyRule.LoadType)?, compiler.VerifyRule.LoadType)?
+            req_rule(reg_scalar(m, regs, a6, compiler.BirScalar.U64, compiler.VerifyRule.LoadType)?, compiler.VerifyRule.LoadType)?
+        }
         // Durable atomics: the op's `AtomWidth` fixes both the register width (a `Bool` rides `U8`)
         // and the cell the target names, a compare-exchange answers `(T, bool)`, and the order
         // register holds `std.sync.Ordering`.

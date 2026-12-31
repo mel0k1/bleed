@@ -286,6 +286,10 @@ pub enum IntrinsicId {
     /// `linear_not_consumed` when the substituted buffer type is still linear. Appended after
     /// `SimdBitcast` so existing `IntrinsicId` wire ordinals stay unchanged.
     BufDropFromDiscard,
+    /// One raw machine syscall: seven `u64` registers in, one `u64` out. Number and argument
+    /// meaning are the target kernel's own (x86-64 and arm64 Linux numbers today). World-dependent
+    /// and fallible; declared under `std.ffi` behind the `std.ffi.Sys` service.
+    Syscall,
 }
 
 pub struct Row {
@@ -575,8 +579,9 @@ priv const ROW_CRC32C_RAW_U64: Row = Row { id: .Crc32cRawU64, total: true, deter
 priv const ROW_SIMD_FROM_BITMASK: Row = Row { id: .SimdFromBitmask, total: true, deterministic: true, result: .Absent, args: [.AnyView], types: [.MaskBits], ret: .SimdMask }
 priv const ROW_SIMD_BITCAST: Row = Row { id: .SimdBitcast, total: true, deterministic: true, result: .Absent, args: [.AnyView], types: [.SimdAny], ret: .SimdAny }
 priv const ROW_BUF_DROP_FROM_DISCARD: Row = Row { id: .BufDropFromDiscard, ..ROW_BUF_DROP_FROM }
+priv const ROW_SYSCALL: Row = Row { id: IntrinsicId.Syscall, total: false, deterministic: false, result: Slot.Absent, args: [Slot.AnyView, Slot.AnyView, Slot.AnyView, Slot.AnyView, Slot.AnyView, Slot.AnyView, Slot.AnyView], caps: blood.Cap.Unsafe.bit(), types: [Want.Word { bits: 64 }, Want.Word { bits: 64 }, Want.Word { bits: 64 }, Want.Word { bits: 64 }, Want.Word { bits: 64 }, Want.Word { bits: 64 }, Want.Word { bits: 64 }], ret: Want.Word { bits: 64 } }
 
-pub const ROWS: [Row; 182] = [
+pub const ROWS: [Row; 183] = [
     ROW_SIZE_OF, ROW_ALIGN_OF, ROW_ATOMIC_ADDR, ROW_ATOMIC_COMPARE_EXCHANGE, ROW_ATOMIC_COMPARE_EXCHANGE_AT, ROW_ATOMIC_FENCE,
     ROW_ATOMIC_FETCH_ADD, ROW_ATOMIC_FETCH_ADD_AT, ROW_ATOMIC_FETCH_AND, ROW_ATOMIC_FETCH_AND_AT, ROW_ATOMIC_FETCH_OR, ROW_ATOMIC_FETCH_OR_AT,
     ROW_ATOMIC_FETCH_SUB, ROW_ATOMIC_FETCH_SUB_AT, ROW_ATOMIC_INTO_INNER, ROW_ATOMIC_LOAD, ROW_ATOMIC_LOAD_AT, ROW_ATOMIC_STORE,
@@ -617,6 +622,7 @@ pub const ROWS: [Row; 182] = [
     ROW_SIMD_FROM_BITMASK,
     ROW_SIMD_BITCAST,
     ROW_BUF_DROP_FROM_DISCARD,
+    ROW_SYSCALL,
 ]
 
 /// Packed copy metadata word per intrinsic row, derived at compile time from `ROWS` so
@@ -634,11 +640,11 @@ priv const META_TOTAL: u64 = 1 << 8
 priv const META_DETERMINISTIC: u64 = 1 << 9
 priv const META_TARGET_ABI: u64 = 1 << 10
 
-priv const ROW_META: [u64; 182] = {
-    let out: [u64; 182] = [0; 182]
+priv const ROW_META: [u64; 183] = {
+    let out: [u64; 183] = [0; 183]
     let rows = ROWS
     let _ = out[if rows.len == out.len { 0 } else { out.len }]
-    for k in 0..182 {
+    for k in 0..183 {
         let r = rows[k]
         let argc = r.args.len()
         let _ = out[if argc <= 10 { 0 } else { out.len }]
@@ -668,8 +674,8 @@ priv const ROW_META: [u64; 182] = {
 
 /// Pure copy 1-byte ordinal-to-id table derived at compile time from `ROWS`, so `from_ordinal`
 /// reads `.rodata` directly without copying or retaining the non-copy `ROWS` array.
-priv const ROW_IDS: [IntrinsicId; 182] = {
-    let out: [IntrinsicId; 182] = [.SizeOf; 182]
+priv const ROW_IDS: [IntrinsicId; 183] = {
+    let out: [IntrinsicId; 183] = [.SizeOf; 183]
     let rows = ROWS
     let _ = out[if rows.len == out.len { 0 } else { out.len }]
     for k in 0..out.len {
@@ -739,7 +745,7 @@ pub fn row_at(id: IntrinsicId) -> Row {
         IntrinsicId.RtSlicePtr => ROW_RT_SLICE_PTR, IntrinsicId.RtSliceMutAt => ROW_RT_SLICE_MUT_AT,
         IntrinsicId.TargetOsEnum => ROW_TARGET_OS_ENUM, IntrinsicId.SimdUdot => ROW_SIMD_UDOT,
         IntrinsicId.SimdSdot => ROW_SIMD_SDOT, IntrinsicId.SimdMadd => ROW_SIMD_MADD,
-        IntrinsicId.SimdWidenU8 => ROW_SIMD_WIDEN_U8, IntrinsicId.SimdWidenI8 => ROW_SIMD_WIDEN_I8,
+        IntrinsicId.SimdWidenU8 => ROW_SIMD_WIDEN_U8, IntrinsicId.SimdWidenI8 => ROW_SIMD_WIDEN_I8, IntrinsicId.Syscall => ROW_SYSCALL,
         IntrinsicId.ClmulU64 => ROW_CLMUL_U64,
         IntrinsicId.Crc32IeeeUpdate => ROW_CRC32_IEEE_UPDATE,
         IntrinsicId.TryCryptoAesCtrXor => ROW_TRY_CRYPTO_AES_CTR_XOR,
@@ -818,6 +824,7 @@ pub fn id_of(text: str) -> Option<IntrinsicId> {
             _ => Option.None
         },
         7 => match text {
+            "syscall" => Option.Some(IntrinsicId.Syscall),
             "size_of" => Option.Some(IntrinsicId.SizeOf), "bitcast" => Option.Some(IntrinsicId.Bitcast),
             "buf_get" => Option.Some(IntrinsicId.BufGet), "buf_len" => Option.Some(IntrinsicId.BufLen),
             "buf_new" => Option.Some(IntrinsicId.BufNew), "buf_pop" => Option.Some(IntrinsicId.BufPop),

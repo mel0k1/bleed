@@ -243,6 +243,11 @@ pub enum BirOp {
     VolatileStore { @compiler.BirIds(role: "reg", access: "read") addr: u32, @compiler.BirIds(role: "reg", access: "read") val: u32, width: AtomWidth },
     /// Structured fork outcome-box protocol step (verified in `blood.prove`).
     Fork { step: BirForkOp },
+    /// One raw machine syscall: `nr` selects the kernel call, `a1..a6` are its argument registers,
+    /// and `dst` receives the kernel's return word. Lowered to inline `syscall` / `svc` IR on
+    /// x86-64 and arm64; every other backend reports a gap. Declared under `std.ffi` behind
+    /// the `std.ffi.Sys` service.
+    Syscall { @compiler.BirIds(role: "reg", access: "def") dst: u32, @compiler.BirIds(role: "reg", access: "read") nr: u32, @compiler.BirIds(role: "reg", access: "read") a1: u32, @compiler.BirIds(role: "reg", access: "read") a2: u32, @compiler.BirIds(role: "reg", access: "read") a3: u32, @compiler.BirIds(role: "reg", access: "read") a4: u32, @compiler.BirIds(role: "reg", access: "read") a5: u32, @compiler.BirIds(role: "reg", access: "read") a6: u32 },
 }
 
 @derive(bind.Pack, compiler.BirIds, Copy)
@@ -382,6 +387,7 @@ pub fn bir_op_family(op: BirOp) -> BirOpFamily {
         | BirOp.RtMemcpy | BirOp.RtMemmove | BirOp.RtMemcmp | BirOp.RtAtomicLoadU64
         | BirOp.RtAtomicStoreU64 | BirOp.RtAtomicAddI64 | BirOp.RtStateGet | BirOp.RtStateSet | BirOp.RtTrap | BirOp.RtStrParts
         | BirOp.RtStrFromParts | BirOp.RtSliceFromParts | BirOp.RtJobParts | BirOp.RtSlicePtr | BirOp.RtBindBorrow
+        | BirOp.Syscall
         | .VolatileLoad | .VolatileStore => .Gap,
         BirOp.MakeStruct | BirOp.MakeTuple | BirOp.MakeArrayRepeat | BirOp.ExtractField | BirOp.MakeEnum | BirOp.ExtractEnumTag
         | BirOp.ExtractEnumField | BirOp.ConstructRec | BirOp.TakeRec | BirOp.ReadRecTag | BirOp.LoadPlace | BirOp.StorePlace

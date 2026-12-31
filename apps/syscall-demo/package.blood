@@ -1,0 +1,5 @@
+Package {
+    name: "sysdemo"
+    entry: "sysdemo.main"
+    ffi: Ffi { symbols: [] }
+}

@@ -90,7 +90,7 @@ priv fn legacy_bir_op_operands(op: compiler.BirOp) -> Vec<compiler.OpOperand> {
         | .RtMemmove | .RtMemcmp | .RtAlloc | .RtFree | .RtFreeGuarded | .RtAtomicLoadU64 | .RtAtomicStoreU64
         | .RtAtomicAddI64 | .RtStateGet | .RtStateSet | .RtTrap | .RtStrParts | .RtJobParts
         | .RtStrFromParts | .AtomicFence | .CellLoad | .CellStore | .Park | .BufIntoStr
-        | .CurrentTid | .TargetOs | .CpuHas | .RtSlicePtr | .Crc32Ieee | .VolatileLoad | .VolatileStore => ()
+        | .CurrentTid | .TargetOs | .CpuHas | .Syscall | .RtSlicePtr | .Crc32Ieee | .VolatileLoad | .VolatileStore => ()
         .Fork { step } => match step {
             .Open { payload_ty, cleanup, .. } | .Publish { payload_ty, cleanup, .. } => {
                 out.push(.Type(payload_ty))
@@ -339,6 +339,7 @@ priv fn legacy_map_ids(bir_op: compiler.BirOp, maps: compiler.BirIdMap) -> compi
         .CarryArith { dst, scalar, op, lhs, rhs, carry } => .CarryArith { dst: compiler.mapped_id(maps.regs, dst), scalar, op, lhs: compiler.mapped_id(maps.regs, lhs), rhs: compiler.mapped_id(maps.regs, rhs), carry: compiler.mapped_id(maps.regs, carry) }
         .InterruptTake { dst } => .InterruptTake { dst: compiler.mapped_id(maps.regs, dst) }
         .CpuHas { dst, mask } => .CpuHas { dst: compiler.mapped_id(maps.regs, dst), mask: compiler.mapped_id(maps.regs, mask) }
+        .Syscall { dst, nr, a1, a2, a3, a4, a5, a6 } => .Syscall { dst: compiler.mapped_id(maps.regs, dst), nr: compiler.mapped_id(maps.regs, nr), a1: compiler.mapped_id(maps.regs, a1), a2: compiler.mapped_id(maps.regs, a2), a3: compiler.mapped_id(maps.regs, a3), a4: compiler.mapped_id(maps.regs, a4), a5: compiler.mapped_id(maps.regs, a5), a6: compiler.mapped_id(maps.regs, a6) }
         .BufPushWithinCap { dst, enum_hash, place, elem } => .BufPushWithinCap { dst: compiler.mapped_id(maps.regs, dst), enum_hash: compiler.mapped_id(maps.defs, enum_hash), place: legacy_mapped_place(maps, place), elem: compiler.mapped_id(maps.regs, elem) }
         .VolatileLoad { dst, addr, width } => .VolatileLoad { dst: compiler.mapped_id(maps.regs, dst), addr: compiler.mapped_id(maps.regs, addr), width }
         .VolatileStore { addr, val, width } => .VolatileStore { addr: compiler.mapped_id(maps.regs, addr), val: compiler.mapped_id(maps.regs, val), width }
