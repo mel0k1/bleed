@@ -864,6 +864,44 @@ pub fn std.bytes.Bytes.set(mut b: std.bytes.Bytes, i: u64, v: u8) {
     b.data.set(if i < b.len { i } else { b.data.len() }, v)
 }
 
+/// The raw doors into a `Bytes` for hot loops that check their ranges once and index without
+/// per-byte branches afterwards. None of them bounds-check: an index at or past `len` reads
+/// guard bytes or uninitialized spare capacity and writes anywhere in the buffer's storage,
+/// which is what `std.Unsafe` buys here. A caller that keeps `i < b.view_of().len()` (or pins
+/// the range before the loop) behaves exactly like the checked forms, minus the branches.
+priv fn bytes_raw_ptr(s: [u8]) -> u64 = @intrinsic("rt_slice_ptr");
+priv fn bytes_raw_load(base: u64, off: u64) -> u8 = @intrinsic("rt_load_u8");
+priv fn bytes_raw_store(base: u64, off: u64, v: u8) = @intrinsic("rt_store_u8");
+priv fn bytes_raw_range(b: std.bytes.Bytes, addr: u64, len: u64) -> [u8] = @intrinsic("rt_slice_from_parts");
+
+/// Byte `i` with no bounds check: the caller guarantees `i < b.view_of().len()`.
+@inline
+pub fn std.bytes.Bytes.unchecked_byte(b: std.bytes.Bytes, i: u64) -> u8 needs { std.Unsafe } {
+    bytes_raw_load(bytes_raw_ptr(b.view_of()), i)
+}
+
+/// Writes `v` at byte `i` with no bounds check: the caller guarantees `i < b.view_of().len()`.
+/// The write goes straight to the buffer's storage; `len` does not move.
+@inline
+pub fn std.bytes.Bytes.unchecked_set(mut b: std.bytes.Bytes, i: u64, v: u8) needs { std.Unsafe } {
+    bytes_raw_store(bytes_raw_ptr(b.view_of()), i, v)
+}
+
+/// The bytes `from..to` with no bounds check: the caller guarantees `from <= to` and both inside
+/// the buffer's storage, and holds `b` while the view lives. `to - from` may span past `len` into
+/// spare capacity, whose bytes are whatever was last written there.
+@inline
+pub fn std.bytes.Bytes.unchecked_view_range(b: std.bytes.Bytes, from: u64, to: u64) -> [u8] needs { std.Unsafe } {
+    bytes_raw_range(b, bytes_raw_ptr(b.view_of()) + from, to - from)
+}
+
+/// The filled bytes `0..len` as a `str` with no UTF-8 check: the caller guarantees valid UTF-8
+/// (for example because an earlier [[std.bytes.validate_utf8]] accepted the same bytes).
+@inline
+pub fn std.bytes.Bytes.unchecked_str(b: std.bytes.Bytes) -> str needs { std.Unsafe } {
+    raw_str_view(b.view_of())
+}
+
 /// Appends `x` in the spare tail: branching directly on `at < b.data.len()` keeps the fast store
 /// dominated by its capacity check so LLVM drops the second bounds check and the overflow check.
 priv fn next_byte_cap(cur: u64, at: u64) -> u64 {

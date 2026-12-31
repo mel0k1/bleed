@@ -179,3 +179,22 @@ namespace docs.guide.traps
 test "int conversion wrap" {
     assert (-4i64).to_u64() == std.u64.MAX - 3
 }
+
+namespace docs.guide.unsafe
+
+fn guide_put(fd: u64, c: std.ffi.CStr) needs { std.Unsafe, std.ffi.Sys } {
+    let _ = std.ffi.Sys.syscall(1, fd, c.as_ptr(), c.len(), 0, 0, 0)
+}
+
+fn guide_last_byte(b: std.bytes.Bytes) -> u8 needs { std.Unsafe } {
+    b.unchecked_byte(b.len() - 1)
+}
+
+test "guide unsafe: the door hands one narrow power and the checked forms agree" {
+    provide { std.Unsafe, std.ffi.Sys.Live } {
+        let b = std.bytes.Bytes.from_vec([0x68u8, 0x69u8])
+        guide_put(1, c"hi\n")
+        assert guide_last_byte(b) == 0x69u8
+        assert b.byte(1) == b.unchecked_byte(1)
+    }
+}

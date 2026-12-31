@@ -4215,3 +4215,17 @@ test "seeded decimal, hex, and radix formatting and parsing round-trip across ra
         }
     }
 }
+
+test "Bytes unchecked doors read, write, view and trust UTF-8 exactly like the checked forms" {
+    provide { std.Unsafe } {
+        let b = std.bytes.Bytes.from_vec([0x68u8, 0x65u8, 0x79u8])
+        assert b.unchecked_byte(0) == 0x68u8
+        b.unchecked_set(2, 0x21u8)
+        assert b.byte(2) == 0x21u8
+        assert std.bytes.eq(b.unchecked_view_range(0, 3), b.view_of())
+        b.push_byte(0x0au8)
+        assert b.unchecked_byte(3) == 0x0au8
+        assert b.unchecked_str() == "he!\n"
+        assert b.to_str()? == "he!\n"
+    }
+}
