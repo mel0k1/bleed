@@ -11,13 +11,16 @@ namespace std;
 pub fn std.os.linux() -> bool = @intrinsic("target_linux");
 
 /// The operating system this build targets. Variant tag order (`0..=3`) matches
-/// `@target(os = ...)` mask bits (`0..=3`) and `std.os.target_os()`.
+/// `@target(os = ...)` mask bits (`0..=3`) and `std.os.target_os()`. `Bare` (tag `4`) is bare
+/// metal: it names no `@target(os = ...)` mask word, so nothing gated to a host OS is reachable
+/// on it, and `std.os.target()` answers `.Bare` under the freestanding targets.
 @derive(std.Eq, std.Ord, std.Hash, std.Show, bind.Pack, Copy)
 pub enum std.os.Os {
     Linux,
     MacOs,
     Windows,
     Wasm,
+    Bare,
 }
 
 /// Which OS this build targets as a typed `std.os.Os`. Lowered directly to `BirOp.TargetOs`
@@ -25,18 +28,20 @@ pub enum std.os.Os {
 /// and `std.os.target() == .Windows` before `@target(os = ...)` reachability checks.
 pub fn std.os.target() -> std.os.Os = @intrinsic("target_os_enum");
 
-/// Which OS this build targets as a raw tag: `0` Linux, `1` macOS, `2` Windows, `3` WASM.
-/// Prefer `std.os.target()` for typed checks; lowered directly to `BirOp.TargetOs` so `Emit`'s
+/// Which OS this build targets as a raw tag: `0` Linux, `1` macOS, `2` Windows, `3` WASM,
+/// `4` bare metal. Prefer `std.os.target()` for typed checks; lowered directly to `BirOp.TargetOs` so `Emit`'s
 /// `prune_target_blocks` also folds `std.os.target_os() == 1u8` (and `!= 1u8`) before
 /// `@target(os: ...)` reachability checks.
 pub fn std.os.target_os() -> u8 = @intrinsic("target_os");
 
-/// Maps a raw `std.os.target_os()` tag (`0` Linux, `1` macOS, `2` Windows, else WASM) to `std.os.Os`.
+/// Maps a raw `std.os.target_os()` tag (`0` Linux, `1` macOS, `2` Windows, `3` WASM, `4` bare
+/// metal) to `std.os.Os`.
 priv fn os_from_tag(tag: u8) -> std.os.Os {
     match tag {
         0u8 => std.os.Os.Linux,
         1u8 => std.os.Os.MacOs,
         2u8 => std.os.Os.Windows,
+        4u8 => std.os.Os.Bare,
         _ => std.os.Os.Wasm,
     }
 }
@@ -77,7 +82,7 @@ pub fn std.os.os_names(os: std.os.Os) -> std.os.OsNames {
         .Windows => std.os.OsNames {
             exe_suffix: ".exe", test_bin_suffix: ".exe", dll_prefix: "", dll_suffix: ".dll", null_device: "NUL",
         },
-        .Wasm => std.os.OsNames {
+        .Wasm | .Bare => std.os.OsNames {
             exe_suffix: "", test_bin_suffix: ".bin", dll_prefix: "lib", dll_suffix: ".so", null_device: "/dev/null",
         },
     }
