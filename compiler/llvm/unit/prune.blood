@@ -177,7 +177,8 @@ pub fn prune_target_blocks(mut f: BirFunction, types: Vec<BirTypeNode>, on: Llvm
     for bi in 0..nb {
         if live[bi] {
             for inst in f.blocks[bi].insts {
-                if inst.op is BirOp.CCall { sig, .. } && ((sig.target_mask.to_u64() >> tag.to_u64()) & 1) == 0 {
+                if inst.op is BirOp.CCall { sig, .. } && ((sig.target_mask.to_u64() >> tag.to_u64()) & 1) == 0
+                    && !(target_is_freestanding(on) && freestanding_runtime_defines(sig.symbol)) {
                     fail BodyGap { reason: "foreign symbol '${sig.symbol}' is @target(os = ${target_os_mask_text(sig.target_mask)}) and reachable on $triple" }
                 }
             }
