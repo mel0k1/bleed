@@ -1231,7 +1231,7 @@ priv fn cc_prereq_hint_for(
                 let how = clang_install_how(os, .None)
                 let env_ex = clang_env_example(os)
                 let action = match os {
-                    .Linux | .Wasm | .Bare => "Upgrade via"
+                    .Linux | .Wasm => "Upgrade via"
                     _ => "Upgrade"
                 }
                 return .Some("hint: found Clang $major (`$cc_prog`), but Blood requires Clang $MIN_CLANG_MAJOR+ (opaque `ptr` and `memory(...)` IR). $action $how, or set `BLOOD_CC=$env_ex`. $VM_TEST_HINT")
@@ -1256,7 +1256,7 @@ priv fn cc_prereq_hint_for(
                 let how = clang_install_how(os, .None)
                 let env_ex = clang_env_example(os)
                 let action = match os {
-                    .Linux | .Wasm | .Bare => "Upgrade via"
+                    .Linux | .Wasm => "Upgrade via"
                     _ => "Upgrade"
                 }
                 return .Some("hint: Blood requires Clang $MIN_CLANG_MAJOR+ (emitted LLVM IR uses opaque `ptr` and `memory(...)`). $action $how, or set `BLOOD_CC=$env_ex`. $VM_TEST_HINT")

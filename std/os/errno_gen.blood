@@ -79,7 +79,7 @@ priv const ERRNO_SPECS: [ErrnoSpec; 51] = [
 priv fn os_errno(idx: u64) -> i32 {
     match std.os.target() {
         .Windows => ERRNO_SPECS[idx].windows,
-        .Linux | .Bare => ERRNO_SPECS[idx].linux,
+        .Linux => ERRNO_SPECS[idx].linux,
         .MacOs | .Wasm => ERRNO_SPECS[idx].macos,
     }
 }

@@ -267,7 +267,7 @@ priv struct NetIpMreq {
 priv fn net_ip_add_membership_for_os(os: std.os.Os) -> i32 {
     match os {
         .Linux => 35i32,
-        .MacOs | .Windows | .Wasm | .Bare => 12i32,
+        .MacOs | .Windows | .Wasm => 12i32,
     }
 }
 
@@ -666,7 +666,7 @@ pub layer std.sys.Net.Live: std.sys.Net {
         let ty: i32 = std.sys.sock_type(kind);
         let fd: std.os.Fd = try {
             match std.os.target() {
-                .Wasm | .Bare => fail std.os.Errno { code: std.os.ENOSYS },
+                .Wasm => fail std.os.Errno { code: std.os.ENOSYS },
                 .Windows => std.os.from_raw(match family {
                     .V4 => std.rt.win_net_socket_of(ty)?,
                     .V6 => std.rt.win_net_socket_of_v6(ty)?,
@@ -1080,7 +1080,7 @@ pub layer std.sys.Net.Live: std.sys.Net {
     fn local_addrs() -> Vec<std.sys.Ipv4Addr> fails { std.sys.IoError } {
         let raw: Vec<u32> = try {
             match std.os.target() {
-                .Wasm | .Bare => fail std.os.Errno { code: std.os.ENOSYS },
+                .Wasm => fail std.os.Errno { code: std.os.ENOSYS },
                 .Windows => std.rt.win_net_local_addrs()?,
                 .Linux | .MacOs => posix_local_addrs()?,
             }
@@ -1105,7 +1105,7 @@ pub layer std.sys.Net.Live: std.sys.Net {
         let mreq: NetIpMreq = pack_ip_mreq(group, interface.bits())
         try {
             match std.os.target() {
-                .Wasm | .Bare => fail std.os.Errno { code: std.os.ENOSYS },
+                .Wasm => fail std.os.Errno { code: std.os.ENOSYS },
                 .Windows => std.rt.win_net_join_multicast_v4(raw, mreq.multiaddr, mreq.interface)?,
                 .Linux | .MacOs => posix_join_multicast_v4(raw, mreq)?,
             }
@@ -1116,7 +1116,7 @@ pub layer std.sys.Net.Live: std.sys.Net {
     fn set_mark(fd: std.os.Fd, mark: u32) fails { std.sys.IoError } {
         try {
             match std.os.target() {
-                .Wasm | .Bare => fail std.os.Errno { code: std.os.ENOSYS },
+                .Wasm => fail std.os.Errno { code: std.os.ENOSYS },
                 .MacOs | .Windows => fail std.os.Errno { code: std.os.ENOPROTOOPT },
                 .Linux => {
                     if fd.borrow().raw_fd() < 0 {
@@ -1134,7 +1134,7 @@ pub layer std.sys.Net.Live: std.sys.Net {
     fn set_broadcast(fd: std.os.Fd, on: bool) fails { std.sys.IoError } {
         try {
             match std.os.target() {
-                .Wasm | .Bare => fail std.os.Errno { code: std.os.ENOSYS },
+                .Wasm => fail std.os.Errno { code: std.os.ENOSYS },
                 .Linux | .MacOs | .Windows => {
                     if fd.borrow().raw_fd() < 0 {
                         fail std.os.Errno { code: std.os.EBADF }
@@ -1151,7 +1151,7 @@ pub layer std.sys.Net.Live: std.sys.Net {
     fn set_v6_only(fd: std.os.Fd, on: bool) fails { std.sys.IoError } {
         try {
             match std.os.target() {
-                .Wasm | .Bare => fail std.os.Errno { code: std.os.ENOSYS },
+                .Wasm => fail std.os.Errno { code: std.os.ENOSYS },
                 .Linux | .MacOs | .Windows => {
                     if fd.borrow().raw_fd() < 0 {
                         fail std.os.Errno { code: std.os.EBADF }

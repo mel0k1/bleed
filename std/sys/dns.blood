@@ -50,7 +50,7 @@ priv fn dns_eai_for_os(os: std.os.Os) -> DnsEaiConsts {
             system: -11,
             overflow: -12,
         },
-        .Linux | .Bare => DnsEaiConsts {
+        .Linux => DnsEaiConsts {
             badflags: -1,
             noname: -2,
             again: -3,
