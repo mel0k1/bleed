@@ -417,12 +417,13 @@ pub fn TargetProfile.test_bin_ext(p: TargetProfile) -> str {
     }
 }
 
-/// The `std.os.Os` / `@target(os = ...)` tag bit index: `0` Linux (including Android), `1` Darwin
-/// (macOS and every Apple app destination), `2` Windows, `3` WASM, `4` bare metal. Android shares
-/// the Linux tag (matching Apple's app platforms sharing the Darwin tag), so no new `Os` variant
-/// or mask bit is introduced. Bare metal names no `@target(os = ...)` word, so nothing masked to
-/// a host OS is reachable on it. The match names every `TargetOsKind`, so a new OS states its tag
-/// instead of inheriting Darwin's.
+/// The `std.os.Os` / `@target(os = ...)` tag bit index: `0` Linux (including Android and bare
+/// metal), `1` Darwin (macOS and every Apple app destination), `2` Windows, `3` WASM. Android
+/// shares the Linux tag (matching Apple's app platforms sharing the Darwin tag), so no new `Os`
+/// variant or mask bit is introduced. Bare metal shares the Linux tag too: the freestanding
+/// runtime speaks the Linux ABI (POSIX-compatible doors over the boundary-tag allocator), so the
+/// Linux-masked extern services are reachable and resolve against the runtime's own definitions.
+/// The match names every `TargetOsKind`, so a new OS states its tag instead of inheriting.
 @budget(max_heap_allocs: 0)
 pub fn TargetProfile.os_tag(p: TargetProfile) -> u8 {
     match p.os {
@@ -431,8 +432,7 @@ pub fn TargetProfile.os_tag(p: TargetProfile) -> u8 {
         | .Tvos | .TvosSimulator | .VisionOs | .VisionOsSimulator
         | .WatchOs | .WatchOsSimulator => 1,
         .Windows => 2,
-        .Wasi | .Unknown => 3,
-        .Bare => 4,
+        .Wasi | .Unknown | .Bare => 3,
     }
 }
 
