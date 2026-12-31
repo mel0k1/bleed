@@ -1199,7 +1199,7 @@ priv fn windows_sdk_hint_for(target: Option<Target>, host_arch: Option<compiler.
 priv fn clang_install_how(os: std.os.Os, windows_sdk: Option<WindowsSdkHint>) -> str {
     match os {
         .MacOs => "Xcode Command Line Tools (`xcode-select --install`) or Homebrew LLVM (`brew install llvm`)"
-        .Linux | .Wasm => "`sudo apt install clang lld` (Debian/Ubuntu; if your distro ships Clang older than $MIN_CLANG_MAJOR, install a newer release from https://apt.llvm.org), `sudo dnf install clang lld` (Fedora), or `sudo pacman -S clang lld` (Arch)"
+        .Linux | .Wasm | .Bare => "`sudo apt install clang lld` (Debian/Ubuntu; if your distro ships Clang older than $MIN_CLANG_MAJOR, install a newer release from https://apt.llvm.org), `sudo dnf install clang lld` (Fedora), or `sudo pacman -S clang lld` (Arch)"
         .Windows => match windows_sdk {
             .Some(.X64) => "LLVM (`winget install LLVM.LLVM` or `scoop install llvm`) and Visual Studio Build Tools with the C++ desktop workload and Windows SDK (`$WINDOWS_BUILD_TOOLS_WINGET`)"
             .Some(.Arm64) => "LLVM (`winget install LLVM.LLVM` or `scoop install llvm`) and Visual Studio Build Tools with the C++ desktop workload, ARM64 build tools, and Windows SDK (`$WINDOWS_BUILD_TOOLS_ARM64_WINGET`)"
@@ -1230,7 +1230,7 @@ pub fn spawn_failure_hint(
     let env_ex = clang_env_example(os)
     let hint = match os {
         .MacOs => "hint: check that the compiler exists and is executable. Blood requires Clang $MIN_CLANG_MAJOR+: install $how, put `clang` on PATH, or set `BLOOD_CC=$env_ex`. $VM_TEST_HINT"
-        .Linux | .Wasm => "hint: check that the compiler exists and is executable. Blood requires Clang $MIN_CLANG_MAJOR+: install via $how, put `clang` on PATH, or set `BLOOD_CC=$env_ex`. $VM_TEST_HINT"
+        .Linux | .Wasm | .Bare => "hint: check that the compiler exists and is executable. Blood requires Clang $MIN_CLANG_MAJOR+: install via $how, put `clang` on PATH, or set `BLOOD_CC=$env_ex`. $VM_TEST_HINT"
         .Windows => {
             let sdk_req = if win_sdk is .Some(_) { " and Windows SDK / MSVC libraries" } else { "" }
             "hint: check that the compiler exists and is executable. Blood requires Clang $MIN_CLANG_MAJOR+$sdk_req: install $how, put `clang.exe` on PATH, or set `BLOOD_CC=$env_ex`. $VM_TEST_HINT"
