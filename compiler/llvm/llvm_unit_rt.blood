@@ -360,6 +360,8 @@ priv fn write_unit_runtime(rt: RtInput, image: CrashImage) -> str fails { BodyGa
     if target_is_freestanding(target) {
         return match target {
             LlvmTarget.Wasm32Unknown => rt.emit_wasm_rt_ir()?
+            LlvmTarget.X86_64Freestanding | LlvmTarget.Aarch64Freestanding =>
+                native_freestanding_rt_ir(rt, target)?
             _ => fail BodyGap { reason: "no freestanding page source for target ${rt.target}" }
         }
     }
@@ -443,7 +445,7 @@ priv fn write_unit_runtime(rt: RtInput, image: CrashImage) -> str fails { BodyGa
     let firewall = cdylib_firewall(mode, target)
     let exit_hook = thread_exit_hook(mode, target)
     let state_opts = StateHelperOptions { with_set: true, process: true, attach_arena: exit_hook }
-    push_state_helpers(mut out, link, state_cells(), state_opts, target)
+    push_state_helpers(mut out, link, state_cells(), state_opts, target, false)
     push_fail_report(mut out, link)
     let names = trap_names()
     for i in 0..names.len() { push_trap_handler_for(mut out, link, names[i], i + 1, exports, target) }

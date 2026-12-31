@@ -1646,7 +1646,7 @@ test "freestanding TLS globals use rt_tls_model across targets and modes" {
         let link = rt_visibility(mode)
         let ir: str = ""
         push_freestanding_globals(mut ir, target, mode, link, 65536u64, FreestandingExportFrame.Tracked, FreestandingHostExports.Anchored, pages)
-        push_freestanding_cell_and_arena(mut ir, target, link, mode, FreestandingExportFrame.Tracked, Option.None)
+        push_freestanding_cell_and_arena(mut ir, target, link, mode, FreestandingExportFrame.Tracked, Option.None, rt_tls_model(mode, target), target_ptr_width(target) is PtrWidth.B64)
         if want_tls == "thread_local(initialexec)" {
             assert !ir.contains("thread_local global")
         } else {

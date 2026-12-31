@@ -906,11 +906,16 @@ priv fn dead_schedule_fast_ir(pal: u64, rec: DeadRecVal) -> str {
 /// Shared `ok:` accounting epilogue for `@__blood_cell_alloc` (Windows, Unix, and Wasm32).
 /// Adds the clamped `%sz` (never raw `%size`) to `@__blood_heap_bytes` so 0-byte cells charge
 /// the 1 byte actually allocated, matching `wire_alloc_cell` and `std.rt.cell_alloc_native`.
-priv fn cell_alloc_ok_insts() -> Vec<str> {
+priv fn cell_alloc_ok_insts(tls_plain: bool) -> Vec<str> {
+    let bytes_ref: str = if tls_plain {
+        "getelementptr inbounds i8, ptr @__blood_heap_bytes, i64 0"
+    } else {
+        "call ptr @llvm.threadlocal.address.p0(ptr @__blood_heap_bytes)"
+    }
     [
         "%next = add i64 %count, 1",
         "store i64 %next, ptr %tls_allocs, align 8",
-        "%tls_bytes = call ptr @llvm.threadlocal.address.p0(ptr @__blood_heap_bytes)",
+        "%tls_bytes = ${bytes_ref}",
         "%cur_b = load i64, ptr %tls_bytes, align 8",
         "%next_b = add i64 %cur_b, %sz",
         "store i64 %next_b, ptr %tls_bytes, align 8",
@@ -920,7 +925,7 @@ priv fn cell_alloc_ok_insts() -> Vec<str> {
 
 priv fn push_cell_alloc_ok(mut out: str) {
     out.push("ok:\n")
-    for inst in cell_alloc_ok_insts() {
+    for inst in cell_alloc_ok_insts(false) {
         out.push("  ")
         out.push(inst)
         out.push("\n")

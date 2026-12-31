@@ -639,7 +639,10 @@ pub fn rt_sig(sym: str) -> Option<RtSig> {
 /// spills in front of a GOT-relative offset load. A library keeps the general model: a `dlopen`ed
 /// ELF `.so` with initial-exec TLS needs static TLS space the loader may not have left. COFF
 /// and Wasm stay plain `thread_local` (COFF has no initial-exec model, Wasm is single-threaded).
+/// Native freestanding names no model at all: one thread runs and no crt sets the TLS segment up,
+/// so every runtime cell is plain storage the runtime addresses directly.
 pub fn rt_tls_model(mode: RtMode, target: LlvmTarget) -> str {
+    if target is LlvmTarget.X86_64Freestanding | LlvmTarget.Aarch64Freestanding { return "" }
     if target_is_coff(target) || target_is_wasm(target) { return "thread_local" }
     match mode {
         RtMode.Program | RtMode.HostExport => "thread_local(initialexec)"
