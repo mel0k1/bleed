@@ -6154,7 +6154,7 @@ fn own_transfers_cell(op: compiler.BirOp, reg: u32) -> bool {
             args.any(|arg| arg is compiler.BirCallArg.ByValue { reg: r, convention: compiler.ParamConvention.Move } && r == reg)
         compiler.BirOp.Const | compiler.BirOp.LoadConstDef | compiler.BirOp.QuoteDef | compiler.BirOp.Unary | compiler.BirOp.Binary
         | compiler.BirOp.Cast | compiler.BirOp.MathUnary | compiler.BirOp.LaneBinary | compiler.BirOp.LaneSplat | compiler.BirOp.LaneGet
-        | compiler.BirOp.ContractBegin | compiler.BirOp.ContractEnd | compiler.BirOp.UnwindBegin | compiler.BirOp.InterruptTake | compiler.BirOp.CpuHas | compiler.BirOp.UnwindEnd | compiler.BirOp.TraceFail
+        | compiler.BirOp.ContractBegin | compiler.BirOp.ContractEnd | compiler.BirOp.UnwindBegin | compiler.BirOp.InterruptTake | compiler.BirOp.CpuHas | compiler.BirOp.Syscall | compiler.BirOp.UnwindEnd | compiler.BirOp.TraceFail
         | compiler.BirOp.MonotonicNs | compiler.BirOp.WallNs | compiler.BirOp.PerfCounter | compiler.BirOp.TestCheck | compiler.BirOp.TargetLinux
         | compiler.BirOp.SiteHere | compiler.BirOp.HostIo | compiler.BirOp.ExtractEnumTag | compiler.BirOp.TakeRec | compiler.BirOp.ReadRecTag
         | compiler.BirOp.LoadPlace | compiler.BirOp.DropSlot | compiler.BirOp.TakeSlot | compiler.BirOp.CheckBounds | compiler.BirOp.StrConst
