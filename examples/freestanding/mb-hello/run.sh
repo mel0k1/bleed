@@ -6,11 +6,11 @@
 set -eu
 cd "$(dirname "$0")"
 
-BLOOD_BIN=${BLOOD_BIN:-/tmp/b1/blood-dev3}
-CC=${CC:-/tmp/clangbin/clang}
-LLD=${LLD:-/tmp/clangroot/usr/lib/llvm-19/bin/ld.lld}
-QEMU=${QEMU:-/tmp/qsys/qemu-system-x86_64}
-QEMU_ARGS=${QEMU_ARGS:--L /tmp/qsys/root/usr/share/qemu -L /tmp/qsys/root/usr/share/seabios -L /tmp/qsys/root/usr/share/vgabios}
+BLOOD_BIN=${BLOOD_BIN:-/home/z/projects/draft-bd1776c8-b678-482f-bcc9-8671b8a559a2/blood-dev}
+CC=${CC:-/home/z/projects/draft-bd1776c8-b678-482f-bcc9-8671b8a559a2/toolchain/clang/clang}
+LLD=${LLD:-/home/z/projects/draft-bd1776c8-b678-482f-bcc9-8671b8a559a2/toolchain/clang/root/usr/lib/llvm-19/bin/ld.lld}
+QEMU=${QEMU:-/home/z/projects/draft-bd1776c8-b678-482f-bcc9-8671b8a559a2/toolchain/qemu/qemu-launch}
+QEMU_ARGS=${QEMU_ARGS:--L /home/z/projects/draft-bd1776c8-b678-482f-bcc9-8671b8a559a2/toolchain/qemu/root/usr/share/qemu -L /home/z/projects/draft-bd1776c8-b678-482f-bcc9-8671b8a559a2/toolchain/qemu/root/usr/share/seabios -L /home/z/projects/draft-bd1776c8-b678-482f-bcc9-8671b8a559a2/toolchain/qemu/root/usr/share/vgabios}
 
 ulimit -c 0
 
@@ -41,10 +41,10 @@ python3 - <<'EOF'
 import socket, subprocess, sys, time
 
 proc = subprocess.Popen(
-    ["/tmp/qsys/qemu-system-x86_64",
-     "-L", "/tmp/qsys/root/usr/share/qemu",
-     "-L", "/tmp/qsys/root/usr/share/seabios",
-     "-L", "/tmp/qsys/root/usr/share/vgabios",
+    ["/home/z/projects/draft-bd1776c8-b678-482f-bcc9-8671b8a559a2/toolchain/qemu/qemu-launch",
+     "-L", "/home/z/projects/draft-bd1776c8-b678-482f-bcc9-8671b8a559a2/toolchain/qemu/root/usr/share/qemu",
+     "-L", "/home/z/projects/draft-bd1776c8-b678-482f-bcc9-8671b8a559a2/toolchain/qemu/root/usr/share/seabios",
+     "-L", "/home/z/projects/draft-bd1776c8-b678-482f-bcc9-8671b8a559a2/toolchain/qemu/root/usr/share/vgabios",
      "-display", "none", "-nic", "none", "-no-reboot",
      "-kernel", "build/kernel.mb.elf",
      "-monitor", "none", "-s", "-S"],
@@ -81,6 +81,13 @@ try:
             buf += ack
             ack = s.recv(1)
         return recv_packet().decode("latin-1")
+    def send_raw(text):
+        pkt = b"$" + text.encode() + b"#"
+        csum = 0
+        for b in text.encode():
+            csum = (csum + b) & 0xFF
+        pkt += ("%02x" % csum).encode()
+        s.sendall(pkt)
     # hardware breakpoint on the kernel's main: the boot runs until the handoff reaches it
     main_vma = None
     import re
@@ -94,11 +101,17 @@ try:
     cmd("Z1," + main_vma + ",1")
     cmd("c")
     time.sleep(3)
-    # main hit the breakpoint; disarm it and let the kernel run to the stub's hlt loop
+    # main hit the breakpoint: relocation and handoff reached the kernel entry; disarm and
+    # let the kernel fill its framebuffer, return, and the stub blit it into the VGA and
+    # halt (a halted guest reports nothing, so continue raw and read the VGA blind)
     cmd("z1," + main_vma + ",1")
-    time.sleep(2)
-    # the boot has reached main: the stub's stage markers 1..4 are on screen
-    vga = cmd("m b8000,32")
+    send_raw("c")
+    time.sleep(3)
+    vga = cmd("m b8000,40")
+    for _ in range(3):
+        if not vga.startswith(("T", "E")):
+            break
+        vga = cmd("m b8000,40")
     s.close()
 finally:
     proc.kill()
@@ -108,9 +121,9 @@ cells = []
 for i in range(0, len(vga) - 1, 2):
     cells.append(int(vga[i:i + 2], 16))
 text = "".join(chr(c) if 32 <= c < 127 else "." for c in cells[0::2])
-print("vga cells 0..16:", text)
-if text[0:4] != "1234":
-    print("VGA check failed: boot chain markers 1..4 not on screen")
+print("vga cells 0..20:", repr(text))
+if text[0:17] != "1hello from bleed":
+    print("VGA check failed: expected '1hello from bleed' on screen")
     sys.exit(1)
-print("VGA check ok: SeaBIOS -> multiboot1 -> stub -> long mode -> main all ran")
+print("VGA check ok: SeaBIOS -> multiboot1 -> stub -> long mode -> relocated main -> blit all ran")
 EOF

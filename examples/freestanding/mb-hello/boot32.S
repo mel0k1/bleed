@@ -72,10 +72,11 @@ relocate:
     je 3f
     cmpl $1, (%ebx)
     jne 2f                         # PT_LOAD only
+    pushl %esi
     movl 0x8(%ebx), %eax
     addl %esi, %eax                # src = blob + p_offset
+    movl %eax, %esi                # rep movsb reads %ds:(%esi)
     movl 0x10(%ebx), %edi          # dst = p_vaddr
-    pushl %esi
     movl 0x20(%ebx), %ecx          # p_filesz
     cld
     rep movsb
@@ -85,7 +86,7 @@ relocate:
     rep stosb
     popl %esi
 2:  addl $0x38, %ebx               # e_phentsize of ELF64
-    decl %ebp
+    subl $1, %ebp                  # single-byte dec (4D) is a REX prefix in long mode
     jnz 1b
 3:  ret
 
@@ -93,31 +94,34 @@ relocate:
 long_entry:
     xorl %esi, %esi
     xorl %edi, %edi
+    movb $0xff, %al
+    out %al, $0x21
+    out %al, $0xa1
     movq $0xB8000, %rax
     movb $'3', 4(%rax)
     call relocate
     movq $0xB8000, %rax
     movb $'4', 6(%rax)
     movq $stack_top, %rsp
-    movl main_addr, %eax
-    movb $'5', 8(%rax)
-    call *%rax
-    # closing pass: the boot banner from the stub's own proven region
     movq $0xB8000, %rax
-    movq $banner, %rdi
-    movl $16, %ecx
+    movb $'5', 8(%rax)
+    movl main_addr, %eax
+    call *%rax
+    # the kernel filled its 0x20E000 framebuffer in RAM; copy the 16 text cells
+    # to the VGA with byte stores (the proven movb form)
+    movq $0x20E002, %rsi
+    movq $0xB8002, %rdi
+    movl $32, %ecx
     xorl %edx, %edx
-9:  movzbl (%rdi,%rdx), %esi
-    movb %sil, (%rax,%rdx,2)
-    movl $0x0F, 1(%rax,%rdx,2)
+9:  movb (%rsi,%rdx), %al
+    movb %al, (%rdi,%rdx)
+    movb $0x0F, 1(%rdi,%rdx)
     incl %edx
     cmpl %ecx, %edx
     jne 9b
     hlt
-    jmp 1b
+8:  jmp 8b
 
-
-banner: .asciz "hello from bleed"
 
 gdt:
     .quad 0
