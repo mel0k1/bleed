@@ -1,0 +1,5 @@
+Package {
+    name: "mbhello"
+    entry: "mbhello.main"
+    ffi: Ffi {}
+}

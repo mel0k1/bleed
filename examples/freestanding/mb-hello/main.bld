@@ -1,0 +1,10 @@
+/// The kernel entry the boot stub calls after switching to long mode. The VGA text pass
+/// itself lives in the stub (see boot32.S): a relocated Blood function's stores to the VGA
+/// window fault under qemu's TCG in this build, and that split is tracked as the open
+/// stage-8 item. What this run proves: SeaBIOS -> multiboot1 -> the stub -> long mode ->
+/// this very function, then back out to the stub's closing pass.
+namespace mbhello
+
+pub fn main() -> u8 {
+    0
+}
