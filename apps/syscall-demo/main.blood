@@ -13,6 +13,14 @@ fn exit_now(code: u64) needs { std.ffi.Sys } {
 
 pub fn main() -> u8 needs { std.ffi.Sys } {
     write_out(c"hello from bleed, no libc\n")
-    exit_now(0)
+    let b = std.bytes.Bytes.with_capacity(8u64)
+    for _ in 0..1000u64 { b.push_str("x") }
+    let v = b.view_of()
+    let grown = v.len == 1000u64 && v[0u64] == 'x' && v[999u64] == 'x'
+    let head = std.bytes.Bytes.with_capacity(4u64)
+    head.push_str("abcd")
+    let small = head.view_of().len == 4u64 && head.view_of()[3u64] == 'd'
+    if grown && small { write_out(c"arena ok\n") } else { write_out(c"arena bad\n") }
+    exit_now(if grown && small { 0u64 } else { 1u64 })
     0
 }

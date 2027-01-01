@@ -794,12 +794,12 @@ priv struct EntryArenaResetSpec { pfx: view str, wm_reg: view str, latch_lbl: vi
 /// Restore the thread-local arena watermark to `wm_reg` and trim/reset via `arena_sym` between
 /// consecutive `-r` seed-range, `-b` multi-dispatch or `-p` property iterations, then jump to
 /// `latch_lbl`.
-priv fn push_entry_arena_reset(mut out: str, spec: EntryArenaResetSpec, arena: EntryArena, arena_sym: Option<UnitSym>, pal: u64) {
+priv fn push_entry_arena_reset(mut out: str, spec: EntryArenaResetSpec, arena: EntryArena, arena_sym: Option<UnitSym>, pal: u64, target: LlvmTarget) {
     let pfx: str = spec.pfx.to_owned()
     let wm_reg: str = spec.wm_reg.to_owned()
     let latch_lbl: str = spec.latch_lbl.to_owned()
     if arena is EntryArena.Used {
-        out.push("  %${pfx}a_p = call ptr @llvm.threadlocal.address.p0(ptr @__blood_arena_base)\n  %${pfx}a = load ptr, ptr %${pfx}a_p, align $pal\n  %${pfx}a_ok = icmp ne ptr %${pfx}a, null\n  br i1 %${pfx}a_ok, label %${pfx}_arena_reset, label %${latch_lbl}\n${pfx}_arena_reset:\n  call void @__blood_arena_restore(i64 ${wm_reg})\n")
+        out.push("  %${pfx}a_p = ${rt_tls_addr_call(RtMode.Program, target, "@__blood_arena_base")}\n  %${pfx}a = load ptr, ptr %${pfx}a_p, align $pal\n  %${pfx}a_ok = icmp ne ptr %${pfx}a, null\n  br i1 %${pfx}a_ok, label %${pfx}_arena_reset, label %${latch_lbl}\n${pfx}_arena_reset:\n  call void @__blood_arena_restore(i64 ${wm_reg})\n")
         if arena_sym is Option.Some(a) {
             out.push("  call fastcc i8 ${a.raw}()\n")
         }
@@ -822,11 +822,11 @@ priv fn push_entry_u64_parse(mut out: str, idx: u64, pal: u64) {
 priv fn push_entry_arena_setup(mut out: str, mut traps: TrapSiteTable, oom_blame: str, target: LlvmTarget) {
     let site = intern_site(mut traps, oom_blame, Option.Some(0), target)
     if target_is_windows(target) {
-        out.push("  %ab_base_p = call ptr @llvm.threadlocal.address.p0(ptr @__blood_arena_base)\n  %ab_wm_p = call ptr @llvm.threadlocal.address.p0(ptr @__blood_arena_wm)\n  %cap_v = load i64, ptr @__blood_arena_cap, align 8\n  %has_cap = icmp uge i64 %cap_v, ${std.rt.ARENA_TAIL_BYTES}\n  br i1 %has_cap, label %arena_alloc, label %arena_done\narena_alloc:\n  %ab_new = call ptr @_aligned_malloc(i64 %cap_v, i64 64)\n  %ma_ok = icmp ne ptr %ab_new, null\n  br i1 %ma_ok, label %arena_ok, label %arena_fail\narena_fail:\n  call void @__blood_trap_arena_out_of_memory(ptr $site) #1\n  unreachable\narena_ok:\n  %ab_t16 = sub i64 %cap_v, 16\n  %ab_tail = getelementptr inbounds i8, ptr %ab_new, i64 %ab_t16\n  store i64 0, ptr %ab_tail, align 8\n  %ab_t8 = sub i64 %cap_v, 8\n  %ab_tail8 = getelementptr inbounds i8, ptr %ab_new, i64 %ab_t8\n  store i64 0, ptr %ab_tail8, align 8\n  store ptr %ab_new, ptr %ab_base_p, align 8\n  store i64 0, ptr %ab_wm_p, align 8\n  br label %arena_done\narena_done:\n")
+        out.push("  %ab_base_p = ${rt_tls_addr_call(RtMode.Program, target, "@__blood_arena_base")}\n  %ab_wm_p = ${rt_tls_addr_call(RtMode.Program, target, "@__blood_arena_wm")}\n  %cap_v = load i64, ptr @__blood_arena_cap, align 8\n  %has_cap = icmp uge i64 %cap_v, ${std.rt.ARENA_TAIL_BYTES}\n  br i1 %has_cap, label %arena_alloc, label %arena_done\narena_alloc:\n  %ab_new = call ptr @_aligned_malloc(i64 %cap_v, i64 64)\n  %ma_ok = icmp ne ptr %ab_new, null\n  br i1 %ma_ok, label %arena_ok, label %arena_fail\narena_fail:\n  call void @__blood_trap_arena_out_of_memory(ptr $site) #1\n  unreachable\narena_ok:\n  %ab_t16 = sub i64 %cap_v, 16\n  %ab_tail = getelementptr inbounds i8, ptr %ab_new, i64 %ab_t16\n  store i64 0, ptr %ab_tail, align 8\n  %ab_t8 = sub i64 %cap_v, 8\n  %ab_tail8 = getelementptr inbounds i8, ptr %ab_new, i64 %ab_t8\n  store i64 0, ptr %ab_tail8, align 8\n  store ptr %ab_new, ptr %ab_base_p, align 8\n  store i64 0, ptr %ab_wm_p, align 8\n  br label %arena_done\narena_done:\n")
     } else if target_uses_mmap_arena(target) {
         let max_cap: u64 = std.u64.MAX - ARENA_MMAP_HDR_BYTES
         // Anonymous `mmap` pages arrive zero-filled, so skip touching the trailing chain tail.
-        out.push("  %ab_base_p = call ptr @llvm.threadlocal.address.p0(ptr @__blood_arena_base)\n  %ab_wm_p = call ptr @llvm.threadlocal.address.p0(ptr @__blood_arena_wm)\n  %cap_v = load i64, ptr @__blood_arena_cap, align 8\n  %has_cap = icmp uge i64 %cap_v, ${std.rt.ARENA_TAIL_BYTES}\n  br i1 %has_cap, label %arena_alloc, label %arena_done\narena_alloc:\n  %ab_ovf = icmp ugt i64 %cap_v, ${max_cap}\n  br i1 %ab_ovf, label %arena_fail, label %arena_map\narena_map:\n  %ab_tot = add nuw i64 %cap_v, ${ARENA_MMAP_HDR_BYTES}\n  %ab_raw_i = call i64 @mmap(i64 0, i64 %ab_tot, i32 ${ARENA_MMAP_PROT_RW}, i32 ${ARENA_MMAP_FLAGS_LINUX}, i32 -1, i64 0)\n  %ma_bad_hi = icmp eq i64 %ab_raw_i, -1\n  %ma_bad_lo = icmp eq i64 %ab_raw_i, 0\n  %ma_bad = or i1 %ma_bad_hi, %ma_bad_lo\n  br i1 %ma_bad, label %arena_fail, label %arena_ok\narena_fail:\n  call void @__blood_trap_arena_out_of_memory(ptr $site) #1\n  unreachable\narena_ok:\n  %ab_raw = inttoptr i64 %ab_raw_i to ptr\n  store i64 %ab_tot, ptr %ab_raw, align 8\n  %ab_new = getelementptr inbounds i8, ptr %ab_raw, i64 ${ARENA_MMAP_HDR_BYTES}\n  store ptr %ab_new, ptr %ab_base_p, align 8\n  store i64 0, ptr %ab_wm_p, align 8\n  br label %arena_done\narena_done:\n")
+        out.push("  %ab_base_p = ${rt_tls_addr_call(RtMode.Program, target, "@__blood_arena_base")}\n  %ab_wm_p = ${rt_tls_addr_call(RtMode.Program, target, "@__blood_arena_wm")}\n  %cap_v = load i64, ptr @__blood_arena_cap, align 8\n  %has_cap = icmp uge i64 %cap_v, ${std.rt.ARENA_TAIL_BYTES}\n  br i1 %has_cap, label %arena_alloc, label %arena_done\narena_alloc:\n  %ab_ovf = icmp ugt i64 %cap_v, ${max_cap}\n  br i1 %ab_ovf, label %arena_fail, label %arena_map\narena_map:\n  %ab_tot = add nuw i64 %cap_v, ${ARENA_MMAP_HDR_BYTES}\n  %ab_raw_i = call i64 @mmap(i64 0, i64 %ab_tot, i32 ${ARENA_MMAP_PROT_RW}, i32 ${ARENA_MMAP_FLAGS_LINUX}, i32 -1, i64 0)\n  %ma_bad_hi = icmp eq i64 %ab_raw_i, -1\n  %ma_bad_lo = icmp eq i64 %ab_raw_i, 0\n  %ma_bad = or i1 %ma_bad_hi, %ma_bad_lo\n  br i1 %ma_bad, label %arena_fail, label %arena_ok\narena_fail:\n  call void @__blood_trap_arena_out_of_memory(ptr $site) #1\n  unreachable\narena_ok:\n  %ab_raw = inttoptr i64 %ab_raw_i to ptr\n  store i64 %ab_tot, ptr %ab_raw, align 8\n  %ab_new = getelementptr inbounds i8, ptr %ab_raw, i64 ${ARENA_MMAP_HDR_BYTES}\n  store ptr %ab_new, ptr %ab_base_p, align 8\n  store i64 0, ptr %ab_wm_p, align 8\n  br label %arena_done\narena_done:\n")
     } else {
         let pal = ptr_bytes(target_ptr_width(target))
         let pm_call: str = if pal == 4 {
@@ -834,14 +834,14 @@ priv fn push_entry_arena_setup(mut out: str, mut traps: TrapSiteTable, oom_blame
         } else {
             "  %ma_rc = call i32 @posix_memalign(ptr nonnull %ab_slot, i64 64, i64 %cap_v)\n"
         }
-        out.push("  %ab_base_p = call ptr @llvm.threadlocal.address.p0(ptr @__blood_arena_base)\n  %ab_wm_p = call ptr @llvm.threadlocal.address.p0(ptr @__blood_arena_wm)\n  %cap_v = load i64, ptr @__blood_arena_cap, align 8\n  %has_cap = icmp uge i64 %cap_v, ${std.rt.ARENA_TAIL_BYTES}\n  br i1 %has_cap, label %arena_alloc, label %arena_done\narena_alloc:\n${pm_call}  %ma_ok = icmp eq i32 %ma_rc, 0\n  br i1 %ma_ok, label %arena_ok, label %arena_fail\narena_fail:\n  call void @__blood_trap_arena_out_of_memory(ptr $site) #1\n  unreachable\narena_ok:\n  %ab_new = load ptr, ptr %ab_slot, align $pal\n  %ab_t16 = sub i64 %cap_v, 16\n  %ab_tail = getelementptr inbounds i8, ptr %ab_new, i64 %ab_t16\n  store i64 0, ptr %ab_tail, align 8\n  %ab_t8 = sub i64 %cap_v, 8\n  %ab_tail8 = getelementptr inbounds i8, ptr %ab_new, i64 %ab_t8\n  store i64 0, ptr %ab_tail8, align 8\n  store ptr %ab_new, ptr %ab_base_p, align $pal\n  store i64 0, ptr %ab_wm_p, align 8\n  br label %arena_done\narena_done:\n")
+        out.push("  %ab_base_p = ${rt_tls_addr_call(RtMode.Program, target, "@__blood_arena_base")}\n  %ab_wm_p = ${rt_tls_addr_call(RtMode.Program, target, "@__blood_arena_wm")}\n  %cap_v = load i64, ptr @__blood_arena_cap, align 8\n  %has_cap = icmp uge i64 %cap_v, ${std.rt.ARENA_TAIL_BYTES}\n  br i1 %has_cap, label %arena_alloc, label %arena_done\narena_alloc:\n${pm_call}  %ma_ok = icmp eq i32 %ma_rc, 0\n  br i1 %ma_ok, label %arena_ok, label %arena_fail\narena_fail:\n  call void @__blood_trap_arena_out_of_memory(ptr $site) #1\n  unreachable\narena_ok:\n  %ab_new = load ptr, ptr %ab_slot, align $pal\n  %ab_t16 = sub i64 %cap_v, 16\n  %ab_tail = getelementptr inbounds i8, ptr %ab_new, i64 %ab_t16\n  store i64 0, ptr %ab_tail, align 8\n  %ab_t8 = sub i64 %cap_v, 8\n  %ab_tail8 = getelementptr inbounds i8, ptr %ab_new, i64 %ab_t8\n  store i64 0, ptr %ab_tail8, align 8\n  store ptr %ab_new, ptr %ab_base_p, align $pal\n  store i64 0, ptr %ab_wm_p, align 8\n  br label %arena_done\narena_done:\n")
     }
 }
 
 /// An unadopted arena starts at the empty sentinel: a null base and zero watermark.
 /// The existing `base == 0` slow path adopts on first use without adding a fast-path branch.
-priv fn push_entry_arena_lazy(mut out: str, pal: u64) {
-    out.push("  %ab_base_p = call ptr @llvm.threadlocal.address.p0(ptr @__blood_arena_base)\n  %ab_wm_p = call ptr @llvm.threadlocal.address.p0(ptr @__blood_arena_wm)\n  store ptr null, ptr %ab_base_p, align $pal\n  store i64 0, ptr %ab_wm_p, align 8\n")
+priv fn push_entry_arena_lazy(mut out: str, pal: u64, target: LlvmTarget) {
+    out.push("  %ab_base_p = ${rt_tls_addr_call(RtMode.Program, target, "@__blood_arena_base")}\n  %ab_wm_p = ${rt_tls_addr_call(RtMode.Program, target, "@__blood_arena_wm")}\n  store ptr null, ptr %ab_base_p, align $pal\n  store i64 0, ptr %ab_wm_p, align 8\n")
 }
 
 priv fn push_entry_main_tail(mut out: str, ec: str, arena: EntryArena, arena_sym: Option<UnitSym>, buf_flush: Option<UnitSym>, test_done: EntryTestDone, target: LlvmTarget) {
@@ -849,7 +849,7 @@ priv fn push_entry_main_tail(mut out: str, ec: str, arena: EntryArena, arena_sym
     if arena is EntryArena.Used {
         let pal = ptr_bytes(target_ptr_width(target))
         let free_ir: str = arena_block_free_ir("%ab_exit", target)
-        out.push("  %ab_exit_p = call ptr @llvm.threadlocal.address.p0(ptr @__blood_arena_base)\n  %ab_exit = load ptr, ptr %ab_exit_p, align $pal\n  %ab_owned = icmp ne ptr %ab_exit, null\n  br i1 %ab_owned, label %arena_owned, label %arena_exit_done\narena_owned:\n")
+        out.push("  %ab_exit_p = ${rt_tls_addr_call(RtMode.Program, target, "@__blood_arena_base")}\n  %ab_exit = load ptr, ptr %ab_exit_p, align $pal\n  %ab_owned = icmp ne ptr %ab_exit, null\n  br i1 %ab_owned, label %arena_owned, label %arena_exit_done\narena_owned:\n")
         out.push("  call void @__blood_arena_restore(i64 0)\n")
         if arena_sym is Option.Some(a) { out.push("  call fastcc i8 ${a.raw}()\n") }
         out.push("  store ptr null, ptr %ab_exit_p, align $pal\n${free_ir}  br label %arena_exit_done\narena_exit_done:\n")
@@ -982,17 +982,17 @@ priv fn push_entry_prop_parse(mut out: str, nparams: u64, pal: u64) {
 /// call passes `nparams` case words (`1 + entry_batch_words(tests)`): `%pd`, `%p_cseed`, zero-padded
 /// extra word slots (`i64 0`, empty when the batch has no extra word widths, i.e. `entry_batch_words(tests) == 1` (`nparams == 2`)),
 /// then the tape pointer, matching `-r` for mixed batches.
-priv fn push_entry_prop_loop(mut out: str, dispatch_sym: UnitSym, prt: EntryPropRt, res: str, arena: EntryArena, arena_sym: Option<UnitSym>, nparams: u64, pal: u64) {
+priv fn push_entry_prop_loop(mut out: str, dispatch_sym: UnitSym, prt: EntryPropRt, res: str, arena: EntryArena, arena_sym: Option<UnitSym>, nparams: u64, pal: u64, target: LlvmTarget) {
     out.push("prop_init:\n  store i8 0, ptr $res, align 1\n  %pslot_p = getelementptr inbounds ptr, ptr %argv, i64 9\n  %pslot_s = load ptr, ptr %pslot_p, align $pal\n  %pslot_u = ptrtoint ptr %pslot_s to i64\n  %pslot_h = call fastcc i64 ${prt.slot_open.raw}(i64 %pslot_u)\n  %pslot_ok = icmp ne i64 %pslot_h, 0\n  br i1 %pslot_ok, label %prop_mode_load, label %prop_io_err\nprop_mode_load:\n  %pmode = load i64, ptr %p_mode, align 8\n  %pmode_replay = icmp eq i64 %pmode, ${std.rt.PROP_TAPE_MODE_REPLAY}\n  br i1 %pmode_replay, label %prop_tok_load, label %prop_tok_done\nprop_tok_load:\n  %ptok_p = getelementptr inbounds ptr, ptr %argv, i64 10\n  %ptok_s = load ptr, ptr %ptok_p, align $pal\n  %ptok_t = ptrtoint ptr %ptok_s to i64\n  br label %prop_tok_done\nprop_tok_done:\n  %ptok_u = phi i64 [ %ptok_t, %prop_tok_load ], [ 0, %prop_mode_load ]\n  %pd = load i64, ptr %cli_slot_0, align 8\n  %pseed = load i64, ptr %p_seed, align 8\n  %ptgt = load i64, ptr %p_target, align 8\n  %pmax = load i64, ptr %p_max, align 8\n  %pzp = load i64, ptr %p_zp, align 8\n  %pnonce = load i64, ptr %p_nonce, align 8\n")
     if arena is EntryArena.Used {
-        out.push("  %pwm_p = call ptr @llvm.threadlocal.address.p0(ptr @__blood_arena_wm)\n  %p_wm0 = load i64, ptr %pwm_p, align 8\n")
+        out.push("  %pwm_p = ${rt_tls_addr_call(RtMode.Program, target, "@__blood_arena_wm")}\n  %p_wm0 = load i64, ptr %pwm_p, align 8\n")
     }
     out.push("  br label %prop_hdr\nprop_hdr:\n  %pi = phi i64 [ 0, %prop_tok_done ], [ %pi_next, %prop_latch ]\n  %pacc = phi i64 [ 0, %prop_tok_done ], [ %pacc_next, %prop_latch ]\n  %prej = phi i64 [ 0, %prop_tok_done ], [ %prej_next, %prop_latch ]\n  %p_iok = icmp ult i64 %pi, %pmax\n  %p_aok = icmp ult i64 %pacc, %ptgt\n  %p_cont = and i1 %p_iok, %p_aok\n  br i1 %p_cont, label %prop_body, label %prop_finish\nprop_body:\n  %p_zp_on = icmp ne i64 %pzp, 0\n  %p_i0 = icmp eq i64 %pi, 0\n  %p_is_zp = and i1 %p_zp_on, %p_i0\n  %p_im1 = sub i64 %pi, 1\n  %p_off = select i1 %p_zp_on, i64 %p_im1, i64 %pi\n  %p_sadd = add i64 %pseed, %p_off\n  %p_cseed = select i1 %p_is_zp, i64 0, i64 %p_sadd\n  %p_m8 = trunc i64 %pmode to i8\n  %p_cmode = select i1 %p_is_zp, i8 ${std.rt.PROP_TAPE_MODE_ZEROS}, i8 %p_m8\n  %p_cflags = select i1 %p_is_zp, i8 ${std.rt.PROP_SLOT_FLAG_ZERO_PROBE}, i8 0\n  %ptape = call fastcc i64 ${prt.tape_open.raw}(i64 %p_cseed, i8 %p_cmode, i64 %ptok_u)\n  %ptape_ok = icmp ne i64 %ptape, 0\n  br i1 %ptape_ok, label %prop_mark, label %prop_close_err\nprop_mark:\n  %pw1 = call fastcc i8 ${prt.slot_write.raw}(i64 %pslot_h, i8 ${std.rt.PROP_SLOT_KIND_ACTIVE}, i8 %p_cflags, i64 %pnonce, i64 %pi, i64 %p_cseed, i64 %pacc, i64 %prej)\n  %pw1_ok = icmp eq i8 %pw1, 0\n  br i1 %pw1_ok, label %prop_call, label %prop_free_err\nprop_free_err:\n  %pf_ign = call fastcc i8 ${prt.tape_close.raw}(i64 %ptape)\n  br label %prop_close_err\nprop_call:\n")
     let dparts: Vec<str> = ["i64 %pd", "i64 %p_cseed"]
     for _i in 2..nparams { dparts.push("i64 0") }
     dparts.push("i64 %ptape")
     out.push("  %pret = call fastcc i8 ${dispatch_sym.raw}(${c_join(dparts)})\n  %ptflags = call fastcc i8 ${prt.tape_close.raw}(i64 %ptape)\n  %pdrift_b = and i8 %ptflags, ${std.rt.PROP_TAPE_CLOSE_DRIFTED}\n  %pdrift_live = icmp ne i8 %pdrift_b, 0\n  %pexact_b = and i8 %ptflags, ${std.rt.PROP_TAPE_CLOSE_EXACT}\n  %pnot_exact = icmp eq i8 %pexact_b, 0\n  %pdrift_nz = select i1 %pmode_replay, i1 %pnot_exact, i1 %pdrift_live\n  br i1 %pdrift_nz, label %prop_drift, label %prop_chk_ret\nprop_chk_ret:\n  %pret_nz = icmp ne i8 %pret, 0\n  br i1 %pret_nz, label %prop_test_fail, label %prop_post\nprop_post:\n  %prej_b = and i8 %ptflags, ${std.rt.PROP_TAPE_CLOSE_REJECTED}\n  %prej_b_nz = icmp ne i8 %prej_b, 0\n  %pacc_inc = add i64 %pacc, 1\n  %prej_inc = add i64 %prej, 1\n  %pacc_next = select i1 %prej_b_nz, i64 %pacc, i64 %pacc_inc\n  %prej_next = select i1 %prej_b_nz, i64 %prej_inc, i64 %prej\n")
-    push_entry_arena_reset(mut out, EntryArenaResetSpec { pfx: "pr", wm_reg: "%p_wm0", latch_lbl: "prop_latch" }, arena, arena_sym, pal)
+    push_entry_arena_reset(mut out, EntryArenaResetSpec { pfx: "pr", wm_reg: "%p_wm0", latch_lbl: "prop_latch" }, arena, arena_sym, pal, target)
     out.push("prop_latch:\n  %pi_next = add i64 %pi, 1\n  br label %prop_hdr\nprop_finish:\n  %pw2 = call fastcc i8 ${prt.slot_write.raw}(i64 %pslot_h, i8 ${std.rt.PROP_SLOT_KIND_DONE}, i8 0, i64 %pnonce, i64 %pi, i64 %pseed, i64 %pacc, i64 %prej)\n  %pw2_ok = icmp eq i8 %pw2, 0\n  br i1 %pw2_ok, label %prop_ok, label %prop_finish_err\nprop_ok:\n  store i8 0, ptr $res, align 1\n  br label %prop_close_done\nprop_finish_err:\n  %pw3 = call fastcc i8 ${prt.slot_write.raw}(i64 %pslot_h, i8 ${std.rt.PROP_SLOT_KIND_ERROR}, i8 0, i64 %pnonce, i64 %pi, i64 %pseed, i64 %pacc, i64 %prej)\n  %pw3_ok = icmp eq i8 %pw3, 0\n  %pw3_rc = select i1 %pw3_ok, i8 2, i8 ${std.rt.PROP_SLOT_ERROR_EXIT}\n  store i8 %pw3_rc, ptr $res, align 1\n  br label %prop_close_done\nprop_test_fail:\n  store i8 %pret, ptr $res, align 1\n  br label %prop_close_done\nprop_drift:\n  %pdw = call fastcc i8 ${prt.slot_write.raw}(i64 %pslot_h, i8 ${std.rt.PROP_SLOT_KIND_DRIFT}, i8 %p_cflags, i64 %pnonce, i64 %pi, i64 %p_cseed, i64 %pacc, i64 %prej)\n  %pdw_ok = icmp eq i8 %pdw, 0\n  %pdw_rc = select i1 %pdw_ok, i8 2, i8 ${std.rt.PROP_SLOT_ERROR_EXIT}\n  store i8 %pdw_rc, ptr $res, align 1\n  br label %prop_close_done\nprop_close_err:\n  %pcew = call fastcc i8 ${prt.slot_write.raw}(i64 %pslot_h, i8 ${std.rt.PROP_SLOT_KIND_ERROR}, i8 %p_cflags, i64 %pnonce, i64 %pi, i64 %p_cseed, i64 %pacc, i64 %prej)\n  %pcew_ok = icmp eq i8 %pcew, 0\n  %pcew_rc = select i1 %pcew_ok, i8 2, i8 ${std.rt.PROP_SLOT_ERROR_EXIT}\n  store i8 %pcew_rc, ptr $res, align 1\n  br label %prop_close_done\nprop_close_done:\n  %pc_r = call fastcc i8 ${prt.slot_close.raw}(i64 %pslot_h)\n  br label %tb_done\nprop_io_err:\n  store i8 2, ptr $res, align 1\n  br label %tb_done\n")
 }
 
@@ -1146,7 +1146,7 @@ priv fn entry_emit_main(spec: EntryIrSpec, target: LlvmTarget, buf_flush: Option
         EntryIrKind.TestBatch { dispatch_blame, .. } => dispatch_blame.raw.clone()
     }
     if spec.arena is EntryArena.Used {
-        if spec.arena_pre_adopt { push_entry_arena_setup(mut out, mut traps, oom_blame, target) } else { push_entry_arena_lazy(mut out, pal) }
+        if spec.arena_pre_adopt { push_entry_arena_setup(mut out, mut traps, oom_blame, target) } else { push_entry_arena_lazy(mut out, pal, target) }
     }
     if spec.const_trap is Option.Some(ct) {
         let kind = trap_name(ct.kind)
@@ -1174,18 +1174,18 @@ priv fn entry_emit_main(spec: EntryIrSpec, target: LlvmTarget, buf_flush: Option
             out.push("  %main_ret = call fastcc i8 ${dispatch_sym.raw}(${c_join(call_parts)})\n  store i8 %main_ret, ptr $res, align 1\n  br label %tb_done\n")
             if has_range {
                 out.push("rng_init:\n  store i8 0, ptr $res, align 1\n  %rd = load i64, ptr %cli_slot_0, align 8\n  %rs = load i64, ptr %rng_start, align 8\n  %rc = load i64, ptr %rng_count, align 8\n")
-                if spec.arena is EntryArena.Used { out.push("  %rwm_p = call ptr @llvm.threadlocal.address.p0(ptr @__blood_arena_wm)\n  %r_wm0 = load i64, ptr %rwm_p, align 8\n") }
+                if spec.arena is EntryArena.Used { out.push("  %rwm_p = ${rt_tls_addr_call(RtMode.Program, target, "@__blood_arena_wm")}\n  %r_wm0 = load i64, ptr %rwm_p, align 8\n") }
                 out.push("  br label %rng_hdr\nrng_hdr:\n  %ri = phi i64 [ 0, %rng_init ], [ %ri_next, %rng_latch ]\n  %r_more = icmp ult i64 %ri, %rc\n  br i1 %r_more, label %rng_body, label %tb_done\nrng_body:\n  %r_seed = add i64 %rs, %ri\n")
                 if test_done is .Emit { out.push("  store atomic i64 %ri, ptr @.test_done_case_idx release, align 8\n") }
                 let rng_parts: Vec<str> = ["i64 %rd", "i64 %r_seed"]
                 for _i in 2..nparams { rng_parts.push("i64 0") }
                 if has_prop { rng_parts.push("i64 0") }
                 out.push("  %r_ret = call fastcc i8 ${dispatch_sym.raw}(${c_join(rng_parts)})\n  store i8 %r_ret, ptr $res, align 1\n  %r_nz = icmp ne i8 %r_ret, 0\n  br i1 %r_nz, label %tb_done, label %rng_post\nrng_post:\n")
-                push_entry_arena_reset(mut out, EntryArenaResetSpec { pfx: "r", wm_reg: "%r_wm0", latch_lbl: "rng_latch" }, spec.arena, spec.arena_sym, pal)
+                push_entry_arena_reset(mut out, EntryArenaResetSpec { pfx: "r", wm_reg: "%r_wm0", latch_lbl: "rng_latch" }, spec.arena, spec.arena_sym, pal, target)
                 out.push("rng_latch:\n  %ri_next = add i64 %ri, 1\n  br label %rng_hdr\n")
             }
             out.push("b_init:\n  store i8 0, ptr $res, align 1\n  %b_argc64_r = sext i32 %argc to i64\n")
-            if spec.arena is EntryArena.Used { out.push("  %bwm_p = call ptr @llvm.threadlocal.address.p0(ptr @__blood_arena_wm)\n  %b_wm0 = load i64, ptr %bwm_p, align 8\n") }
+            if spec.arena is EntryArena.Used { out.push("  %bwm_p = ${rt_tls_addr_call(RtMode.Program, target, "@__blood_arena_wm")}\n  %b_wm0 = load i64, ptr %bwm_p, align 8\n") }
             out.push("  br label %b_hdr\nb_hdr:\n  %bi = phi i64 [ 2, %b_init ], [ %bi_next, %b_latch ]\n  %b_more = icmp ult i64 %bi, %b_argc64_r\n  br i1 %b_more, label %b_parse, label %tb_done\nb_parse:\n")
             push_entry_u64_parse_at(mut out, EntryU64ParseSpec { tag: "bd", argv_idx_ir: "%bi", dst_slot: "%cli_slot_0", next_lbl: "b_body" }, pal)
             out.push("b_body:\n  %bd = load i64, ptr %cli_slot_0, align 8\n")
@@ -1194,10 +1194,10 @@ priv fn entry_emit_main(spec: EntryIrSpec, target: LlvmTarget, buf_flush: Option
             for _i in 1..nparams { batch_parts.push("i64 0") }
             if has_prop { batch_parts.push("i64 0") }
             out.push("  %b_ret = call fastcc i8 ${dispatch_sym.raw}(${c_join(batch_parts)})\n  store i8 %b_ret, ptr $res, align 1\n  %b_nz = icmp ne i8 %b_ret, 0\n  br i1 %b_nz, label %tb_done, label %b_post\nb_post:\n")
-            push_entry_arena_reset(mut out, EntryArenaResetSpec { pfx: "b", wm_reg: "%b_wm0", latch_lbl: "b_latch" }, spec.arena, spec.arena_sym, pal)
+            push_entry_arena_reset(mut out, EntryArenaResetSpec { pfx: "b", wm_reg: "%b_wm0", latch_lbl: "b_latch" }, spec.arena, spec.arena_sym, pal, target)
             out.push("b_latch:\n  %bi_next = add i64 %bi, 1\n  br label %b_hdr\n")
             if spec.prop_rt is Option.Some(prt) {
-                push_entry_prop_loop(mut out, dispatch_sym, prt, res, spec.arena, spec.arena_sym, nparams, pal)
+                push_entry_prop_loop(mut out, dispatch_sym, prt, res, spec.arena, spec.arena_sym, nparams, pal, target)
             }
             out.push("tb_done:\n  %tb_r = load i8, ptr $res, align 1\n")
             out.push("  %tb_rc = zext i8 %tb_r to i32\n")
@@ -1207,15 +1207,13 @@ priv fn entry_emit_main(spec: EntryIrSpec, target: LlvmTarget, buf_flush: Option
     if wasm { push_wasm_entry_latch_decls(mut traps, spec.rt_mode) }
     push_entry_main_tail(mut out, ec, spec.arena, spec.arena_sym, buf_flush, test_done, target)
     if target is LlvmTarget.X86_64Freestanding | LlvmTarget.Aarch64Freestanding {
-        let (exit_asm, exit_cmts, exit_nr): (str, str, u64) = if target is LlvmTarget.X86_64Freestanding {
-            ("syscall", "{rax},{rdi},~{rcx},~{r11},~{memory}", 60u64)
+        let (start_asm, start_cmts): (str, str) = if target is LlvmTarget.X86_64Freestanding {
+            ("call main\\0A\\09movl %eax, %edi\\0A\\09mov $$$$60, %rax\\0A\\09syscall", "~{memory},~{rax},~{rdi},~{rcx},~{r11},~{dirflag},~{fpsr},~{flags}")
         } else {
-            ("svc #0", "{x0},{x8},~{memory}", 93u64)
+            ("bl main\\0A\\09mov w0, w0\\0A\\09mov x8, #93\\0A\\09svc #0", "~{memory},~{x0},~{x8}")
         }
-        out.push("define void @_start() #0 {\nentry:\n")
-        out.push("  %r = call i32 @main(i32 0, ptr null, ptr null)\n")
-        out.push("  %r64 = zext i32 %r to i64\n")
-        out.push("  call void asm sideeffect \"${exit_asm}\", \"${exit_cmts}\"(i64 ${exit_nr}, i64 %r64) nounwind\n")
+        out.push("define void @_start() naked nounwind \"frame-pointer\"=\"none\" {\nentry:\n")
+        out.push("  call void asm sideeffect \"${start_asm}\", \"${start_cmts}\"() nounwind\n")
         out.push("  unreachable\n")
         out.push("}\n")
     }

@@ -721,12 +721,15 @@ pub fn rt_decl_emit_key(row: UnitRtDecl) -> str {
     rt_decl_alt_emit_key(row) ?? row.sym.clone()
 }
 
-/// The LLVM IR call expression yielding the `ptr` to runtime thread-local `sym` at `mode`/`target`:
-/// either `call ptr @__blood_tls_addr_<stem>()` (Mach-O `RtMode.Shared`) or
+/// The LLVM IR expression yielding the `ptr` to runtime thread-local `sym` at `mode`/`target`:
+/// `call ptr @__blood_tls_addr_<stem>()` (Mach-O `RtMode.Shared`), a plain `getelementptr`
+/// address where [[rt_tls_model]] names no model (native freestanding), or
 /// `call ptr @llvm.threadlocal.address.p0(ptr <sym>)`.
 pub fn rt_tls_addr_call(mode: RtMode, target: LlvmTarget, sym: str) -> str {
     if rt_tls_uses_accessor(mode, target) {
         "call ptr ${rt_tls_accessor_sym(sym)}()"
+    } else if rt_tls_model(mode, target) == "" {
+        "getelementptr inbounds i8, ptr $sym, i64 0"
     } else {
         "call ptr @llvm.threadlocal.address.p0(ptr $sym)"
     }
