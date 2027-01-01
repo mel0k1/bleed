@@ -16,3 +16,4 @@ naming	4100	Naming (The Blood Lexicon)	Canonical vocabulary, lookup/ownership su
 traps	4350	Traps, Gotchas and Current Gaps	Common compiler/runtime traps, CLI refusals, and what Blood does not have yet
 unsafe	3100	Unsafe: Raw Doors and the Capability	std.Unsafe holders and wiring, Ptr/MutPtr/CFn/Ctx, syscall service, Bytes unchecked doors, what differs from C
 upgrading	4900	Upgrading Blood	blood update, toolchain use, UPGRADE.md, api-diff.txt, pkg update, rewrite, lint --fix
+freestanding	4800	Freestanding: Programs Without a Host OS	No-OS targets, naked _start, libc-free runtime and allocator, masks, booting under QEMU

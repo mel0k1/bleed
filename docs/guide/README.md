@@ -20,6 +20,7 @@ Offline reference cards in `share/guide/` (`share/blood/guide/` on Windows); wor
 | [`naming`](naming.md) | Canonical vocabulary, lookup/ownership suffixes, predicates, avoiding stutter |
 | [`traps`](traps.md) | Common compiler/runtime traps, CLI refusals, and what Blood does not have yet |
 | [`unsafe`](unsafe.md) | std.Unsafe holders and wiring, Ptr/MutPtr/CFn/Ctx, syscall service, Bytes unchecked doors, what differs from C |
+| [`freestanding`](freestanding.md) | No-OS targets, naked `_start`, libc-free runtime and allocator, masks, booting under QEMU |
 | [`upgrading`](upgrading.md) | blood update, toolchain use, UPGRADE.md, api-diff.txt, pkg update, rewrite, lint --fix |
 
 ## Changing a card

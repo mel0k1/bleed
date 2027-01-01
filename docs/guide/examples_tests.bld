@@ -198,3 +198,17 @@ test "guide unsafe: the door hands one narrow power and the checked forms agree"
         assert b.byte(1) == b.unchecked_byte(1)
     }
 }
+
+namespace docs.guide.freestanding
+
+fn guide_paint(fb_base: u64) needs { std.Unsafe } {
+    let fb = std.ffi.MutPtr<u8>.from_raw(fb_base)
+    fb.write_at(0, 0x48u8)
+}
+
+test "guide freestanding: from_raw keeps the Unsafe gate, is_null stays outside" {
+    provide { std.Unsafe } {
+        let fb = std.ffi.MutPtr<u8>.from_raw(0)
+        assert fb.is_null()
+    }
+}

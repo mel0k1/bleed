@@ -28,6 +28,8 @@ The compiler reads every target from `TARGET_PROFILES` in
 | `watchos-arm64` | `arm64-apple-watchos26.0` | `staticlib`, `ir` | Cross-compile on macOS (Xcode SDK; 26.0+ only) |
 | `watchos-sim-arm64` | `arm64-apple-watchos10.4-simulator` | `staticlib`, `ir` | Cross-compile on macOS (Xcode SDK) |
 | `android-arm64` | `aarch64-unknown-linux-android28` | `exe`, `cdylib`, `dylib`, `ir` | Cross-compile (Android NDK API 28+, no `staticlib`) |
+| `freestanding-x64` | `x86_64-unknown-none` | `exe`, `ir` | Tested by [`examples/freestanding/mb-hello`](../examples/freestanding/mb-hello): boots under QEMU via multiboot1 and SeaBIOS |
+| `freestanding-arm64` | `aarch64-unknown-none` | `exe`, `ir` | IR verified with stock clang; no boot proof yet |
 
 ## Other accepted spellings
 
@@ -38,6 +40,10 @@ The compiler reads every target from `TARGET_PROFILES` in
 
 ## Notes
 
+- Freestanding targets (`*-unknown-none`) emit static executables with no libc and no crt:
+  the compiler's own naked `_start` is the entry, and the link goes directly through
+  `ld.lld -e _start`. See [`guide/freestanding.md`](guide/freestanding.md) for the runtime
+  shape and a boot example.
 - `staticlib` works only for arm64 Apple and Linux ELF (glibc/musl) targets.
 - Linux glibc cross-builds: if Clang lacks a sysroot, set `BLOOD_CC` to a wrapper named `clang` or `<triple>-clang` (no `.sh` suffix) passing `--target=<triple> --sysroot=<dir>` (optional `-B<gcc-dir>`).
 - Linux musl isolates `c_sources` via `-nostdlibinc -isystem` (`musl-dev`, native musl, or `BLOOD_MUSL_SYSROOT`); `--emit ir` is host-free.
