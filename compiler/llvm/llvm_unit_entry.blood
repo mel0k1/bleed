@@ -1206,6 +1206,19 @@ priv fn entry_emit_main(spec: EntryIrSpec, target: LlvmTarget, buf_flush: Option
     }
     if wasm { push_wasm_entry_latch_decls(mut traps, spec.rt_mode) }
     push_entry_main_tail(mut out, ec, spec.arena, spec.arena_sym, buf_flush, test_done, target)
+    if target is LlvmTarget.X86_64Freestanding | LlvmTarget.Aarch64Freestanding {
+        let (exit_asm, exit_cmts, exit_nr): (str, str, u64) = if target is LlvmTarget.X86_64Freestanding {
+            ("syscall", "{rax},{rdi},~{rcx},~{r11},~{memory}", 60u64)
+        } else {
+            ("svc #0", "{x0},{x8},~{memory}", 93u64)
+        }
+        out.push("define void @_start() #0 {\nentry:\n")
+        out.push("  %r = call i32 @main(i32 0, ptr null, ptr null)\n")
+        out.push("  %r64 = zext i32 %r to i64\n")
+        out.push("  call void asm sideeffect \"${exit_asm}\", \"${exit_cmts}\"(i64 ${exit_nr}, i64 %r64) nounwind\n")
+        out.push("  unreachable\n")
+        out.push("}\n")
+    }
     if target is LlvmTarget.Wasm32Wasi {
         out.push("define i32 @__main_argc_argv(i32 %argc, ptr %argv) #0 {\nentry:\n  %r = call i32 @main(i32 %argc, ptr %argv, ptr null)\n  ret i32 %r\n}\n")
         trap_push_site(mut traps, external_global_row("@__blood_wasm_latch", "@__blood_wasm_latch = external ${rt_visibility(spec.rt_mode)}global i32, align 4"))

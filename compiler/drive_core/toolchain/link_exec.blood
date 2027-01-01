@@ -895,7 +895,9 @@ priv fn link_objects_staged(
             }
         }
     }
-    let musl: Vec<str> = if elf && target.env() is compiler.ParsedEnv.Musl {
+    let musl: Vec<str> = if elf && target_is_freestanding(target.llvm_target()) {
+        ["-nostdlib", "-e", "_start"]
+    } else if elf && target.env() is compiler.ParsedEnv.Musl {
         musl_link_args(target, plan.kind)?
     } else { [] }
     let non_lld_override = ld_flags_linker_non_lld(inputs.ld_flags) is .Some(true)
