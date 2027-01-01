@@ -1,4 +1,4 @@
-/* A C program that calls the Blood library in words.blood. */
+/* A C program that calls the Blood library in words.bld. */
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>

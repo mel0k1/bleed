@@ -10,18 +10,18 @@ The small single-file starters live with the Blood skill, where
 
 | Example | What it shows |
 |---|---|
-| [`hello.blood`](../skills/blood/examples/hello.blood) | A `main` that writes to stdout and passes on an I/O error with `?`, and a `test` |
-| [`cli/main.blood`](../skills/blood/examples/cli/main.blood) | `@derive(cli.Command)` argv parsing, flags with defaults, usage reporting, and an exit code from `try`/`catch` |
-| [`io.blood`](../skills/blood/examples/io.blood) | Reading stdin with `std.sys.Stdio`, counting words in a `Map`, and serving TCP with `std.sys.Net` |
-| [`top3.blood`](../skills/blood/examples/top3.blood) | Parsing `name,score` lines, summing in a `Map`, sorting, and typed failures |
-| [`tour.blood`](../skills/blood/examples/tour.blood) | Derives (generic ones too), structs, generics, failures, `Vec` and `Option` |
+| [`hello.bld`](../skills/blood/examples/hello.bld) | A `main` that writes to stdout and passes on an I/O error with `?`, and a `test` |
+| [`cli/main.bld`](../skills/blood/examples/cli/main.bld) | `@derive(cli.Command)` argv parsing, flags with defaults, usage reporting, and an exit code from `try`/`catch` |
+| [`io.bld`](../skills/blood/examples/io.bld) | Reading stdin with `std.sys.Stdio`, counting words in a `Map`, and serving TCP with `std.sys.Net` |
+| [`top3.bld`](../skills/blood/examples/top3.bld) | Parsing `name,score` lines, summing in a `Map`, sorting, and typed failures |
+| [`tour.bld`](../skills/blood/examples/tour.bld) | Derives (generic ones too), structs, generics, failures, `Vec` and `Option` |
 
 The [skill examples folder](../skills/blood/examples/) has the rest. For JSON, the comment at the top of
-[`std/json.blood`](../std/json.blood) says which function to use.
+[`std/json.bld`](../std/json.bld) says which function to use.
 
 ## Standalone examples in this folder
 
-The standalone examples in this folder sit outside the root `workspace.blood`. Each README gives
+The standalone examples in this folder sit outside the root `workspace.bld`. Each README gives
 its own build steps.
 
 | Folder | What it shows |
@@ -35,7 +35,7 @@ CI does not build this folder. Use the steps in each README to try it.
 
 ## Everyday API benchmark apps
 
-Three complete workspace-member apps live in [`bench/everyday/`](../bench/everyday/README.md) (included in the root `workspace.blood`):
+Three complete workspace-member apps live in [`bench/everyday/`](../bench/everyday/README.md) (included in the root `workspace.bld`):
 
 | Folder | What it shows |
 |---|---|

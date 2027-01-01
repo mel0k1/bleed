@@ -1,13 +1,13 @@
-// Single C SSOT for Blood's unified cross-platform WindowHost ABI (pkg/ui/host_abi.blood, 62
+// Single C SSOT for Blood's unified cross-platform WindowHost ABI (pkg/ui/host_abi.bld, 62
 // host functions), shared by macOS (pkg/ui/mac/), Linux (pkg/ui/linux/), and Windows (pkg/ui/win/).
-// GPU instance and event structs come from mac/ui_types.h (derived from pkg/ui/gpu_abi.blood).
+// GPU instance and event structs come from mac/ui_types.h (derived from pkg/ui/gpu_abi.bld).
 // UiDisplayMetrics, UiA11yNode, UiImeCursor, UiLiveEventFn, and all 62 blood_ui_* prototypes
-// come from ui_host_abi_gen.h (derived from pkg/ui/{display,a11y,host_abi}.blood via @derive(abi.C)).
+// come from ui_host_abi_gen.h (derived from pkg/ui/{display,a11y,host_abi}.bld via @derive(abi.C)).
 #pragma once
 #include "mac/ui_types.h"
 #include "ui_host_abi_gen.h"
 
-// blood_ui_open's kind (pkg/ui/host_abi.blood's SurfaceMode.open_bits()): a titled, resizable
+// blood_ui_open's kind (pkg/ui/host_abi.bld's SurfaceMode.open_bits()): a titled, resizable
 // window, a borderless floating panel, or a transparent non-key overlay HUD; flag bits may be
 // OR-ed in (flags == 0 keeps legacy Standard/FloatingPanel defaults).
 #define UI_WINDOW_STANDARD        0u
@@ -30,14 +30,14 @@
 #define UI_MAX_WINDOWS            16u
 #endif
 
-// Window stacking levels for blood_ui_set_window_level (pkg/ui/host_abi.blood's WindowLevel).
+// Window stacking levels for blood_ui_set_window_level (pkg/ui/host_abi.bld's WindowLevel).
 #define UI_WINDOW_LEVEL_NORMAL       0u
 #define UI_WINDOW_LEVEL_FLOATING     1u
 #define UI_WINDOW_LEVEL_STATUS       2u
 #define UI_WINDOW_LEVEL_POPUP        3u
 #define UI_WINDOW_LEVEL_SCREEN_SAVER 4u
 
-// Pointer cursor shapes for blood_ui_set_cursor (pkg/ui/host_abi.blood's PointerCursor.raw()).
+// Pointer cursor shapes for blood_ui_set_cursor (pkg/ui/host_abi.bld's PointerCursor.raw()).
 #define UI_CURSOR_DEFAULT   0u
 #define UI_CURSOR_POINTER   1u
 #define UI_CURSOR_TEXT      2u
@@ -52,10 +52,10 @@
 #define UI_PRESENT_OFFSCREEN      0x8u
 #endif
 
-// Maximum rect count for blood_ui_set_overlay_hits (pkg/ui/host_abi.blood's OVERLAY_HIT_CAP).
+// Maximum rect count for blood_ui_set_overlay_hits (pkg/ui/host_abi.bld's OVERLAY_HIT_CAP).
 #define UI_OVERLAY_HIT_CAP        16384u
 
-// HostEvent.kind values matching pkg/ui/shell_core.blood.
+// HostEvent.kind values matching pkg/ui/shell_core.bld.
 #define UI_EV_HOTKEY      11u
 #define UI_EV_BLUR        12u
 #define UI_EV_FOCUS       13u
@@ -65,16 +65,16 @@
 #define UI_EV_A11Y_ACTION 17u
 #define UI_EV_KEY_UP      18u
 // macOS applicationShouldHandleReopen:hasVisibleWindows:; mods bit 0 and a are 1 when visible
-// windows exist, 0 otherwise. Matches ui.EV_REOPEN in pkg/ui/host/abi.blood.
+// windows exist, 0 otherwise. Matches ui.EV_REOPEN in pkg/ui/host/abi.bld.
 #define UI_EV_REOPEN      19u
 // Host or compositor unmapped a previously visible window without closing it (for example,
 // Wayland zwlr_layer_surface_v1.closed on output removal); mods and a are 0.
-// Matches ui.EV_HIDDEN in pkg/ui/host/abi.blood.
+// Matches ui.EV_HIDDEN in pkg/ui/host/abi.bld.
 #define UI_EV_HIDDEN      20u
 // Native window-attached alert sheet completion (from blood_ui_show_alert).
 // a is the non-zero token returned by blood_ui_show_alert (1..=INT32_MAX);
 // b is UI_ALERT_CONFIRM (1) or UI_ALERT_CANCEL (0); mods is 0.
-// Matches ui.EV_ALERT in pkg/ui/host/abi.blood.
+// Matches ui.EV_ALERT in pkg/ui/host/abi.bld.
 #define UI_EV_ALERT       21u
 #define UI_ALERT_CANCEL   0
 #define UI_ALERT_CONFIRM  1
@@ -90,7 +90,7 @@
 #define UI_ALERT_MAX_TEXT_BYTES      4096uLL
 #define UI_ALERT_MAX_BUTTON_BYTES    256uLL
 // blood_ui_set_traffic_light_inset mode and maximum inset in logical points.
-// Matches ui.MAX_TRAFFIC_LIGHT_INSET_PT in pkg/ui/host/abi.blood.
+// Matches ui.MAX_TRAFFIC_LIGHT_INSET_PT in pkg/ui/host/abi.bld.
 #define UI_TRAFFIC_LIGHT_DEFAULT      0uLL
 #define UI_TRAFFIC_LIGHT_CUSTOM       1uLL
 #define UI_TRAFFIC_LIGHT_MAX_INSET_PT 512.0f
@@ -100,10 +100,10 @@
 #define UI_COMMIT_COMPOSED 1u
 // EV_QUIT (kind == 10) mods bit set for app-level termination (Cmd+Q, Quit menu item, Dock Quit,
 // AppleEvent, or OS logout/shutdown); 0u means single-window close; a == 0. Matches ui.QUIT_APP
-// in pkg/ui/host/abi.blood.
+// in pkg/ui/host/abi.bld.
 #define UI_QUIT_APP       1u
 
-// Wire key codes carried in HostEvent.a (matching pkg/ui/shell_core.blood's HOST_KEY_*).
+// Wire key codes carried in HostEvent.a (matching pkg/ui/shell_core.bld's HOST_KEY_*).
 // Arrow, function (F1..F12), and navigation/editing keys use AppKit function-key scalars
 // 0xF700..0xF703, 0xF704..0xF70F, and 0xF727..0xF72D across macOS, Linux, and Windows
 // without changing HostEvent layout.
@@ -135,11 +135,11 @@
 #define UI_KEY_PAGE_UP    0xF72C
 #define UI_KEY_PAGE_DOWN  0xF72D
 
-// UI_EV_A11Y_ACTION mods values (pkg/ui/shell_core.blood's A11Y_ACT_*).
+// UI_EV_A11Y_ACTION mods values (pkg/ui/shell_core.bld's A11Y_ACT_*).
 #define UI_A11Y_ACT_PRESS 1u
 #define UI_A11Y_ACT_FOCUS 2u
 #define UI_A11Y_ACT_VOICE 3u
-// UiA11yNode.role discriminants matching pkg/ui/a11y.blood's Role.raw().
+// UiA11yNode.role discriminants matching pkg/ui/a11y.bld's Role.raw().
 #define UI_A11Y_ROLE_GROUP       0u
 #define UI_A11Y_ROLE_GRID        1u
 #define UI_A11Y_ROLE_SCROLL_VIEW 2u
@@ -154,7 +154,7 @@
 #define UI_A11Y_ROLE_EMBED        11u
 #define UI_A11Y_ROLE_RADIO_BUTTON 12u
 #define UI_A11Y_ROLE_IMAGE        13u
-// UiA11yNode.flags bits matching pkg/ui/sem.blood's CHECKED/EXPANDED/SELECTED/DISABLED/SELECTABLE/READ_ONLY.
+// UiA11yNode.flags bits matching pkg/ui/sem.bld's CHECKED/EXPANDED/SELECTED/DISABLED/SELECTABLE/READ_ONLY.
 #define UI_A11Y_FLAG_CHECKED  1u
 #define UI_A11Y_FLAG_EXPANDED 2u
 #define UI_A11Y_FLAG_SELECTED 4u
@@ -177,7 +177,7 @@
 // EV_SCROLL (kind == 6), composed UI_EV_COMMIT, or blood_ui_register_hotkey).
 #define UI_MOD_REPEAT 16u
 // EV_DOWN / EV_UP pointer button encoding in HostEvent.mods (bits 16..17; matches
-// ui.engine.BUTTON_SHIFT / BUTTON_MASK in pkg/ui/window/core.blood). Bits 16..17 are disjoint
+// ui.engine.BUTTON_SHIFT / BUTTON_MASK in pkg/ui/window/core.bld). Bits 16..17 are disjoint
 // from UI_MOD_* bits 0..4; the host distinguishes them by HostEvent.kind from EV_SCROLL
 // (whose UI_WHEEL_PHASE_MASK reuses bits 16..18), EV_QUIT, EV_PREEDIT, EV_COMMIT, and
 // EV_A11Y_ACTION.
@@ -196,7 +196,7 @@
 
 // EV_SCROLL (kind == 6) high-bit packing inside HostEvent.mods (bits 16..24; 0 leaves legacy
 // discrete/unphased wheel events identical across all platforms). Matches ui.engine.WHEEL_* in
-// pkg/ui/shell_core.blood.
+// pkg/ui/shell_core.bld.
 #define UI_WHEEL_PHASE_NONE       0u
 #define UI_WHEEL_PHASE_MAY_BEGIN  1u
 #define UI_WHEEL_PHASE_BEGAN      2u
@@ -212,7 +212,7 @@
 #define UI_WHEEL_NOTCH            (1u << 23)
 #define UI_WHEEL_PAGE             (1u << 24)
 
-// IconRun.kind values (pkg/ui/gpu_abi.blood's ICON_*); bit 7 puts an icon on the overlay layer.
+// IconRun.kind values (pkg/ui/gpu_abi.bld's ICON_*); bit 7 puts an icon on the overlay layer.
 #define UI_ICON_SYMBOL     0u
 #define UI_ICON_FILE       1u
 #define UI_ICON_EMOJI      2u
@@ -220,7 +220,7 @@
 #define UI_ICON_OVERLAY    0x80u
 #define UI_ICON_MULTICOLOR 0x08u
 
-// Generic haptic patterns (pkg/ui/host_abi.blood's HAPTIC_*).
+// Generic haptic patterns (pkg/ui/host_abi.bld's HAPTIC_*).
 #define UI_HAPTIC_ALIGNMENT    0u
 #define UI_HAPTIC_LEVEL_CHANGE 1u
 #define UI_HAPTIC_GENERIC      2u
@@ -232,12 +232,12 @@
 #define UI_MAX_EXTERNAL   64u
 #define UI_MAX_IMAGES     1024u
 
-// UiDisplayMetrics.flags bits (pkg/ui/display.blood's DISPLAY_*).
+// UiDisplayMetrics.flags bits (pkg/ui/display.bld's DISPLAY_*).
 #define UI_DISPLAY_HAS_NOTCH       1u
 #define UI_DISPLAY_IS_PRIMARY      2u
 #define UI_DISPLAY_TOP_LEFT_ORIGIN 4u
 
-// Capabilities.bits flags (pkg/ui/host_abi.blood's CAP_*), returned by blood_ui_capabilities().
+// Capabilities.bits flags (pkg/ui/host_abi.bld's CAP_*), returned by blood_ui_capabilities().
 #ifndef UI_CAP_DEFINES
 #define UI_CAP_DEFINES
 #define UI_CAP_TRIS              (1uLL << 0)
@@ -255,7 +255,7 @@
 #define UI_CAP_HIDE_TO_APP       (1uLL << 12)
 #define UI_CAP_A11Y              (1uLL << 13)
 #define UI_CAP_IME               (1uLL << 14)
-// Bits 15..=17 are reserved in pkg/ui/window/caps.blood (do not advertise until promoted).
+// Bits 15..=17 are reserved in pkg/ui/window/caps.bld (do not advertise until promoted).
 #define UI_CAP_QUAD_FROST        (1uLL << 18)
 #endif
 

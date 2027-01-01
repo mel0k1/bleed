@@ -510,7 +510,7 @@ static uint32_t vk_unpack_quads(
         memcpy(clip_radii, k_zero_radii, sizeof(clip_radii));
         if ((flags & UI_FLAG_CLIP_INDEX) != 0u) {
             uint32_t ci = flags >> 16u;
-            // Matches pkg/ui/gpu/abi.blood: all-zero means unclipped; (-1, -1, 0, 0) hides.
+            // Matches pkg/ui/gpu/abi.bld: all-zero means unclipped; (-1, -1, 0, 0) hides.
             if (clips != NULL && ci < fb_cn) {
                 memcpy(clip, &clips[ci].rect, sizeof(clip));
                 bool all_zero = (clip[0] == 0.0f && clip[1] == 0.0f && clip[2] == 0.0f && clip[3] == 0.0f);
@@ -2329,7 +2329,7 @@ static void *vk_grow_scratch(void *cur, size_t *cap, size_t count, size_t elem, 
     return mem;
 }
 
-// encode.blood shifts card TextRuns by the raw card origin (rect -= at, shift += at)
+// encode.bld shifts card TextRuns by the raw card origin (rect -= at, shift += at)
 // so text_atlas_android.c snaps glyphs relative to the card texture. For snapped
 // axis-aligned VK_CARD_ROTATE cards, move the fractional remainder (at - snapped)
 // back into rect so glyphs snap to the exact same screen pixels as direct draw.

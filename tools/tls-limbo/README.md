@@ -11,7 +11,7 @@ It sits outside the root bootstrap workspace (`Workspace { members: ["."] }`).
 
 ## Pinned vectors
 
-The 40 MB `limbo.json` file is not vendored in git. Both `main.blood` and `run.sh` pin the exact
+The 40 MB `limbo.json` file is not vendored in git. Both `main.bld` and `run.sh` pin the exact
 commit and SHA-256 digest (and `run.sh` verifies that both files agree before running):
 
 - **Commit:** `5a527272010712a5f27ba70eaacb3cc3e72f30cd`
@@ -23,7 +23,7 @@ commit and SHA-256 digest (and `run.sh` verifies that both files agree before ru
 (or inside a private temporary directory removed on exit when `HOME` is unset), downloads via
 `mktemp`, copies the input into a private `0700` work directory, verifies its SHA-256 there
 (checking the checksum tool's exit status before extracting the digest), and passes that private
-copy to `tls-limbo`. `main.blood` also verifies the SHA-256 digest over the single raw byte buffer
+copy to `tls-limbo`. `main.bld` also verifies the SHA-256 digest over the single raw byte buffer
 before parsing JSON with `std.json.Cursor`. Testcases that omit `validation_time` are evaluated at
 the fixed deterministic timestamp `2024-01-01T00:00:00Z` (`DEFAULT_VALIDATION_NS`) so results never
 drift with wall-clock time.
@@ -54,7 +54,7 @@ cp -R std "$WORK/std"
 cp -R pkg/verify "$WORK/pkg/verify"
 cp -R pkg/tls "$WORK/pkg/tls"
 cp -R tools/tls-limbo "$WORK/tools/tls-limbo"
-printf 'Workspace { members: ["std", "pkg/verify", "pkg/tls", "tools/tls-limbo"] }\n' > "$WORK/workspace.blood"
+printf 'Workspace { members: ["std", "pkg/verify", "pkg/tls", "tools/tls-limbo"] }\n' > "$WORK/workspace.bld"
 
 (
   cd "$WORK"

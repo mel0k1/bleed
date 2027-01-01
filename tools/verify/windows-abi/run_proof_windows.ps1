@@ -297,7 +297,7 @@ if ($HasBloodExe) {
     New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
     Copy-Item -Recurse -Force (Join-Path $ScriptDir "exe") (Join-Path $stageDir "exe")
     Copy-Item -Recurse -Force (Join-Path $ScriptDir "dll") (Join-Path $stageDir "dll")
-    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $stageDir "exe\.blood"), (Join-Path $stageDir "dll\.blood")
+    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $stageDir "exe\.bld"), (Join-Path $stageDir "dll\.bld")
 
     Write-Host "==> Building win_m1_exe.exe via native blood.exe (ZERO C shims)"
     Push-Location (Join-Path $stageDir "exe")

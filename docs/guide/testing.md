@@ -7,7 +7,7 @@ test "greets" { assert greet("blood") == "hello, blood" }
 test "rt" (seed: u64) { provide { std.sys.MemFs } { assert round_trip()? == "hi" } }
 ```
 
-- Tests in `*_tests.blood` allow `provide` and `?`.
+- Tests in `*_tests.bld` allow `provide` and `?`.
 - Attributes: `@tag("slow")`, `@skip("why")`, `@timeout(ms: 500)`,
   `@target(os: "macos")` (or `linux`, `windows`, `wasm`).
 - `(seed: u64)` runs seeds 0-7. `(seed: u64, mut t: std.Tape)` draws from `t` (`t.pick(100)`):
@@ -32,7 +32,7 @@ test "rt" (seed: u64) { provide { std.sys.MemFs } { assert round_trip()? == "hi"
 
 | Flag | Effect |
 |---|---|
-| `TARGET...` | Non-test: sibling `*_tests.blood` + 1-hop callers (`--all-reaching` widens). |
+| `TARGET...` | Non-test: sibling `*_tests.bld` + 1-hop callers (`--all-reaching` widens). |
 | `-k TEXT`, `--list` | Name filter; list only. |
 | `--tag A,B`, `--skip-tag A` | Tagged A or B (repeat for both); exclude A. |
 | `--seeds START:COUNT`, `--seed S` | Sweep (`COUNT`=`0:COUNT`); no `--fuzz`/`--replay`. |

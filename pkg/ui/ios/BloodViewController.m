@@ -8,7 +8,7 @@
 enum { Tick = 1, Resize, Move, Down, Up, Scroll, Key };
 // ui.ios.EV_SELECT: UTF-16 selection ends in a and b.
 enum { Select = 256 };
-// Internal EV_RESIZE mods bit matching ui.ios.RESIZE_KEEP_TOUCH in surface.blood.
+// Internal EV_RESIZE mods bit matching ui.ios.RESIZE_KEEP_TOUCH in surface.bld.
 enum { ResizeKeepTouch = 1u << 24 };
 // Bit 3 (8) is reserved for host key-handled replies.
 enum { WantsFrame = 1, WantsKeyboard = 2, Snapshot = 4, Dragging = 16 };
@@ -140,7 +140,7 @@ uint64_t blood_ui_font_metrics(uint64_t h, float size_pt, uint64_t face, float *
     return 4;
 }
 
-// Return 0 so pkg/ui/field/offsets.blood falls back to bidi_offsets over blood_ui_measure_text.
+// Return 0 so pkg/ui/field/offsets.bld falls back to bidi_offsets over blood_ui_measure_text.
 uint64_t blood_ui_field_offsets(uint64_t host, const uint8_t *text_ptr, uint64_t text_len,
                                 float size_pt, uint64_t face, const uint64_t *bytes_ptr,
                                 uint64_t bytes_len, float *out_ptr, uint64_t out_len) {

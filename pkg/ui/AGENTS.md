@@ -3,13 +3,13 @@
 ## The first check
 Branch in Git (`git checkout -b <topic>`, using a separate `--db` per worktree) and run the tests that reach the change:
 ```sh
-blood test pkg/ui/slab_tests.blood pkg/ui/slab_layout_tests.blood pkg/ui/slab_motion_tests.blood pkg/ui/a11y_tests.blood
+blood test pkg/ui/slab_tests.bld pkg/ui/slab_layout_tests.bld pkg/ui/slab_motion_tests.bld pkg/ui/a11y_tests.bld
 ```
 
 ## Landing and traps
 - **Ratchet:** Edit files on disk and run `blood check pkg/ui/` (zero new refusals). An edit that leaves a new rejected definition is not finished.
 - **Check callers:** after a signature or trait change, inspect `blood show --callers SYM` and run targeted tests.
-- **Stage headless first:** prove a frame by stepping it into `ui.FakeShell` and replaying a `ui.Tape` (`pkg/ui/slab_tests.blood`), with no terminal or window; `warm_frames` enforces `@budget(max_heap_allocs: 0)` at runtime.
+- **Stage headless first:** prove a frame by stepping it into `ui.FakeShell` and replaying a `ui.Tape` (`pkg/ui/slab_tests.bld`), with no terminal or window; `warm_frames` enforces `@budget(max_heap_allocs: 0)` at runtime.
 - **Motion, theme, text:** retarget mid-flight springs from current `(x, v)` (`motion` /
   `ui.motion`), read colors from `ui.Theme`. Text on a spring is a run at its rest,
   `TextRun.shifted` by what is left: a run rect moved every frame steps a whole pixel at a time.
@@ -26,14 +26,14 @@ blood test pkg/ui/slab_tests.blood pkg/ui/slab_layout_tests.blood pkg/ui/slab_mo
   `loose == 0.0`).
 
 ## Pointers
-- `pkg/ui/slab/slab.blood`, `slab/layout.blood`, `slab/motion.blood`, `step.blood`, `a11y.blood`, `slab/fenwick.blood` — the 4-phase engine, its layout kernel, motion tracks, window step, accessibility tree, and the virtual list index.
-- `pkg/motion/{motion,spring,motion_tokens}.blood` - the canonical `motion` namespace
+- `pkg/ui/slab/slab.bld`, `slab/layout.bld`, `slab/motion.bld`, `step.bld`, `a11y.bld`, `slab/fenwick.bld` — the 4-phase engine, its layout kernel, motion tracks, window step, accessibility tree, and the virtual list index.
+- `pkg/motion/{motion,spring,motion_tokens}.bld` - the canonical `motion` namespace
   (`Spring`/`Token`/`Value`/`Pose`/`Form`/`Segment`) every widget samples; `ui.motion` owns
-  `Track`/`Curve`/`Pair`/`Clock`/`bounded_spring` (`pkg/ui/motion/track.blood`).
-- `pkg/ui/abi.blood` + `pkg/ui/gpu/abi.blood` + `pkg/ui/host/abi.blood` + `pkg/ui/window/shell.blood` + `pkg/ui/window/display.blood` - the `@repr(C, nopad)` GPU ABI structs, single `encode_gpu` encoder (`IconRun` via `View.icon`/`View.system_symbol`, custom `GlassRim`/`CornerShape`/`Gradient`/`QUAD_FROST` optics, full `FACE_*` typography including `FACE_LIGHT` & `FACE_TABULAR_MONO`), and in-process `Window.open` (`SurfaceMode.{Standard,FloatingPanel,OverlayHud,Headless}`, `screenshot`, external textures via `ImageId.external`).
-- `pkg/ui/inspect/audit.blood` — pure-Blood post-encode layout auditor (`audit_frame_panes`).
-- `pkg/ui/canvas.blood` — strokes and their `Drift`, which phase 3 (`paint_live`) moves to each frame's time.
-- `pkg/ui/mac/` & `pkg/ui/win/` — after any change, run `blood test pkg/ui/mac_smoke_tests.blood` on macOS (clang `-fobjc-arc -Werror`, ARC refusal, then `smoke_mac.m` headless through real Metal) and `blood test pkg/ui/win_shell_tests.blood` on Windows (clang `-std=c23 -Wall -Wextra -Wshadow -Werror`, `smoke_win.c`, `smoke_shell_win.c`); `blood build ui.smoke.main -o ui-smoke` builds the cross-platform showcase (`ui.smoke.main` -> `ui.smoke.run()` in `pkg/ui/examples/smoke.blood`) against the active OS host through `package.blood`'s `ffi`. The derived `ui_types.h`/`ui_types.metal.inc` must equal what `gpu_abi_tests.blood` derives. C23 `#embed` joins the Metal types and shaders; their `.inc` suffix keeps both in the native object cache key.
+  `Track`/`Curve`/`Pair`/`Clock`/`bounded_spring` (`pkg/ui/motion/track.bld`).
+- `pkg/ui/abi.bld` + `pkg/ui/gpu/abi.bld` + `pkg/ui/host/abi.bld` + `pkg/ui/window/shell.bld` + `pkg/ui/window/display.bld` - the `@repr(C, nopad)` GPU ABI structs, single `encode_gpu` encoder (`IconRun` via `View.icon`/`View.system_symbol`, custom `GlassRim`/`CornerShape`/`Gradient`/`QUAD_FROST` optics, full `FACE_*` typography including `FACE_LIGHT` & `FACE_TABULAR_MONO`), and in-process `Window.open` (`SurfaceMode.{Standard,FloatingPanel,OverlayHud,Headless}`, `screenshot`, external textures via `ImageId.external`).
+- `pkg/ui/inspect/audit.bld` — pure-Blood post-encode layout auditor (`audit_frame_panes`).
+- `pkg/ui/canvas.bld` — strokes and their `Drift`, which phase 3 (`paint_live`) moves to each frame's time.
+- `pkg/ui/mac/` & `pkg/ui/win/` — after any change, run `blood test pkg/ui/mac_smoke_tests.bld` on macOS (clang `-fobjc-arc -Werror`, ARC refusal, then `smoke_mac.m` headless through real Metal) and `blood test pkg/ui/win_shell_tests.bld` on Windows (clang `-std=c23 -Wall -Wextra -Wshadow -Werror`, `smoke_win.c`, `smoke_shell_win.c`); `blood build ui.smoke.main -o ui-smoke` builds the cross-platform showcase (`ui.smoke.main` -> `ui.smoke.run()` in `pkg/ui/examples/smoke.bld`) against the active OS host through `package.bld`'s `ffi`. The derived `ui_types.h`/`ui_types.metal.inc` must equal what `gpu_abi_tests.bld` derives. C23 `#embed` joins the Metal types and shaders; their `.inc` suffix keeps both in the native object cache key.
 
 ## Reference notes
 
@@ -44,21 +44,21 @@ Retained UI toolkit layered over `abi`, `color`, `gpu`, `motion`, `ui.authority`
 
 ### Key files
 
-- `ui.blood`, `style.blood`, `memo.blood`, `app.blood`, `step.blood`, `view.blood`, `slab/slab.blood`, `slab/layout.blood` - core geometry and identity, `Effect`/`Cmds`, frame phases, and retained slab layout
-- `abi.blood`, `gpu/abi.blood`, `gpu/encode.blood`, `gpu/render_queue.blood`, `canvas.blood` - GPU ABI structs, frame encoder, resource ledger, and 2D vector canvas
-- `motion/track.blood`, `motion/book.blood`, `motion/morph.blood`, `slab/motion.blood`,
-  `motion/style.blood`, `motion/size.blood` - motion tracks, spring books, and commit-phase
+- `ui.bld`, `style.bld`, `memo.bld`, `app.bld`, `step.bld`, `view.bld`, `slab/slab.bld`, `slab/layout.bld` - core geometry and identity, `Effect`/`Cmds`, frame phases, and retained slab layout
+- `abi.bld`, `gpu/abi.bld`, `gpu/encode.bld`, `gpu/render_queue.bld`, `canvas.bld` - GPU ABI structs, frame encoder, resource ledger, and 2D vector canvas
+- `motion/track.bld`, `motion/book.bld`, `motion/morph.bld`, `slab/motion.bld`,
+  `motion/style.bld`, `motion/size.bld` - motion tracks, spring books, and commit-phase
   transitions (closed-form springs and tokens live in `pkg/motion`)
-- `text/edit_core.blood`, `field/field.blood`, `text/metrics.blood`, `host/text.blood` — shared editing core, single-line `TextField`, and font/text metrics
-- `sem.blood`, `a11y.blood`, `interaction.blood`, `inspect/audit.blood`, `inspect/layout_lint.blood` -
+- `text/edit_core.bld`, `field/field.bld`, `text/metrics.bld`, `host/text.bld` — shared editing core, single-line `TextField`, and font/text metrics
+- `sem.bld`, `a11y.bld`, `interaction.bld`, `inspect/audit.bld`, `inspect/layout_lint.bld` -
   accessibility diffing, key chords, and layout auditing
-- `host/abi.blood`, `window/core.blood`, `window/shell.blood`, `window/run.blood`, `ios/surface.blood` — `WindowHost` ABI, in-process `Window` shell, event-loop helpers, and UIKit host bridge
-- `inspect/tape.blood`, `inspect/test.blood` — headless host (`FakeShell`, `OutlineText`, `Tape`) and deterministic text metrics
+- `host/abi.bld`, `window/core.bld`, `window/shell.bld`, `window/run.bld`, `ios/surface.bld` — `WindowHost` ABI, in-process `Window` shell, event-loop helpers, and UIKit host bridge
+- `inspect/tape.bld`, `inspect/test.bld` — headless host (`FakeShell`, `OutlineText`, `Tape`) and deterministic text metrics
 - `kit/` — reusable `ui.kit` widgets and widget tests
 - `mac/`, `linux/`, `win/`, `ios/` — native shells, renderers, shaders, and accessibility bridges (paired with `ui_host_abi.h`, `ui_host_abi_gen.h`, `ui_clips.h`, `ui_ime.h`)
 - `android/`, `app/`, `terminal/` — separate packages: Android surface driver (`ui.android`) with `AndroidApp.h` and C23 NDK host/Vulkan/JNI sources under `android/host/`, desktop pull-yield application runner (`ui.app`), and embeddable terminal pane widget library (`ui.terminal`)
-- `examples/`: separate package (`ui.examples`, no default `entry`: `ui.smoke.main`, `ui.checklist.main`, `ui.motion_lab.main`) with `smoke.blood`, `checklist.blood`, `settings_profile.blood`, `motion_lab.blood`, and `motion_lab_views.blood`
-- `*_tests.blood` — unit, integration, and platform-shell tests
+- `examples/`: separate package (`ui.examples`, no default `entry`: `ui.smoke.main`, `ui.checklist.main`, `ui.motion_lab.main`) with `smoke.bld`, `checklist.bld`, `settings_profile.bld`, `motion_lab.bld`, and `motion_lab_views.bld`
+- `*_tests.bld` — unit, integration, and platform-shell tests
 
 ### Conventions & caveats
 
@@ -74,7 +74,7 @@ Retained UI toolkit layered over `abi`, `color`, `gpu`, `motion`, `ui.authority`
   revoked or stale-frozen controls, including right-click-only ones), and a right-click-only node
   does not enter `Tab`/focus order or intercept primary clicks; native desktop shells (macOS, X11,
   Wayland, and Win32) deliver right-button `EV_DOWN`/`EV_UP` via `HostEvent.mods` bits 16-17.
-- **Multi-window `ui.app.Runner` & `Shell`** — `Runner.next<WinId, S, Msg>(mut r, mut state, shell, draw, update) -> bool needs { ui.WindowHost }` takes `shell: |S, mut ui.app.Shell<WinId, Msg>| -> ()`, `draw: |WinId, S, mut ui.View<Msg>| -> ()`, and `update: |mut S, move Msg, mut ui.Cmds<Msg>| -> ()` (`update` does not take `WinId` while `Runner.send` takes `id: WinId`; `ui.app.run` is unchanged). `ui.app.Shell` (`pkg/ui/app/sinks.blood`) declares windows and wakes via `window`, `window_with`, `on_close`, `on_change(|ui.WindowInfo| -> Msg)` (`w`, `h`, `scale`, `focused`), `on_quit`, `every`, `at`, `fd`, and `frame`, replacing the removed `Windows`/`Wakes`/`WakeId`/`Runner.new_wake`/`woke`/`close_requested` helpers.
+- **Multi-window `ui.app.Runner` & `Shell`** — `Runner.next<WinId, S, Msg>(mut r, mut state, shell, draw, update) -> bool needs { ui.WindowHost }` takes `shell: |S, mut ui.app.Shell<WinId, Msg>| -> ()`, `draw: |WinId, S, mut ui.View<Msg>| -> ()`, and `update: |mut S, move Msg, mut ui.Cmds<Msg>| -> ()` (`update` does not take `WinId` while `Runner.send` takes `id: WinId`; `ui.app.run` is unchanged). `ui.app.Shell` (`pkg/ui/app/sinks.bld`) declares windows and wakes via `window`, `window_with`, `on_close`, `on_change(|ui.WindowInfo| -> Msg)` (`w`, `h`, `scale`, `focused`), `on_quit`, `every`, `at`, `fd`, and `frame`, replacing the removed `Windows`/`Wakes`/`WakeId`/`Runner.new_wake`/`woke`/`close_requested` helpers.
 - **`v.on_input(send)`** - `View.on_input<Msg>(mut v, send: |move ui.InputEvent| -> ui.Reply<Msg>)`
   (using `ui.Button`, `ui.InputKind`, and `ui.Reply` variants `.Send`/`.Take`/`.Pass`;
   `InputEvent.x`/`y` are local to `rect`, or `(0.0, 0.0)` for non-positional events) attaches to the
@@ -140,7 +140,7 @@ Retained UI toolkit layered over `abi`, `color`, `gpu`, `motion`, `ui.authority`
 - **Text overflow, wrapping & measurement** — `lint_layout_frame` passes empty `run_advances` and skips `AuditKind.TextOverflow`; call `ui.audit_frame_panes` with one advance in points per `fb.runs` entry (and `check_all_text_runs: true` to cover left-aligned single-line runs). Text runs taller than `size_pt * 2.2` take the wrapped multiline path unless `Style.text_trim: .Cap` is set on a non-field label; single-line fields keep `RUN_TRIM_CAP` unset and instead clamp and vertically center their encoded `TextRun.rect` below that threshold (scaled by effective vertical presentation scale `zoom_y`); `TextRun.clip` stays on the full inner text rect, while native backends still intersect it with the clamped `TextRun.rect` when `fade_y <= 0.0`. `v.measure_text`/`v.measure_bytes` cache strings up to 4096 bytes and may trigger up to 3 resolve-and-redraw retries (4 passes total), so avoid making stateful-control existence depend on an uncached measurement; snap manual fit offsets with `ui.snap_utf8_cluster`.
 - **Layout helpers** — `v.hstack` adds `align: .Center` and `v.zstack` sets `h: .Fill` on top of the plain `ui.Box` defaults (`w: .Fill, h: .Hug, align: .Start`). `v.col_rev`/`v.row_rev` open the container inside `begin_memo`, so the container's own `Box` and style are also replayed until `rev` changes. `v.list` ignores `Box.gap`. `v.spring(...)` and `v.editor` (even an absent one) also cancel enclosing memo recording.
 - **Small API traps** — `v.toggle` takes `fn(bool) -> Msg`; capturing closures need `v.toggle_on`. `v.spring_size()`, `v.on_click`, `v.on_right_click`, `v.on_drag`, `v.on_key`, `v.shared`, `v.decorative`, and `v.describe*` attach to the most recently closed node/container (or the innermost open container before its first child) in the current `View.scope`. Only `transition: .Curve(_)` or `animate: true` opts a style into animation; `.Inherit` is the default and `.Snap` cancels tracks and exit ghosts. `ui.app`'s `on` takes `mut ui.Cmds<Msg>` and returns `()`, unlike `ui.run`'s `move`/return form. `Style.overlay: true` defaults `blocks_input: true`. `Style.glass` encodes `QUAD_GLASS`/`QUAD_GLASS_PILL` with no capability bit and is shaded on Metal, D3D12, and Linux `wgpu`; only `Style.frost` / per-quad `QUAD_FROST` blur (`UI_CAP_QUAD_FROST`) is macOS-only (unset on Linux and Windows). `UI_CAP_GLASS` gates whole-window `Window.set_glass`: set on macOS, probed process-wide on Windows 11 22H2+ via a one-time hidden `1x1` probe `HWND` using `DWMWA_SYSTEMBACKDROP_TYPE` (`DWMSBT_TRANSIENTWINDOW`), and unset on Linux and pre-22H2 Windows; on Windows, `Window.set_glass` applies Acrylic only on non-overlay DirectComposition windows (with Windows 11's standard opaque-when-unfocused fallback) and must be called on a windowed surface's owning UI thread.
-- **Linux host gaps** — the Linux libraries are `optional=` in `package.blood` and gated by `__has_include`, so a build without Wayland/XCB/xkbcommon headers succeeds and `ui.run` returns `2` when the window fails to open. AT-SPI is compiled off (`UI_LINUX_A11Y_ENABLED 0`), Wayland has no `text-input-unstable-v3` IME, and horizontal scroll is dropped on both Wayland and X11.
+- **Linux host gaps** — the Linux libraries are `optional=` in `package.bld` and gated by `__has_include`, so a build without Wayland/XCB/xkbcommon headers succeeds and `ui.run` returns `2` when the window fails to open. AT-SPI is compiled off (`UI_LINUX_A11Y_ENABLED 0`), Wayland has no `text-input-unstable-v3` IME, and horizontal scroll is dropped on both Wayland and X11.
 - **`ui.kit` signatures** — every widget takes `(mut v, key, ...)`, but argument order varies: `switch`, `switch_compact`, `checkbox` and `radio_row` take the message before the theme; `button`, `icon_button`, `select`, `menu`, `tabs`, `slider` and most interactive widgets take the theme first; display widgets take no message; `avatar_*`, `spinner` and `rolling_number` take no `ui.tokens.Theme`.
 
 ### Check & test

@@ -194,7 +194,7 @@
       "corpus": "1brc-1b-v1",
       "fairness": {
         "env": { "LC_ALL": "C" },
-        "notes": "Opt-in package outside workspace.blood with no automated runner script yet; requires generating 1B rows via bench/1brc/gen_1brc.c and compiling c_1brc.c / rust_1brc.rs with matched worker counts."
+        "notes": "Opt-in package outside workspace.bld with no automated runner script yet; requires generating 1B rows via bench/1brc/gen_1brc.c and compiling c_1brc.c / rust_1brc.rs with matched worker counts."
       },
       "parity": { "mode": "sha256", "required": true, "oracle": "bench/1brc/expected_1b.out" },
       "gates": { "max_wall_regression_pct": 5.0 },
@@ -236,7 +236,7 @@
       "corpus": "serde-json-benchmark-v1",
       "fairness": {
         "env": { "LC_ALL": "C" },
-        "notes": "Opt-in package outside workspace.blood; requires external serde-rs/json-benchmark data directory (canada, citm_catalog, twitter) and a wired serde_json comparison harness."
+        "notes": "Opt-in package outside workspace.bld; requires external serde-rs/json-benchmark data directory (canada, citm_catalog, twitter) and a wired serde_json comparison harness."
       },
       "parity": { "mode": "digest", "required": true, "oracle": "serde_json" },
       "gates": { "max_wall_regression_pct": 5.0 },
@@ -256,7 +256,7 @@
       "corpus": "tasks-waves-v1",
       "fairness": {
         "env": { "LC_ALL": "C" },
-        "notes": "Opt-in concurrency suite outside workspace.blood (see bench/concurrency.md); requires isolated workspace staging and checks ordered checksum 12639980123957711825 on every wave."
+        "notes": "Opt-in concurrency suite outside workspace.bld (see bench/concurrency.md); requires isolated workspace staging and checks ordered checksum 12639980123957711825 on every wave."
       },
       "parity": { "mode": "digest", "required": true, "oracle": "12639980123957711825" },
       "gates": { "max_wall_regression_pct": 5.0 },
@@ -276,7 +276,7 @@
       "corpus": "ingress-loopback-v1",
       "fairness": {
         "env": { "LC_ALL": "C" },
-        "notes": "Opt-in loopback TCP ingress suite outside workspace.blood (see bench/concurrency.md); requires isolated workspace staging and verifies every reply ID and status across all phases."
+        "notes": "Opt-in loopback TCP ingress suite outside workspace.bld (see bench/concurrency.md); requires isolated workspace staging and verifies every reply ID and status across all phases."
       },
       "parity": { "mode": "exact", "required": true, "oracle": "predicted-phase-outcomes" },
       "gates": { "max_wall_regression_pct": 10.0 },
@@ -296,7 +296,7 @@
       "corpus": "io-uring-loopback-v1",
       "fairness": {
         "env": { "LC_ALL": "C" },
-        "notes": "Opt-in Linux loopback io_uring vs std.sys.Poll suite outside workspace.blood (see bench/io-uring/README.md). Runs separate server and client processes in ABBA order across http_app, http_exchange, http_worker (WorkerLane + in-memory pkg/bsqlite), and grpc_unary; forces Poll via a delegating Net layer returning None from native_fd, verifies actual server backend via /proc/<pid>/fd, and checks exact status, body bytes, and order-independent digest parity."
+        "notes": "Opt-in Linux loopback io_uring vs std.sys.Poll suite outside workspace.bld (see bench/io-uring/README.md). Runs separate server and client processes in ABBA order across http_app, http_exchange, http_worker (WorkerLane + in-memory pkg/bsqlite), and grpc_unary; forces Poll via a delegating Net layer returning None from native_fd, verifies actual server backend via /proc/<pid>/fd, and checks exact status, body bytes, and order-independent digest parity."
       },
       "parity": { "mode": "exact", "required": true, "oracle": "expected-status-and-body-digest" },
       "gates": { "max_wall_regression_pct": 10.0 },
@@ -336,7 +336,7 @@
       "corpus": "bvr-41-v1",
       "fairness": {
         "env": { "LC_ALL": "C" },
-        "notes": "41-row checksum-gated suite without a standalone package.blood or automated runner wrapper; spawns one isolated child process per row for clean peak_rss."
+        "notes": "41-row checksum-gated suite without a standalone package.bld or automated runner wrapper; spawns one isolated child process per row for clean peak_rss."
       },
       "parity": { "mode": "digest", "required": true, "oracle": "bench/bvr/sums.tsv" },
       "gates": { "max_insn_regression_pct": 3.0, "max_wall_regression_pct": 10.0 },

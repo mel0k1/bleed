@@ -50,7 +50,7 @@ let wire = zip.Archive.to_bytes(out)
 
 ## Limits
 
-All five limits are fields of [Options](zip.blood) and can be lowered (or raised deliberately) per
+All five limits are fields of [Options](zip.bld) and can be lowered (or raised deliberately) per
 call:
 
 | Field | Default | Bounds |
@@ -117,7 +117,7 @@ rewrite.
 
 ## Verification
 
-`pkg/zip/zip_tests.blood` covers deterministic stored/deflated roundtrips, untouched compressed
+`pkg/zip/zip_tests.bld` covers deterministic stored/deflated roundtrips, untouched compressed
 bytes, consuming `into_entries` and precompressed `put_entry` insertion/replacement (including
 shape refusal and CRC verification on access), a ZIP64 + data-descriptor +
 archive-comment fixture, malformed/truncated/local header/overlap cases, unsupported

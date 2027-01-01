@@ -15,7 +15,7 @@ This package is strictly curve-level secp256k1 + ECDSA. It does **not** include 
 
 ## Native dependency setup (`libsecp256k1`)
 
-`pkg/secp256k1/package.blood` links `libsecp256k1` (`linux`/`macos`: `secp256k1`, `windows`: `libsecp256k1`) with zero bundled C sources and zero headers required at compile time. The linked library must be built with the **ECDSA recovery module enabled** (`-DSECP256K1_ENABLE_MODULE_RECOVERY=ON` with CMake, or `--enable-module-recovery` with Autotools).
+`pkg/secp256k1/package.bld` links `libsecp256k1` (`linux`/`macos`: `secp256k1`, `windows`: `libsecp256k1`) with zero bundled C sources and zero headers required at compile time. The linked library must be built with the **ECDSA recovery module enabled** (`-DSECP256K1_ENABLE_MODULE_RECOVERY=ON` with CMake, or `--enable-module-recovery` with Autotools).
 
 ### Local / temporary build (no global install)
 

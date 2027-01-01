@@ -53,20 +53,20 @@ blood build --dev bterm.main -o /tmp/bterm
 
 | File | Prefix | Role |
 |---|---|---|
-| `args.blood` | `dm_` | Pure CLI parser, `VERSION`, `--auth-env` validator/resolver, and local-reveal/shell helpers |
-| `notif.blood` | `dm_` | Pure `OSC 9`/`777` normalization and chunked `OSC 99` notification reassembly buffer |
-| `themes.blood` | `bt_` | Pure 42-theme catalog and `light:`/`dark:` resolver |
-| `layout.blood` | `ly_` | Pure arena-backed split-tree and tab workspace state machine keyed by stable IDs |
-| `config.blood` | `cfg_` | Pure TOML config parser, comment-preserving editor, renderer, and Ghostty importer |
-| `config_io.blood` | `cio_` | Filesystem persistence, atomic writes, change-polling reload, and Ghostty config discovery |
-| `redact.blood` | `dm_` | Auth-header zeroization, stdio helpers, URL redaction, and HTTP/WS error formatting |
-| `keymap.blood` | `km_` | Platform default bindings, user overrides, `HostEvent` matching, macOS hotkey mapping, and command-palette index/filter |
-| `cli_cmds.blood` | `bt_` / `cli_` | Pure Ghostty-style `+` CLI info command parser and formatters (pending wiring into `args.blood`/`main.blood`) |
-| `transport.blood` | `dm_` / `bt_` | Local PTY / remote WebSocket transport lifecycle, `OSC 7` CWD decoding, and shell-integration setup |
-| `chrome.blood` | `bt_` / `ch_` | Pure declarative window chrome, tab bar, split view, command palette, settings modal, toasts, and confirm dialog |
-| `inspector.blood` | `bt_insp_` | Pure Terminal Inspector snapshot model and overlay drawer (pending wiring into `main.blood`) |
-| `worker.blood` | `dm_` / `bt_` | Single-pane threaded PTY worker (`dm_local_worker`) and multiplexed multi-pane PTY worker (`bt_mux_worker_main`) |
-| `main.blood` | `dm_` / `bt_` | `bterm.main` entry point, multi-window/tab/split app host (`bt_run_app`), and single-pane host (`dm_run_single`) |
+| `args.bld` | `dm_` | Pure CLI parser, `VERSION`, `--auth-env` validator/resolver, and local-reveal/shell helpers |
+| `notif.bld` | `dm_` | Pure `OSC 9`/`777` normalization and chunked `OSC 99` notification reassembly buffer |
+| `themes.bld` | `bt_` | Pure 42-theme catalog and `light:`/`dark:` resolver |
+| `layout.bld` | `ly_` | Pure arena-backed split-tree and tab workspace state machine keyed by stable IDs |
+| `config.bld` | `cfg_` | Pure TOML config parser, comment-preserving editor, renderer, and Ghostty importer |
+| `config_io.bld` | `cio_` | Filesystem persistence, atomic writes, change-polling reload, and Ghostty config discovery |
+| `redact.bld` | `dm_` | Auth-header zeroization, stdio helpers, URL redaction, and HTTP/WS error formatting |
+| `keymap.bld` | `km_` | Platform default bindings, user overrides, `HostEvent` matching, macOS hotkey mapping, and command-palette index/filter |
+| `cli_cmds.bld` | `bt_` / `cli_` | Pure Ghostty-style `+` CLI info command parser and formatters (pending wiring into `args.bld`/`main.bld`) |
+| `transport.bld` | `dm_` / `bt_` | Local PTY / remote WebSocket transport lifecycle, `OSC 7` CWD decoding, and shell-integration setup |
+| `chrome.bld` | `bt_` / `ch_` | Pure declarative window chrome, tab bar, split view, command palette, settings modal, toasts, and confirm dialog |
+| `inspector.bld` | `bt_insp_` | Pure Terminal Inspector snapshot model and overlay drawer (pending wiring into `main.bld`) |
+| `worker.bld` | `dm_` / `bt_` | Single-pane threaded PTY worker (`dm_local_worker`) and multiplexed multi-pane PTY worker (`bt_mux_worker_main`) |
+| `main.bld` | `dm_` / `bt_` | `bterm.main` entry point, multi-window/tab/split app host (`bt_run_app`), and single-pane host (`dm_run_single`) |
 
 ## Notes & limitations
 
@@ -98,7 +98,7 @@ blood build --dev bterm.main -o /tmp/bterm
   `--help`, `--version`, parse and fatal startup errors, and `--screenshot` when stdio is not redirected), reserves a
   40 pt unified titlebar clear of the 138 pt host caption buttons with `HTCLIENT` cutouts for tabs
   and actions, and registers global Quick Terminal hotkeys via Win32 virtual key codes.
-  `package.blood` embeds the multi-size `assets/bterm.ico` icon and `VERSIONINFO` metadata
+  `package.bld` embeds the multi-size `assets/bterm.ico` icon and `VERSIONINFO` metadata
   (`Blood Terminal`, `Anomaly`) via `Package.windows`.
 - **Exit behavior:** in the multi-pane host, a pane whose child exits with status `0` closes
   automatically (closing its tab if last, its window if last, and exiting when no windows remain).

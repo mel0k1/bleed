@@ -6,7 +6,7 @@ benchmark suite. Strict POSIX `sh` + `awk` + `jq` (zero Python; prefers a single
 ## Isolation & Methodology
 
 - **Clean staging:** Copies only committed `HEAD` files via `git archive HEAD` (uncommitted local edits are ignored; the staged commit SHA is recorded in `policy.corpus_commit`) into an isolated
-  scratch directory under normalized `TMPDIR` (falling back to `tar` excluding `.blood`/`.git`/`target`
+  scratch directory under normalized `TMPDIR` (falling back to `tar` excluding `.bld`/`.git`/`target`
   when outside a git repo). Probe `.base` templates live outside the scanned workspace tree.
 - **Uninstrumented timing:** Timed `blood test` invocations run **without** `--self-profile` so
   profiler overhead never skews wall clock. Peak RSS (`peak_rss_mib`) and per-phase durations
@@ -42,7 +42,7 @@ benchmark suite. Strict POSIX `sh` + `awk` + `jq` (zero Python; prefers a single
 | `batch-12-cold` | `batch12` (synthetic 12-file pure) | none | Cold compile + run from fresh DB, no prior load (`cold-noload`; via `--cases`) |
 | `batch-12-warm` | `batch12` (synthetic 12-file pure) | `load` + `test` | Full-run verdict replay after `blood load .` (`warm-load`, `executed == 0`; via `--cases`) |
 | `batch-12-edit-1` | `batch12` (synthetic 12-file pure) | `load` + `test -k` | Single-line filtered test-source edit (`executed == 1`; via `--cases`) |
-| `self-edit-build` | `blood-compiler` (staged repo) | `load --stage-only .` + `build --dev` | Repeated 1-line semantic delta rebuild of `compiler/drive/cli.blood` (`blood.drive.main`; skipped if absent; all `counts` keys `null`; via `--cases`) |
+| `self-edit-build` | `blood-compiler` (staged repo) | `load --stage-only .` + `build --dev` | Repeated 1-line semantic delta rebuild of `compiler/drive/cli.bld` (`blood.drive.main`; skipped if absent; all `counts` keys `null`; via `--cases`) |
 | `rivals` (`--rivals`) | Matched 51-test pure LCG | per row | Cold, warm, and filtered 1-line test-source edit vs `cargo`, `go`, `zig`, `bun` |
 
 *Note on `edit-1`:* changes a single test line calling a stable helper with a new input and its

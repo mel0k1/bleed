@@ -74,7 +74,7 @@ jobs:
           cp -R std "$work/std"
           cp -R tools/bconform "$work/tools/bconform"
           mkdir -p tools/bconform/.build
-          printf 'Workspace { members: ["std", "tools/bconform"] }\n' > "$work/workspace.blood"
+          printf 'Workspace { members: ["std", "tools/bconform"] }\n' > "$work/workspace.bld"
           (cd "$work" && "$RUNNER_TEMP/blood-stage1" load . && "$RUNNER_TEMP/blood-stage1" build --dev bconform.main -o "$GITHUB_WORKSPACE/tools/bconform/.build/bconform")
       - name: Check and test bconform
         run: |

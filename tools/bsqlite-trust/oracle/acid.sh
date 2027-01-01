@@ -103,7 +103,7 @@ WS="$TMP/ws"
 mkdir -p "$DB" "$WS/tools/bsqlite-trust/oracle"
 cp -R "$ROOT/std" "$WS/std"
 cp -R "$SCRIPT_DIR/acid" "$WS/tools/bsqlite-trust/oracle/acid"
-printf 'Workspace { members: ["std", "tools/bsqlite-trust/oracle/acid"] }\n' >"$WS/workspace.blood"
+printf 'Workspace { members: ["std", "tools/bsqlite-trust/oracle/acid"] }\n' >"$WS/workspace.bld"
 
 cd -- "$WS"
 "$BLOOD" --db "$DB" build --dev bsqlite.acid.main -o "$BIN"

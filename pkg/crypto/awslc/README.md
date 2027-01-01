@@ -69,8 +69,8 @@ provide { crypto.awslc.Sys, crypto.awslc.Live } {
   output matches RFC 9106 identically without spawning hidden OS threads inside a `caps: []`
   package.
 - **PBKDF2 iterations:** AWS-LC's `PKCS5_PBKDF2_HMAC` rejects `iterations > INT_MAX`
-  (`2_147_483_647`); `live.blood` fails `crypto.Error.InvalidParams` before calling `Sys`.
-- **AES-GCM error hygiene:** `live.blood` enforces 16/32-byte keys, `sealed.len() >= 16`, NIST
+  (`2_147_483_647`); `live.bld` fails `crypto.Error.InvalidParams` before calling `Sys`.
+- **AES-GCM error hygiene:** `live.bld` enforces 16/32-byte keys, `sealed.len() >= 16`, NIST
   SP 800-38D plaintext/ciphertext/AAD limits, and output-length overflow before touching `out`.
   Failures (`crypto.Error.AuthFailed` or `crypto.Error.Backend`) leave `out`'s length, contents, and
   capacity unchanged with zero unauthenticated plaintext exposed.

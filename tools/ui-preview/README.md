@@ -18,7 +18,7 @@ its thumb and tint glide together. Reveal the HTML targets to see the same
 
 ## Bring your own view
 
-Start with `switches.blood`. A single file in `namespace preview` supplies a
+Start with `switches.bld`. A single file in `namespace preview` supplies a
 default-constructible `Model`, a `Msg` (implementing `std.Clone` and
 `std.Storable`), and free functions `pub fn draw(s: Model, mut v: ui.View<Msg>)`
 and `pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) ->
@@ -27,15 +27,15 @@ declares messages; `on` updates the model and returns `cmds`. No browser calls
 belong in either function.
 
 ```sh
-PREVIEW_HEIGHT=220 tools/ui-preview/build.sh path/to/view.blood target/my-view
+PREVIEW_HEIGHT=220 tools/ui-preview/build.sh path/to/view.bld target/my-view
 ```
 
 The script stages that file with `std`, `verify`, `abi`, `color`, `gpu`, `motion`, `ui`,
 `ui.tokens`,
 `ui.authority`, `ui.doc`, `ui.handoff`, `ui.render_plan`, `ui.web`, and the
-thin Wasm exports in `frame.blood` (`open_surface`, `close_surface`,
+thin Wasm exports in `frame.bld` (`open_surface`, `close_surface`,
 `step_surface`, `edit_surface`, and `read_surface_*`). Its store lives in
-`.blood/ui-preview`. Run one build at a time per checkout. The output includes
+`.bld/ui-preview`. Run one build at a time per checkout. The output includes
 the example source as `view.txt`. The replay checks ABI/offset sync between Blood, WGSL, and `pkg/ui/web/js/abi.js`,
 the bundled example, and trap-record decoding, not arbitrary views.
 
@@ -75,4 +75,4 @@ the bundled example, and trap-record decoding, not arbitrary views.
 When you only change the web host JS, or return to a recent example, the
 builder reuses the cached Wasm module. The key covers the compiler, build
 recipe, workspace, and non-JS staged source paths and contents. The last eight
-builds stay in `.blood/ui-preview/modules`.
+builds stay in `.bld/ui-preview/modules`.

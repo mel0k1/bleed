@@ -1,0 +1,22 @@
+Workspace {
+    members: [
+        ".bld-web/pkg/web",
+        ".bld-web/pkg/web_build",
+        "worker",
+        "app",
+        "seq",
+        "anime_seq",
+        "requiem",
+        "builder",
+    ]
+    default: [
+        ".bld-web/pkg/web",
+        ".bld-web/pkg/web_build",
+        "worker",
+        "app",
+        "seq",
+        "anime_seq",
+        "requiem",
+        "builder",
+    ]
+}

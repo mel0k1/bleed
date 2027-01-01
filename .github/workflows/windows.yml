@@ -9,7 +9,7 @@ on:
       - "tools/install/*.ps1"
       - "std/sys/pal/win/**"
       - "std/sys/win_*"
-      - "compiler/ir/version.blood"
+      - "compiler/ir/version.bld"
       - ".github/release/lib.sh"
       - ".github/release/seed.json"
       - ".github/release/seed-windows.ps1"
@@ -24,8 +24,8 @@ on:
       - "compiler/drive/packages/**"
       - "compiler/emit/**"
       - "compiler/link/**"
-      - "workspace.blood"
-      - "package.blood"
+      - "workspace.bld"
+      - "package.bld"
   schedule:
     - cron: "0 7 * * *"
   workflow_dispatch:
@@ -52,7 +52,7 @@ on:
         required: true
         type: string
       version:
-        description: "Expected BLOOD_VERSION (X.Y.Z) from compiler/ir/version.blood"
+        description: "Expected BLOOD_VERSION (X.Y.Z) from compiler/ir/version.bld"
         required: true
         type: string
       prev_tag:
@@ -146,12 +146,12 @@ jobs:
           rc=0
           LC_ALL=C grep -aizvE -e '(\.md$|^docs/|^skills/)' -- "$CHANGED" > "$CODE" 2>/dev/null || rc=$?
           [ "$rc" -le 1 ] || fail_closed "Doc filter failed with exit $rc"
-          # Skip only modified or deleted pkg/ test-only .blood files (conservative subset of
-          # is_test_file_path in compiler/drive_core/workspace/manifest.blood; omits non-suffixed
+          # Skip only modified or deleted pkg/ test-only .bld files (conservative subset of
+          # is_test_file_path in compiler/drive_core/workspace/manifest.bld; omits non-suffixed
           # files under tests/). Keep the broad pkg/ trigger (no duplicated dep allowlist) and keep
           # added, renamed, or type-changed pkg/ test paths because windows-clean-room checks out
           # the full repo and copies all of pkg/ on Windows (e.g. reserved device names, symlinks).
-          PKG_TEST_RE='^pkg/(.*/)?([^/]*_(tests|test|spec)|tests)\.blood$'
+          PKG_TEST_RE='^pkg/(.*/)?([^/]*_(tests|test|spec)|tests)\.bld$'
           CR_CODE="$TMP_DIR/cr-code.z"
           NEW_OR_TYPE="$TMP_DIR/new-or-type.z"
           rc=0
@@ -169,10 +169,10 @@ jobs:
           }
           OUT_PR=false
           OUT_CR=false
-          if match_z "$CHANGED" '^(tools/install/[^/]*\.ps1$|std/sys/pal/win/|std/sys/win_|compiler/ir/version\.blood$|\.github/release/lib\.sh$|\.github/release/seed(-windows\.ps1|\.json)$|\.github/release/seed\.sh$|\.github/workflows/windows\.yml$|tools/stage-compiler-share\.sh$)'; then
+          if match_z "$CHANGED" '^(tools/install/[^/]*\.ps1$|std/sys/pal/win/|std/sys/win_|compiler/ir/version\.bld$|\.github/release/lib\.sh$|\.github/release/seed(-windows\.ps1|\.json)$|\.github/release/seed\.sh$|\.github/workflows/windows\.yml$|tools/stage-compiler-share\.sh$)'; then
             OUT_PR=true
           fi
-          if match_z "$CR_CODE" '^(pkg/|std/|compiler/drive_core/|compiler/drive/pkg|compiler/drive/packages/|compiler/emit/|compiler/link/|workspace\.blood$|package\.blood$|\.github/workflows/windows\.yml$)' \
+          if match_z "$CR_CODE" '^(pkg/|std/|compiler/drive_core/|compiler/drive/pkg|compiler/drive/packages/|compiler/emit/|compiler/link/|workspace\.bld$|package\.bld$|\.github/workflows/windows\.yml$)' \
             || match_z "$NEW_OR_TYPE" "$PKG_TEST_RE"; then
             OUT_CR=true
           fi
@@ -183,7 +183,7 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # 1. PR probe (windows-2025): installer self-test plus B0/B1 build and tests
-  #    from the pinned Windows seed (zero .blood/ cache, immutable LLVM 21 + B0)
+  #    from the pinned Windows seed (zero .bld/ cache, immutable LLVM 21 + B0)
   # ---------------------------------------------------------------------------
   windows-pr:
     name: Windows installer & ARM64 C probes (windows-2025)
@@ -211,7 +211,7 @@ jobs:
       - name: Resolve pinned seed tag and SHA-256
         run: pwsh -NoProfile -File .github/release/seed-windows.ps1 -Mode resolve
 
-      - name: Resolve compiler version from compiler/ir/version.blood
+      - name: Resolve compiler version from compiler/ir/version.bld
         shell: bash
         run: |
           set -euo pipefail
@@ -331,7 +331,7 @@ jobs:
           Write-Host "win-timing: step=test_installer_windows elapsed_ms=$($sw.ElapsedMilliseconds) exit=$rc"
           if ($rc -ne 0) { throw "tools/install/test_installer_windows.ps1 failed ($rc)" }
 
-      - name: Restore immutable B0 seed ${{ env.BLOOD_SEED_TAG }} cache (same-repo PRs, read-only, zero .blood cache)
+      - name: Restore immutable B0 seed ${{ env.BLOOD_SEED_TAG }} cache (same-repo PRs, read-only, zero .bld cache)
         id: cache-b0
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         continue-on-error: true
@@ -351,10 +351,10 @@ jobs:
         id: build_b1
         timeout-minutes: 30
         run: |
-          # Guarantee zero .blood/ store cache on every CI run; K2 auto-syncs on build/check/test
+          # Guarantee zero .bld/ store cache on every CI run; K2 auto-syncs on build/check/test
           # without a full-workspace `load .` (no `--frozen` step runs here).
-          if (Test-Path -LiteralPath ".blood") {
-            Remove-Item -LiteralPath ".blood" -Recurse -Force
+          if (Test-Path -LiteralPath ".bld") {
+            Remove-Item -LiteralPath ".bld" -Recurse -Force
           }
 
           $b1Dir = Join-Path $env:RUNNER_TEMP "b1"
@@ -450,11 +450,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "GetACP() probe failed with B1 manifest (output: $acpOut)" }
           Write-Host "Verified B1 manifest SxS activation: $acpOut"
 
-      - name: Windows 11 SDK 390+ _Static_assert ABI gate (std/os/sys_abi_tests.blood)
+      - name: Windows 11 SDK 390+ _Static_assert ABI gate (std/os/sys_abi_tests.bld)
         timeout-minutes: 10
         run: |
-          & $env:B1_BLOOD test std/os/sys_abi_tests.blood
-          if ($LASTEXITCODE -ne 0) { throw "std/os/sys_abi_tests.blood failed ($LASTEXITCODE)" }
+          & $env:B1_BLOOD test std/os/sys_abi_tests.bld
+          if ($LASTEXITCODE -ne 0) { throw "std/os/sys_abi_tests.bld failed ($LASTEXITCODE)" }
 
       - name: B1 check (std, compiler, pkg, apps/bdev)
         timeout-minutes: 20
@@ -466,7 +466,7 @@ jobs:
         timeout-minutes: 25
         run: |
           # Full-workspace `blood lint` peaks at ~8.5-18.5 GB RSS (lint-ratchet.yml runs on 128 GB
-          # Linux), exceeding the 7 GiB `windows-2025` runner, and `render_commands.blood` exits 1
+          # Linux), exceeding the 7 GiB `windows-2025` runner, and `render_commands.bld` exits 1
           # iff `warnings >= 1` (Linux enforces the warning ratchet via `tools/lint-ratchet.sh`;
           # `B1 check` above already gates errors). Dynamically partition the full `std/`,
           # `compiler/`, `pkg/`, and `apps/bdev/` roots into small invocations so 100% of those
@@ -478,7 +478,7 @@ jobs:
             $root = $spec[0]; $chunk = $spec[1]
             $items = [System.Collections.Generic.List[string]]::new()
             foreach ($d in (Get-ChildItem -LiteralPath $root -Directory | Sort-Object Name)) { $items.Add("$root/$($d.Name)/") }
-            foreach ($f in (Get-ChildItem -LiteralPath $root -File -Filter "*.blood" | Sort-Object Name)) { $items.Add("$root/$($f.Name)") }
+            foreach ($f in (Get-ChildItem -LiteralPath $root -File -Filter "*.bld" | Sort-Object Name)) { $items.Add("$root/$($f.Name)") }
             if ($items.Count -eq 0) { throw "B1 lint found no entries under $root/" }
             $idx = 0
             for ($i = 0; $i -lt $items.Count; $i += $chunk) {
@@ -543,7 +543,7 @@ jobs:
         if: ${{ !cancelled() && steps.build_b1.outcome == 'success' }}
         timeout-minutes: 15
         run: |
-          & $env:B1_BLOOD test pkg/ui/win_shell_tests.blood pkg/ui/window_host_tests.blood
+          & $env:B1_BLOOD test pkg/ui/win_shell_tests.bld pkg/ui/window_host_tests.bld
           if ($LASTEXITCODE -ne 0) { throw "Windows UI tests failed ($LASTEXITCODE)" }
 
       - name: Live bdu.exe + packager + install.ps1 -> standalone compile -> uninstall.ps1 smoke
@@ -722,7 +722,7 @@ jobs:
       - name: Resolve pinned seed tag and SHA-256
         run: pwsh -NoProfile -File .github/release/seed-windows.ps1 -Mode resolve
 
-      - name: Resolve compiler version from compiler/ir/version.blood
+      - name: Resolve compiler version from compiler/ir/version.bld
         shell: bash
         run: |
           set -euo pipefail
@@ -807,7 +807,7 @@ jobs:
           "BLOOD_LLVM_DLL=$(Join-Path $llvmBin 'LLVM-C.dll')" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "BLOOD_LIBLLVM=$(Join-Path $llvmBin 'LLVM-C.dll')" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
-      - name: Restore immutable B0 seed ${{ env.BLOOD_SEED_TAG }} cache (same-repo PRs, read-only, zero .blood cache)
+      - name: Restore immutable B0 seed ${{ env.BLOOD_SEED_TAG }} cache (same-repo PRs, read-only, zero .bld cache)
         id: cache-b0
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         continue-on-error: true
@@ -828,7 +828,7 @@ jobs:
         env:
           BLOOD_STD_STORE: "0"
         run: |
-          if (Test-Path -LiteralPath ".blood") { Remove-Item -LiteralPath ".blood" -Recurse -Force }
+          if (Test-Path -LiteralPath ".bld") { Remove-Item -LiteralPath ".bld" -Recurse -Force }
           $b1Dir = Join-Path $env:RUNNER_TEMP "b1-clean-room"
           $b1Db = Join-Path $env:RUNNER_TEMP "b1-clean-room-db"
           $stdStore = Join-Path $b1Dir "std-store"
@@ -885,7 +885,7 @@ jobs:
             !/apps/
 
       - id: version
-        name: Resolve compiler version from compiler/ir/version.blood
+        name: Resolve compiler version from compiler/ir/version.bld
         env:
           INPUT_RELEASE_SHA: ${{ inputs.release_sha }}
           INPUT_VERSION: ${{ inputs.version }}
@@ -898,7 +898,7 @@ jobs:
           }
           ver=$(compiler_version .)
           if [ -n "$INPUT_RELEASE_SHA$INPUT_VERSION" ] && [ "$ver" != "$INPUT_VERSION" ]; then
-            echo "::error::Expected BLOOD_VERSION '$INPUT_VERSION' drifted from compiler/ir/version.blood '$ver'"
+            echo "::error::Expected BLOOD_VERSION '$INPUT_VERSION' drifted from compiler/ir/version.bld '$ver'"
             exit 1
           fi
           printf 'BLOOD_VERSION=%s\n' "$ver" >> "$GITHUB_ENV"
@@ -1004,7 +1004,7 @@ jobs:
           . .github/release/lib.sh
           want=$(compiler_version .)
           if [ "$want" != "$INPUT_VERSION" ]; then
-            echo "::error::Expected BLOOD_VERSION '$INPUT_VERSION' drifted from compiler/ir/version.blood '$want'"
+            echo "::error::Expected BLOOD_VERSION '$INPUT_VERSION' drifted from compiler/ir/version.bld '$want'"
             exit 1
           fi
           echo "BLOOD_VERSION=$want" >> "$GITHUB_ENV"
@@ -1240,8 +1240,8 @@ jobs:
             throw "blood-b0.exe reports '$b0Ver', expected blood $($env:BLOOD_VERSION)"
           }
 
-          # Guarantee zero .blood/ cache and isolated store/object-cache env for all bootstrap builds
-          if (Test-Path -LiteralPath ".blood") { Remove-Item -LiteralPath ".blood" -Recurse -Force }
+          # Guarantee zero .bld/ cache and isolated store/object-cache env for all bootstrap builds
+          if (Test-Path -LiteralPath ".bld") { Remove-Item -LiteralPath ".bld" -Recurse -Force }
           foreach ($v in @("BLOOD_DB", "BLOOD_QUERY_V2", "FORCE_COLOR", "CLICOLOR_FORCE")) {
             Remove-Item -LiteralPath "Env:$v" -ErrorAction SilentlyContinue
           }
@@ -1262,12 +1262,12 @@ jobs:
             if (Test-Path -LiteralPath $DstDir) { Remove-Item -LiteralPath $DstDir -Recurse -Force }
             New-Item -ItemType Directory -Force -Path $DstDir | Out-Null
             if ($IncludeRootPackage) {
-              $rootPkg = Join-Path $repoRoot "package.blood"
-              if (-not (Test-Path -LiteralPath $rootPkg -PathType Leaf)) { throw "Missing root package.blood: $rootPkg" }
+              $rootPkg = Join-Path $repoRoot "package.bld"
+              if (-not (Test-Path -LiteralPath $rootPkg -PathType Leaf)) { throw "Missing root package.bld: $rootPkg" }
               if ((Get-Item -LiteralPath $rootPkg -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
-                throw "Refusing symlinked root package.blood: $rootPkg"
+                throw "Refusing symlinked root package.bld: $rootPkg"
               }
-              Copy-Item -LiteralPath $rootPkg -Destination (Join-Path $DstDir "package.blood")
+              Copy-Item -LiteralPath $rootPkg -Destination (Join-Path $DstDir "package.bld")
             }
             $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
             foreach ($m in $Members) {
@@ -1280,19 +1280,19 @@ jobs:
                   throw "Refusing symlinked workspace directory: $cur"
                 }
               }
-              $srcPkg = Join-Path $cur "package.blood"
-              if (-not (Test-Path -LiteralPath $srcPkg -PathType Leaf)) { throw "Missing member package.blood: $srcPkg" }
+              $srcPkg = Join-Path $cur "package.bld"
+              if (-not (Test-Path -LiteralPath $srcPkg -PathType Leaf)) { throw "Missing member package.bld: $srcPkg" }
               if ((Get-Item -LiteralPath $srcPkg -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
-                throw "Refusing symlinked member package.blood: $srcPkg"
+                throw "Refusing symlinked member package.bld: $srcPkg"
               }
               $dst = Join-Path $DstDir ($m.Replace('/', '\'))
               New-Item -ItemType Directory -Force -Path (Split-Path -Path $dst -Parent) | Out-Null
               Copy-Item -LiteralPath $cur -Destination $dst -Recurse
-              if (-not (Test-Path -LiteralPath (Join-Path $dst "package.blood") -PathType Leaf)) {
-                throw "Staged workspace member missing package.blood: $dst"
+              if (-not (Test-Path -LiteralPath (Join-Path $dst "package.bld") -PathType Leaf)) {
+                throw "Staged workspace member missing package.bld: $dst"
               }
             }
-            [System.IO.File]::WriteAllText((Join-Path $DstDir "workspace.blood"), ($WorkspaceDecl + "`n"), $utf8NoBom)
+            [System.IO.File]::WriteAllText((Join-Path $DstDir "workspace.bld"), ($WorkspaceDecl + "`n"), $utf8NoBom)
           }
 
           # Mirror tools/stage-bootstrap-ws.sh using tools/bootstrap-members.txt so each stage
@@ -1892,9 +1892,9 @@ jobs:
           $app = Join-Path $smoke "app"
           New-Item -ItemType Directory -Force -Path (Join-Path $app "src") | Out-Null
           $utf8 = [System.Text.UTF8Encoding]::new($false)
-          [System.IO.File]::WriteAllText((Join-Path $app "package.blood"), "Package { name: `"app`", src: `"src`", entry: `"app.main`" }`n", $utf8)
-          [System.IO.File]::WriteAllText((Join-Path $app "src\main.blood"), "namespace app;`npub fn main() -> u8 { 37 }`n", $utf8)
-          [System.IO.File]::WriteAllText((Join-Path $app "src\main_tests.blood"), "namespace app;`ntest `"installed k2: main answers 37`" { assert main() == 37u8 }`n", $utf8)
+          [System.IO.File]::WriteAllText((Join-Path $app "package.bld"), "Package { name: `"app`", src: `"src`", entry: `"app.main`" }`n", $utf8)
+          [System.IO.File]::WriteAllText((Join-Path $app "src\main.bld"), "namespace app;`npub fn main() -> u8 { 37 }`n", $utf8)
+          [System.IO.File]::WriteAllText((Join-Path $app "src\main_tests.bld"), "namespace app;`ntest `"installed k2: main answers 37`" { assert main() == 37u8 }`n", $utf8)
           Push-Location -LiteralPath $app
           try {
             $ver = (& $blood --version | Out-String).Trim()
@@ -1912,7 +1912,7 @@ jobs:
             }
             & (Join-Path $app "app.exe")
             if ($LASTEXITCODE -ne 37) { throw "fresh app exited $LASTEXITCODE, want 37" }
-            $testJson = (& $blood --json test src/main_tests.blood | Out-String)
+            $testJson = (& $blood --json test src/main_tests.bld | Out-String)
             if ($LASTEXITCODE -ne 0) { throw "installed blood test failed ($LASTEXITCODE): $testJson" }
             Write-Host $testJson
             $t = $testJson | ConvertFrom-Json
@@ -2165,7 +2165,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: pwsh -NoProfile -File .github/release/seed-windows.ps1 -Mode preflight
 
-      - name: Restore immutable B0 seed ${{ env.BLOOD_SEED_TAG }} cache (trusted dev only, zero .blood cache)
+      - name: Restore immutable B0 seed ${{ env.BLOOD_SEED_TAG }} cache (trusted dev only, zero .bld cache)
         id: cache-b0
         if: github.repository == 'anomalyco/blood' && github.ref == 'refs/heads/dev' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         continue-on-error: true
@@ -2192,7 +2192,7 @@ jobs:
       - name: Cold Release 3-stage bootstrap (B0 -> B1 -> B2 -> B3, B2 == B3)
         timeout-minutes: 60
         run: |
-          if (Test-Path -LiteralPath ".blood") { Remove-Item -LiteralPath ".blood" -Recurse -Force }
+          if (Test-Path -LiteralPath ".bld") { Remove-Item -LiteralPath ".bld" -Recurse -Force }
           $bootDir = Join-Path $env:RUNNER_TEMP "nightly-boot3"
           $bdevCmd = $env:B0_BDEV
           if (-not (Test-Path -LiteralPath $bdevCmd)) {
@@ -2201,7 +2201,7 @@ jobs:
             $bdevCmd = Join-Path $env:RUNNER_TEMP "b0-bdev.exe"
             & $env:B0_BLOOD build bdev.main -o $bdevCmd
             if ($LASTEXITCODE -ne 0) { throw "Nightly B0 build bdev.main failed ($LASTEXITCODE)" }
-            Remove-Item -LiteralPath ".blood" -Recurse -Force
+            Remove-Item -LiteralPath ".bld" -Recurse -Force
           }
           $receiptJson = & $bdevCmd bootstrap --seed $env:B0_BLOOD --out-dir $bootDir --src . --target x86_64-pc-windows-msvc --json
           $bootstrapExit = $LASTEXITCODE
@@ -2226,7 +2226,7 @@ jobs:
           & $env:B3_BDEV verify --blood $env:B3_BLOOD --scrub --dirs "std/,compiler/,pkg/,apps/bdev/"
           if ($LASTEXITCODE -ne 0) { throw "Nightly bdev verify --scrub failed ($LASTEXITCODE)" }
 
-          & $env:B3_BLOOD test pkg/ui/win_shell_tests.blood pkg/ui/window_host_tests.blood
+          & $env:B3_BLOOD test pkg/ui/win_shell_tests.bld pkg/ui/window_host_tests.bld
           if ($LASTEXITCODE -ne 0) { throw "Nightly Windows UI tests failed ($LASTEXITCODE)" }
 
           pwsh -NoProfile -File tools/verify/windows-abi/run_proof_windows.ps1 -BloodExe $env:B3_BLOOD

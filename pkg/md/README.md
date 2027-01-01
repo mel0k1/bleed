@@ -97,18 +97,18 @@ and exits with status 2. Earlier output may already be on stdout. The library pe
 
 ## Nesting uses explicit stacks
 
-- [scan.blood](scan.blood) matches only the open container prefixes on each physical line.
+- [scan.bld](scan.bld) matches only the open container prefixes on each physical line.
   Consecutive quote markers share a frame, even when a later line closes only part of the run.
   Each list records tightness once. Its direct paragraphs consult that record at render time.
   A failed thematic break remembers how far it scanned, so `- - - … text` never rescans the
   remaining markers at every level.
-- [inline.blood](inline.blood) reserves literal bracket tokens and changes them to a link or image
+- [inline.bld](inline.bld) reserves literal bracket tokens and changes them to a link or image
   only on a successful close. Adjacent openers share a frame. Unambiguous emphasis can go
   straight to HTML; on a partial match the renderer rolls back and uses the delimiter stacks.
   These isolate matched labels and handle the CommonMark rule of three. A failed code-span
   search builds a reverse index of equal-length backtick runs.
-- [reference.blood](reference.blood) folds labels and stores each decoded destination and title
-  once. [stream.blood](stream.blood) feeds the same events to both renderers.
+- [reference.bld](reference.bld) folds labels and stores each decoded destination and title
+  once. [stream.bld](stream.bld) feeds the same events to both renderers.
 
 The stacks grow with real nesting; there is no parser depth cutoff for brackets, emphasis,
 quotes or lists. Rendering also costs time for the output bytes: many references to a long

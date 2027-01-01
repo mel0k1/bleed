@@ -14,7 +14,7 @@ From the repository root, with Blood 0.0.17 and its packaged standard library:
   set -eu
   work=$(mktemp -d)
   trap 'rm -rf "$work"' EXIT
-  cp bench/zoekt/blood/*.blood "$work/"
+  cp bench/zoekt/blood/*.bld "$work/"
   cd "$work"
   unset BLOOD_DB
   blood check

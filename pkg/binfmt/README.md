@@ -4,13 +4,13 @@ Pure-Blood readers and writers for native toolchain binary formats (`caps: []`, 
 
 ## Files
 
-- `elf64.blood` — ELF64 and `ar` archives
-- `macho64.blood`, `codesign.blood` — Mach-O 64 and ad-hoc code signatures
-- `pe.blood` — PE32 / PE32+
-- `dwarf_line.blood` — DWARF line tables
-- `symbols.blood` — symbol tables, build IDs, offset-to-vaddr, and line lookup
-- `x86_isa_scan.blood` — x86-64 instruction scanning
-- `endian.blood`, `patch.blood` — endian helpers and binary patching
+- `elf64.bld` — ELF64 and `ar` archives
+- `macho64.bld`, `codesign.bld` — Mach-O 64 and ad-hoc code signatures
+- `pe.bld` — PE32 / PE32+
+- `dwarf_line.bld` — DWARF line tables
+- `symbols.bld` — symbol tables, build IDs, offset-to-vaddr, and line lookup
+- `x86_isa_scan.bld` — x86-64 instruction scanning
+- `endian.bld`, `patch.bld` — endian helpers and binary patching
 
 ## Tests
 

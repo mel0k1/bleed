@@ -4,11 +4,11 @@ Pure, zero-FFI committed UTF-8 document shared by independent editor sessions (`
 
 ## Key files
 
-- `package.blood` — package manifest
-- `contract.blood` — public `Document`, `EditorSession`, `Selection`, `ByteSpan`, `Edge`, `Edit`, `EditDelta`, `HistoryLimit`, and `remap_span` API
-- `doc.blood` — committed splice storage and undo/redo replay internals
-- `limit.blood` - grapheme-safe `LengthLimit` and `LengthLimit.Unit` helpers
-- `doc_tests.blood`, `limit_tests.blood` - unit and property tests
+- `package.bld` — package manifest
+- `contract.bld` — public `Document`, `EditorSession`, `Selection`, `ByteSpan`, `Edge`, `Edit`, `EditDelta`, `HistoryLimit`, and `remap_span` API
+- `doc.bld` — committed splice storage and undo/redo replay internals
+- `limit.bld` - grapheme-safe `LengthLimit` and `LengthLimit.Unit` helpers
+- `doc_tests.bld`, `limit_tests.bld` - unit and property tests
 
 ## Check & test
 

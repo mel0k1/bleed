@@ -42,7 +42,7 @@ mkdir -p "$WORK/tools"
 cp -R std "$WORK/std"
 cp -R tools/bconform "$WORK/tools/bconform"
 mkdir -p tools/bconform/.build
-printf 'Workspace { members: ["std", "tools/bconform"] }\n' > "$WORK/workspace.blood"
+printf 'Workspace { members: ["std", "tools/bconform"] }\n' > "$WORK/workspace.bld"
 
 (cd "$WORK" && blood load . && blood check tools/bconform/ && blood test tools/bconform/src/)
 ROOT="$PWD"
@@ -92,7 +92,7 @@ A process case's `expect` is one of:
 
 ## Tests
 
-`tools/bconform/src/bconform_tests.blood` covers the normalizers, the command line, manifest validation, the differential runner against mock binaries, every suite's case count, and live process cases. Run it in the disposable workspace above:
+`tools/bconform/src/bconform_tests.bld` covers the normalizers, the command line, manifest validation, the differential runner against mock binaries, every suite's case count, and live process cases. Run it in the disposable workspace above:
 
 ```sh
 (cd "$WORK" && blood test tools/bconform/src/)
@@ -101,7 +101,7 @@ A process case's `expect` is one of:
 ## Add a tool or suite
 
 - **Process manifest**: copy the closest manifest in `tools/bconform/manifests/`, update `tool` and `counterparts`, set new expectations to `"record"`, run `tools/bconform/check TOOL --update`, and review `git diff`.
-- **Differential suite**: add `tools/bconform/src/suites/<tool>.blood` with a `prepare_<tool>` function, then add a `SuiteId` variant in `src/types.blood` and its arm in `prepare_suite` (`src/suites/index.blood`).
+- **Differential suite**: add `tools/bconform/src/suites/<tool>.bld` with a `prepare_<tool>` function, then add a `SuiteId` variant in `src/types.bld` and its arm in `prepare_suite` (`src/suites/index.bld`).
 
 To accept an intentional process difference, add its full case id (`<id>@<counterpart>`) to `divergences` with a one-line reason.
 

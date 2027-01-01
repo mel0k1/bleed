@@ -22,7 +22,7 @@
         is running with memory-mapped std-store packs open.
       - Rolls back uncommitted swap changes on swap or manifest faults and on Ctrl+C interruption,
         and reports cleanly if rollback was complete or partial.
-      - Writes an ownership manifest (.blood-install-manifest.json) BEFORE updating user PATH,
+      - Writes an ownership manifest (.bld-install-manifest.json) BEFORE updating user PATH,
         preserves path_updated across upgrades, and opportunistically reaps unlocked tombstones
         and inactive share\blood\std-store* directories.
       - Updates HKCU\Environment\Path strictly via RegistryValueOptions.DoNotExpandEnvironmentNames
@@ -1480,7 +1480,7 @@ function Expand-BloodVerifiedArchive {
         $proofDestinations = New-Object System.Collections.Generic.List[object]
         foreach ($fe in $fileEntries) {
             $payloadRel = if ($payloadPrefix.Length -gt 0) { $fe.Rel.Substring($payloadPrefix.Length) } else { $fe.Rel }
-            if ($payloadRel.Equals('.blood-proof-mtimes', [System.StringComparison]::OrdinalIgnoreCase)) {
+            if ($payloadRel.Equals('.bld-proof-mtimes', [System.StringComparison]::OrdinalIgnoreCase)) {
                 if ($null -ne $metaEntry) {
                     throw "Refusing archive with duplicate normalized destination path: '$($fe.Entry.FullName)'"
                 }
@@ -2265,7 +2265,7 @@ function Invoke-BloodInstall {
 
     # Read the prior ownership manifest and preflight destination ancestors BEFORE any mutation,
     # including archive extraction/staging and tombstone cleanup.
-    $manifestPath = Join-Path $resolvedRoot ".blood-install-manifest.json"
+    $manifestPath = Join-Path $resolvedRoot ".bld-install-manifest.json"
     $priorManifest = $null
     $priorPathUpdated = $false
     $priorOwnedFiles = @()

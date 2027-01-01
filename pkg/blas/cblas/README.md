@@ -5,12 +5,12 @@ native implementation of [`blas.Blas`](../) (`pkg/blas`).
 
 ## Native dependency setup
 
-`pkg/blas/cblas/package.blood` bundles zero C sources and requires no C headers at compile time:
+`pkg/blas/cblas/package.bld` bundles zero C sources and requires no C headers at compile time:
 
 - **macOS:** links the system `Accelerate` framework (`frameworks: ["Accelerate"]`).
 - **Linux:** links `-lopenblas` (`libs: ["openblas"]`, e.g. `libopenblas-dev` on Debian/Ubuntu,
   or point `LIBRARY_PATH` at a local LP64 `libopenblas.{a,so}`).
-- **Windows and other targets:** not auto-linked by `package.blood` (no `windows` `Link` entry).
+- **Windows and other targets:** not auto-linked by `package.bld` (no `windows` `Link` entry).
   On Windows, pair `LIB` for directories outside the package (or package-relative `lib_dirs` when
   vendored inside the package) with an explicit `ffi: Ffi { windows: Link { libs: ["..."] } }`
   entry in the root manifest matching your LP64 CBLAS import or static library basename without
@@ -27,7 +27,7 @@ blood check pkg/blas/cblas/
 blood lint pkg/blas/cblas/
 
 # Run parity tests (macOS uses system Accelerate automatically; Linux needs libopenblas):
-blood test pkg/blas/cblas/cblas_tests.blood
+blood test pkg/blas/cblas/cblas_tests.bld
 ```
 
 If using a non-system OpenBLAS build on Linux, pass `LIBRARY_PATH=/path/to/lib` (and
@@ -44,7 +44,7 @@ since it grants broader root FFI authority (such as the root's own FFI, `std.os.
 eligibility for other root-only capabilities; see `docs/blood-defaults.md`) than the
 `allow_ffi: true` dependency edge alone. On Windows, a root
 `ffi: Ffi { windows: Link { libs: ["..."] } }` block is still needed to name the library
-when linking through `package.blood` (no `symbols` list is needed when the root declares no foreign
+when linking through `package.bld` (no `symbols` list is needed when the root declares no foreign
 symbols itself); because `ffi` presence is target-independent, adding it to a cross-platform
 manifest grants that broader root FFI authority on all targets, not only Windows. That direct-dep
 waiver does not cover plain helpers, nested closures or tasks, `test_deps`, transitive dependencies

@@ -27,7 +27,7 @@ fn word_scanner() -> regex.Scanner fails { regex.Refused } {
 - `pike(text, unicode)` / `pike_unicode(text)` / `pike_from_parsed(parsed) -> Pike` runs
   **ordered** search with reusable `PikeWork`, submatch `Captures` and replacement templates
   (`expand_template`, `expand_template_into`, `template_needs_captures`, `validate_template`).
-- `compile_pcre(pattern)` / `compile_pcre_with(pattern, opts) -> PcreMatcher` (`pcre.blood`, with `PcreOptions` and reusable `PcreScratch`) runs the separate backtracking PCRE engine for patterns that need backreferences, lookaround, or possessive quantifiers. All `PcreMatcher` searches enforce the same per-attempt and search-wide budgets: `is_match`, `find`, and `captures_at` return `false` / `.None` on exhaustion (setting `PcreScratch.budget_exceeded` on `*_scratch` calls), while the fallible `try_*` variants surface `MatchLimitExceeded`.
+- `compile_pcre(pattern)` / `compile_pcre_with(pattern, opts) -> PcreMatcher` (`pcre.bld`, with `PcreOptions` and reusable `PcreScratch`) runs the separate backtracking PCRE engine for patterns that need backreferences, lookaround, or possessive quantifiers. All `PcreMatcher` searches enforce the same per-attempt and search-wide budgets: `is_match`, `find`, and `captures_at` return `false` / `.None` on exhaustion (setting `PcreScratch.budget_exceeded` on `*_scratch` calls), while the fallible `try_*` variants surface `MatchLimitExceeded`.
 
 Spans are half-open byte offsets. DFA searches prefer the longest match at the earliest start:
 `find` on `a|ab` in `ab` returns `0..2`. Pike searches and captures prefer the first successful
@@ -50,14 +50,14 @@ ill-formed UTF-8 byte (e.g. `a(?!b)` returns `false` on `b"a\xff"`); byte mode
 a bounded, memoized `O(m * n)` bit-state DFS with capture-slot undo before falling back to the
 Pike VM.
 
-- For positive runs such as `a{1000}`, `[a-z]{200}` or `(ab){100}`, `engine/run.blood` can
+- For positive runs such as `a{1000}`, `[a-z]{200}` or `(ab){100}`, `engine/run.bld` can
   store one counted transition instead of a state per copy. A nonmember at the last required
   byte rules out a window of starts. Unicode runs count decoded scalars; periodic literal
   runs compare bytes one period apart. Greedy sequences over a single byte class can reserve
   their mandatory suffix and compute capture positions from the surplus. Assertions, ambiguous
   units, and unsupported capture shapes use the general engines.
-- `prefilter.blood` derives required bytes and fixed-gap pairs from the tree. These
-  filters can reject a region but a candidate still needs verification. `teddy.blood`
+- `prefilter.bld` derives required bytes and fixed-gap pairs from the tree. These
+  filters can reject a region but a candidate still needs verification. `teddy.bld`
   handles 2–8 literals with SlimTeddy and 9–64 with FatTeddy; a complete literal set can
   answer directly. Wider literal alternatives can use Aho–Corasick.
 - General patterns use eager forward and unanchored DFAs. `has_flat_dfa()` includes counted
@@ -107,10 +107,10 @@ Determinization has independent work and table budgets; a compact run still obey
 A pattern that parses can still be refused by those `Matcher` DFA limits under the default
 `ConstBounded` budget; pass `CompileOptions { budget: .Runtime }` to fall back to PikeVM.
 
-Builtin pinned **UCD 16.0.0** tables live in `ucd/ucd.blood` and `ucd/scripts.blood` (used by `Matcher.compile`,
+Builtin pinned **UCD 16.0.0** tables live in `ucd/ucd.bld` and `ucd/scripts.bld` (used by `Matcher.compile`,
 `*_unicode`, and `analyze`). Scripts, binary properties and `\p{Age=}`/`\p{scx=}` live only
 there, so they resolve even when a caller pins `regex.ascii()`: `\p{Greek}`, `\p{Han}` and
-`\p{Alphabetic}` compile against any `Unicode` value. `ucd/scripts.blood` also pins `ScriptExtensions-16.0.0.txt`, so
+`\p{Alphabetic}` compile against any `Unicode` value. `ucd/scripts.bld` also pins `ScriptExtensions-16.0.0.txt`, so
 `lookup_script_ext_chars` answers PCRE2's bare-script sets while `lookup_script_chars` stays the
 plain `Script` property. `regex.Unicode { general, properties, folding }` lets callers supply
 custom UCD rows; `regex.ascii()` pins the ASCII subset.

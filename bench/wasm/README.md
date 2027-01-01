@@ -16,7 +16,7 @@ mkdir -p bench/wasm/out
 
 # Blood half (needs the compiler + clang-23 + wasm-ld):
 #   the package must be a workspace member so `check`/`build` can see std:
-#   workspace.blood: members: [... "bench/wasm/blood"]
+#   workspace.bld: members: [... "bench/wasm/blood"]
 blood check bench/wasm/blood/
 blood build bench.wasm.root -o bench/wasm/out/blood_bench.wasm \
     --cdylib --target wasm32-unknown-unknown
@@ -52,8 +52,8 @@ Each run uses an isolated store under `bench/wasm/out/` with `BLOOD_OBJ_CACHE=0`
 
 ```
 bench/wasm/
-  blood/package.blood     caps: [], deps [csv, regex], ffi symbols ["b_bench_*"]
-  blood/bench.blood       six @export kernels + the root(0x424c4431) keep-alive anchor
+  blood/package.bld     caps: [], deps [csv, regex], ffi symbols ["b_bench_*"]
+  blood/bench.bld       six @export kernels + the root(0x424c4431) keep-alive anchor
   rust/Cargo.toml         cdylib, [profile.release] opt-level 3 / lto fat / 1 CGU / abort / strip
   rust/Cargo.lock         pinned dependency graph
   rust/.cargo/config.toml +simd128, --stack-first, -zstack-size=1048576
@@ -94,7 +94,7 @@ freestanding runtime's `blood_alloc(len, align)` / `blood_free(ptr, len)`; Rust 
 (`e4eb5f08…`, `aec939e1…`); the other two are generated from the recipe in `run.mjs` and pinned by
 `fixtures/SHA256SUMS`.
 
-## The fold (identical in `blood/bench.blood` and `rust/src/lib.rs`)
+## The fold (identical in `blood/bench.bld` and `rust/src/lib.rs`)
 
 ```
 P = 0x100000001b3                 (FNV-1a 64 prime)      wrapping u64 everywhere
@@ -126,7 +126,7 @@ outer            = h = 0; for i in 0..iters: h = h * P ^ (call_checksum ^ seed ^
 10. The duel reports sizes for the exact bytes that ran, with one pinned `gzip -9 -n` for both and
     no `wasm-opt` on either side. The separate [size table](#size) labels its `wasm-opt` row.
 11. No benchmark-only compiler path: the Blood kernels call the shipping `pkg/csv`, `pkg/regex`,
-    `std/json`, `std/hash.blood`, `std/crypto`; no `unsafe`, no unchecked bounds.
+    `std/json`, `std/hash.bld`, `std/crypto`; no `unsafe`, no unchecked bounds.
 
 ## Size
 
@@ -171,8 +171,8 @@ gzip -9 -n -c out.wasm | wc -c     # Apple gzip 487.0.1
   and the `from_raw_parts` that turns the host's `(ptr, len)` into a slice. Every kernel is safe
   Rust. Blood has 0 `unsafe` anywhere in this package.
 - **Overflow checking:** Blood compiles with default overflow traps enabled. `@overflow(wrap)` is
-  used on harness and FNV-1a checksum fold functions in `bench/wasm/blood/bench.blood` (matching
+  used on harness and FNV-1a checksum fold functions in `bench/wasm/blood/bench.bld` (matching
   Rust's `wrapping_mul`/`wrapping_add`), as well as across the five source groups these kernels
-  call (`std/json*`, `pkg/regex`, `pkg/csv`, `std/hash.blood`, `std/crypto/sha256.blood`).
+  call (`std/json*`, `pkg/regex`, `pkg/csv`, `std/hash.bld`, `std/crypto/sha256.bld`).
 - **No `wasm-opt` in the duel, no `wasm-bindgen`, no threads, no `HashMap`, no clocks:** both modules
   instantiate with `new WebAssembly.Instance(mod, {})`.

@@ -1537,12 +1537,12 @@ mode_stage() {
             [ -f "$_mp" ] && [ ! -L "$_mp" ] || die "release migration is not a regular file: $_mp"
             case $_mname in
                 */*) die "unexpected nested entry under releases/migrations: $_mname" ;;
-                to-*.blood)
+                to-*.bld)
                     _mver=${_mname#to-}
-                    _mver=${_mver%.blood}
-                    is_version "$_mver" || die "invalid release migration filename (expected to-X.Y.Z.blood): $_mname"
+                    _mver=${_mver%.bld}
+                    is_version "$_mver" || die "invalid release migration filename (expected to-X.Y.Z.bld): $_mname"
                     ;;
-                *) die "unexpected file under releases/migrations (expected to-X.Y.Z.blood): $_mname" ;;
+                *) die "unexpected file under releases/migrations (expected to-X.Y.Z.bld): $_mname" ;;
             esac
             [ -s "$_mp" ] || die "release migration is empty: $_mp"
             file_has_no_nul "$_mp" || die "release migration contains NUL bytes: $_mp"

@@ -9,8 +9,8 @@ on:
       - 'std/**'
       - 'pkg/verify/**'
       - 'pkg/tls/**'
-      - 'package.blood'
-      - 'workspace.blood'
+      - 'package.bld'
+      - 'workspace.bld'
       - '.github/workflows/crypto-ctgrind.yml'
       - '.github/release/seed.json'
       - '.github/release/seed.sh'
@@ -19,10 +19,10 @@ on:
     paths:
       - 'tools/ctgrind/**'
       - 'std/crypto/**'
-      - 'std/bits.blood'
-      - 'std/hash.blood'
-      - 'std/mem.blood'
-      - 'std/bytes.blood'
+      - 'std/bits.bld'
+      - 'std/hash.bld'
+      - 'std/mem.bld'
+      - 'std/bytes.bld'
       - 'std/cli/**'
       - 'pkg/verify/**'
       - 'pkg/tls/**'
@@ -84,7 +84,7 @@ jobs:
           mkdir -p "$WORK/tools"
           cp -R std "$WORK/std"
           cp -R tools/ctgrind "$WORK/tools/ctgrind"
-          printf 'Workspace { members: ["std", "tools/ctgrind"] }\n' > "$WORK/workspace.blood"
+          printf 'Workspace { members: ["std", "tools/ctgrind"] }\n' > "$WORK/workspace.bld"
           (
             cd "$WORK"
             export BLOOD_STD_STORE=0

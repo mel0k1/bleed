@@ -26,12 +26,12 @@ Anything in this repository, including:
 
 - **Memory safety:** unsafe memory operations need `std.Unsafe`. Only `std`, the compiler and local packages that declare `ffi` can use it. Packages you download can't, even with `allow_ffi`, so their Blood code can't create or dereference arbitrary raw pointers. Safety also depends on the compiler, the runtime, `std`, LLVM and any native code you link.
 - **Known gaps:** the ownership checker is early pre-alpha and still accepts some unsafe programs. If safe code crashes or corrupts memory, please report it privately.
-- **Native code is trusted:** the compiler refuses a package you download if it needs a host service, such as files or the network, or native code that you haven't granted. In your own workspace, `caps` limits a package only if that package's own `package.blood` sets it, and it doesn't limit services that a caller passes in. `allow_ffi: true` lets a package run native code with all of your program's privileges. It is not a sandbox. Running native code or registering callbacks without permission is a vulnerability.
-- **Build cache:** don't use a `.blood/` folder that came with a repository you don't trust; delete it and let Blood rebuild it. Projects made with `blood new` keep `.blood/` out of Git.
+- **Native code is trusted:** the compiler refuses a package you download if it needs a host service, such as files or the network, or native code that you haven't granted. In your own workspace, `caps` limits a package only if that package's own `package.bld` sets it, and it doesn't limit services that a caller passes in. `allow_ffi: true` lets a package run native code with all of your program's privileges. It is not a sandbox. Running native code or registering callbacks without permission is a vulnerability.
+- **Build cache:** don't use a `.bld/` folder that came with a repository you don't trust; delete it and let Blood rebuild it. Projects made with `blood new` keep `.bld/` out of Git.
 - **Contracts:** `requires` and `ensures` are checked while the program runs. They are not proofs.
 - **Hash maps:** use `std.SecureMap` for untrusted keys. `std.Map` has a predictable hash.
 - **Windows** support is experimental throughout `0.x`.
-- **Command log:** `~/.blood/calls.jsonl` is off unless you set `BLOOD_CALLS`, and Blood never sends it anywhere. When on, it records Blood's arguments, paths, timings, test failures, hostname and agent session ID.
+- **Command log:** `~/.bld/calls.jsonl` is off unless you set `BLOOD_CALLS`, and Blood never sends it anywhere. When on, it records Blood's arguments, paths, timings, test failures, hostname and agent session ID.
 
 ## Cryptography and TLS
 

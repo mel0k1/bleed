@@ -53,14 +53,14 @@
 @font-face { font-family: "Anton Fallback"; src: local("Impact"), local("Haettenschweiler"), local("Arial Narrow Bold"); size-adjust: 98.9%; ascent-override: 98%; descent-override: 18%; line-gap-override: 0%; }
 /* The sheet's material is blood-lang.org's: a warm ink-black ground, one printed crimson, and two
    layers of coarse grain over everything. */
-html:has(.blood-sheet), body:has(.blood-sheet) {
+html:has(.bld-sheet), body:has(.bld-sheet) {
   background: #0a0a0a;
   color: #fff;
   color-scheme: dark;
   margin: 0;
 }
 
-.blood-sheet {
+.bld-sheet {
   --bs-text: "OpenMono Kinky", "OpenMono Kinky Fallback", "Open Mono", "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --bs-wordmark: "Anton", Impact, "Arial Narrow Bold", sans-serif;
   --bs-ground: #0a0a0a;
@@ -83,17 +83,17 @@ html:has(.blood-sheet), body:has(.blood-sheet) {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-.blood-sheet * { box-sizing: border-box; }
+.bld-sheet * { box-sizing: border-box; }
 /* Ligatures are for code. Prose, labels and commands keep every character its own. Code is set
    in the sheet's face like everything else (the site's base style would hand it another). */
-.blood-sheet { font-variant-ligatures: none; font-feature-settings: "calt" 0; }
-.blood-sheet :is(pre, code) {
+.bld-sheet { font-variant-ligatures: none; font-feature-settings: "calt" 0; }
+.bld-sheet :is(pre, code) {
   font-family: var(--bs-text);
   font-variant-ligatures: contextual common-ligatures; font-feature-settings: "calt" 1;
 }
 /* The sheet's asides are set in the Italic: a note beside a line of code, a comment in one, the
    line under a chart. */
-.blood-sheet :is(.bs-anote, .bs-fn, .bs-foot-left, .tk-c) { font-style: italic; }
+.bld-sheet :is(.bs-anote, .bs-fn, .bs-foot-left, .tk-c) { font-style: italic; }
 /* The arrow after a link that leaves the page (sheet.tsx's OutArrow). Its box is 0.72 em square
    and its ink, three quarters of that, is as tall as a lowercase x and stands on the baseline. */
 .bs-out {
@@ -102,8 +102,8 @@ html:has(.blood-sheet), body:has(.blood-sheet) {
 }
 /* After a label that is a box of its own (a chart's detail link), it keeps a character's distance. */
 .bs-foot-detail > .bs-out { margin-left: calc(1ch + 0.08em); }
-.blood-sheet ::selection { background: var(--bs-red); color: #fff; }
-.blood-sheet a { color: #fff; text-decoration: none; }
+.bld-sheet ::selection { background: var(--bs-red); color: #fff; }
+.bld-sheet a { color: #fff; text-decoration: none; }
 
 .bs-main {
   width: min(100% - 48px, 66ch);
@@ -115,7 +115,7 @@ html:has(.blood-sheet), body:has(.blood-sheet) {
 /* Printed, not rendered (SheetInk): specks of worn ink multiplied over everything, and the
    paper's tooth screened faintly on top. Both lie on the sheet and scroll with it. The router
    mounts them once, around whichever page is showing, so they never blink between routes. */
-.blood-root { position: relative; overflow-x: clip; }
+.bld-root { position: relative; overflow-x: clip; }
 .bs-ink-defs { position: absolute; width: 0; height: 0; pointer-events: none; }
 .bs-ink-grain {
   position: absolute; inset: 0; z-index: 40; pointer-events: none;
@@ -291,7 +291,7 @@ html:has(.blood-sheet), body:has(.blood-sheet) {
 .bs-command:hover .bs-copy, .bs-command[data-copied] .bs-copy { opacity: .75; }
 
 .bs-section { margin-top: var(--bs-s5); }
-.blood-sheet pre {
+.bld-sheet pre {
   margin: 0; padding: 0; background: none; border: 0; border-radius: 0;
   overflow-x: auto; color: #e2e2e2;
   font: clamp(14px, 2vw, 17px)/1.8 var(--bs-text);
@@ -302,11 +302,11 @@ html:has(.blood-sheet), body:has(.blood-sheet) {
    crisp, calls a step whiter, types in a muted warm slate, literals in one warm paper tone,
    punctuation and comments stepped well back. */
 .bs-code { color: #f0f0f0; }
-.blood-sheet .tk-k { color: var(--bs-red); }
-.blood-sheet .tk-t { color: #a8a195; }
-.blood-sheet .tk-f, .blood-sheet .tk-a { color: #fff; }
-.blood-sheet .tk-s, .blood-sheet .tk-n { color: #d1bc8c; }
-.blood-sheet .tk-p, .blood-sheet .tk-c { color: #686868; }
+.bld-sheet .tk-k { color: var(--bs-red); }
+.bld-sheet .tk-t { color: #a8a195; }
+.bld-sheet .tk-f, .bld-sheet .tk-a { color: #fff; }
+.bld-sheet .tk-s, .bld-sheet .tk-n { color: #d1bc8c; }
+.bld-sheet .tk-p, .bld-sheet .tk-c { color: #686868; }
 
 .bs-steps {
   display: grid; grid-template-columns: minmax(0, 1fr);
@@ -333,7 +333,7 @@ html:has(.blood-sheet), body:has(.blood-sheet) {
 .bs-copyright a { color: inherit; text-decoration: underline rgba(255, 255, 255, .2); text-underline-offset: 2px; }
 
 @media (max-width: 600px) {
-  .blood-sheet { --bs-s4: 48px; --bs-s5: 80px; }
+  .bld-sheet { --bs-s4: 48px; --bs-s5: 80px; }
   .bs-main { width: min(100% - 32px, 760px); }
 }
 @media (max-width: 380px) { .bs-tabs { justify-content: space-between; gap: 12px; } }
@@ -1349,7 +1349,7 @@ html:has(.blood-sheet), body:has(.blood-sheet) {
 .bs-full .bs-wide-main * { border-width: 0 !important; }
 /* No focus boxes, ever. A control reached with the keyboard lights up instead: a link or a
    button turns white, a tab's label brightens. */
-.blood-sheet :is(a, button, [role="tab"], [role="radio"]):is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; }
+.bld-sheet :is(a, button, [role="tab"], [role="radio"]):is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; }
 .bs-full :is(a, button):not([role="tab"]):focus-visible { color: #fff !important; }
 .bs-full [role="tab"]:focus-visible:not([aria-selected="true"]) { color: #c4c4c4 !important; }
 
@@ -1569,7 +1569,7 @@ a.bs-lockup:hover, a.bs-lockup:focus-visible { color: #f23652 !important; }
 
 /* /bgrep body blocks */
 .bs-full .bg-verify-head { padding: 0 0 0.8em; color: var(--bs-ink-3); }
-.bs-full.blood-sheet pre.bg-verify-code { padding: 0; line-height: var(--bs-lh); }
+.bs-full.bld-sheet pre.bg-verify-code { padding: 0; line-height: var(--bs-lh); }
 .bs-full .bg-chips { gap: 0.35em 1.4em; }
 .bs-full .bg-chips code { padding: 0; color: #e6e6e6; }
 .bs-full .bg-caveats > div { grid-template-columns: 20ch minmax(0, 1fr); gap: 0 20px; padding: 0 0 0.9em; line-height: var(--bs-lh); }
@@ -1642,9 +1642,9 @@ a.bs-lockup:hover, a.bs-lockup:focus-visible { color: #f23652 !important; }
   opacity: 0.68; transition: opacity 0.2s ease;
 }
 .bs-full .bs-sig-link:hover .bs-sig-mark { opacity: 1; }
-.blood-sheet .bs-colophon { color: #5c5c5c; text-wrap: balance; }
-.blood-sheet .bs-colophon a { color: #6e6e6e; text-decoration: none; transition: color 0.16s ease; }
-.blood-sheet .bs-colophon a:hover, .blood-sheet .bs-colophon a:focus-visible { color: #e6e6e6 !important; }
+.bld-sheet .bs-colophon { color: #5c5c5c; text-wrap: balance; }
+.bld-sheet .bs-colophon a { color: #6e6e6e; text-decoration: none; transition: color 0.16s ease; }
+.bld-sheet .bs-colophon a:hover, .bld-sheet .bs-colophon a:focus-visible { color: #e6e6e6 !important; }
 
 /* Hero ink water (InkFieldBg): it bleeds from the viewport's left edge behind the hero, pooled
    around the drop, and thins out to the bare ground before the hero ends. */
@@ -1999,22 +1999,22 @@ a.bs-lockup:hover, a.bs-lockup:focus-visible { color: #f23652 !important; }
   position: fixed; top: 20px; right: 24px; z-index: 40;
   display: inline-flex; align-items: center; gap: 14px;
 }
-.blood-sheet .bs-corner-btn {
+.bld-sheet .bs-corner-btn {
   appearance: none; background: none; border: 0; padding: 4px; margin: -4px;
   display: inline-flex; align-items: center; justify-content: center;
   color: #5a5a5a; cursor: pointer; text-decoration: none;
   transition: color 0.16s ease, opacity 0.16s ease;
 }
-.blood-sheet .bs-corner-btn:hover { color: #e6e6e6 !important; }
-.blood-sheet .bs-corner-drop:hover { color: var(--bs-red) !important; }
+.bld-sheet .bs-corner-btn:hover { color: #e6e6e6 !important; }
+.bld-sheet .bs-corner-drop:hover { color: var(--bs-red) !important; }
 .bs-corner-btn[data-muted] { color: #3a3a3a; }
 .bs-corner-rule { flex: none; width: 1px; height: 12px; background: #262626; }
-.blood-sheet .bs-corner-link {
+.bld-sheet .bs-corner-link {
   gap: 7px; padding: 4px 2px; margin: -4px 0;
   font-family: var(--bs-text); font-size: 12px; letter-spacing: 0.02em;
   border: 0; color: #7a7a7a; background: none;
 }
-.blood-sheet .bs-corner-link:hover {
+.bld-sheet .bs-corner-link:hover {
   color: #f0f0f0 !important;
 }
 /* Kawaii: the hairline turns a soft pink stitch between the enamel pins. */
@@ -2314,10 +2314,10 @@ html[data-groove="2"] .rd-tab-bar:nth-child(7) .rd-ink-bar { animation-delay: 13
    ================================================================================================== */
 
 /* Touch: no grey flash, no double-tap zoom wait, and a press dips a pixel like the stamps do. */
-.blood-sheet :is(a, button, [role="tab"], [role="radio"], [role="button"], .bs-command, .bg-verify, .sl-bytes) {
+.bld-sheet :is(a, button, [role="tab"], [role="radio"], [role="button"], .bs-command, .bg-verify, .sl-bytes) {
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-.blood-sheet :is(button, [role="tab"], [role="radio"], .bg-facts a):active { transform: translateY(1px); }
+.bld-sheet :is(button, [role="tab"], [role="radio"], .bg-facts a):active { transform: translateY(1px); }
 /* Without a pointer to hover, "copy" is always in sight. */
 @media (hover: none) {
   .bs-full .bs-copy { opacity: 0.82; }
@@ -2325,7 +2325,7 @@ html[data-groove="2"] .rd-tab-bar:nth-child(7) .rd-ink-bar { animation-delay: 13
 /* A thumb gets a forty-pixel target around the same small ink. */
 @media (pointer: coarse) {
   .bs-corner { gap: 22px; }
-  .blood-sheet .bs-corner-btn { padding: 12px; margin: -12px; }
+  .bld-sheet .bs-corner-btn { padding: 12px; margin: -12px; }
 }
 
 /* Narrow desktop: the rail and the gap give way smoothly, meeting the desktop values at 1180px and

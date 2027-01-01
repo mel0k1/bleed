@@ -14,7 +14,7 @@ root from the current directory, or pass `--repo DIR`):
 
 ```sh
 # Run unit tests (including CLI, raw-byte OsPath, redaction, and schema checks)
-blood test apps/bdev/bench/tui_stack/tui_stack_tests.blood
+blood test apps/bdev/bench/tui_stack/tui_stack_tests.bld
 
 # Build blood-dev once, then preview planned configuration without building
 blood build --dev bdev.main -o /tmp/blood-dev

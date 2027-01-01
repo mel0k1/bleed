@@ -9,7 +9,7 @@ WebSocket handshakes use `std.crypto` even without TLS.
 
 ## HTTP/1.1 client
 
-Run `blood pkg add http`, paste the lines it prints into the `deps` and `grants` lists in `package.blood` (in a workspace, `grants` go in `workspace.blood`), then run `blood pkg lock`. [Packages](../../docs/guide/packages.md) explains them.
+Run `blood pkg add http`, paste the lines it prints into the `deps` and `grants` lists in `package.bld` (in a workspace, `grants` go in `workspace.bld`), then run `blood pkg lock`. [Packages](../../docs/guide/packages.md) explains them.
 
 This program prints a GitHub repository's star count, and its test runs the same code without the network:
 

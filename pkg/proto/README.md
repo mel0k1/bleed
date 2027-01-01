@@ -156,7 +156,7 @@ both packed and unpacked values regardless of the schema's encoding preference.
 Open enums emit `Unknown(i32)` and an explicit `impl std.Default` (Blood does not derive
 `Default` on enums). Nested messages use `r.child` + `Type.merge_reader` so repeated
 occurrences merge. Map entries use a child reader and supply defaults for missing keys
-(field 1) and values (field 2). The [generated codec tests](../../apps/bproto/generated_tests.blood)
+(field 1) and values (field 2). The [generated codec tests](../../apps/bproto/generated_tests.bld)
 check these rules against exact wire vectors.
 
 ## Tests

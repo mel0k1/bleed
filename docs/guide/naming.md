@@ -24,7 +24,7 @@ says whether a call reads, copies, changes, or takes the receiver. Omit `_exn`,
 `io_`, and `_async`; `fails` and `needs` show them.
 
 Use snake_case for files, functions, and fields, UpperCamel for types and
-variants, kebab-case for app folders and app package names, and `*_tests.blood`
+variants, kebab-case for app folders and app package names, and `*_tests.bld`
 for tests.
 
 ## Ownership and conversion

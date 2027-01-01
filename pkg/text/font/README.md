@@ -3,7 +3,7 @@
 Early pre-alpha TrueType and OpenType parsing in pure Blood: zero FFI, zero `unsafe`, `caps: []`,
 no dependencies beyond `std`. `Face.from_bytes` is zero-copy over the caller's `[u8]`, and
 `Scratch` holds reusable buffers for steady-state outline extraction. Verification of
-zero-allocation paths uses `@budget(max_heap_allocs: 0)` in `glyf_tests.blood`.
+zero-allocation paths uses `@budget(max_heap_allocs: 0)` in `glyf_tests.bld`.
 
 ## Usage
 
@@ -145,8 +145,8 @@ prefer `glyf`+`loca` over `hvgl`, then `hvgl` over bitmap-only tables):
 Three existing in-tree font readers are intentionally left untouched for now
 and will be migrated onto `pkg/text/font` and retired in follow-up PRs:
 
-- `pkg/math/tex/sfnt.blood`: SFNT and table reader.
-- `pkg/vt/protocol/glyph.blood`: standalone simple-`glyf` protocol decoder; keeps its own
+- `pkg/math/tex/sfnt.bld`: SFNT and table reader.
+- `pkg/vt/protocol/glyph.bld`: standalone simple-`glyf` protocol decoder; keeps its own
   no-instructions, no-composites and protocol-limit policy at its boundary once a standalone
   simple-`glyf` hook is exposed.
-- `pkg/ui/terminal/glyph_raster.blood`: simple-`glyf` rasterizer.
+- `pkg/ui/terminal/glyph_raster.bld`: simple-`glyf` rasterizer.

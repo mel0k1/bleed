@@ -10,7 +10,7 @@ From the repository root (after `blood load .`):
 
 ```sh
 blood check bench/everyday/todobackend/
-blood test bench/everyday/todobackend/todobackend_tests.blood
+blood test bench/everyday/todobackend/todobackend_tests.bld
 blood lint --json bench/everyday/todobackend/
 blood build --dev bench.everyday.todobackend.main -o /tmp/todobackend
 /tmp/todobackend

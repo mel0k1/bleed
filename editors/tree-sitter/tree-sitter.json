@@ -5,7 +5,7 @@
       "name": "blood",
       "camelcase": "Blood",
       "title": "Blood",
-      "scope": "source.blood",
+      "scope": "source.bld",
       "file-types": [
         "blood"
       ],

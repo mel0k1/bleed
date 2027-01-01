@@ -17,17 +17,17 @@ Pure-Blood, zero-`unsafe`, zero-FFI bounded generic caches (`Lru`, `Cache`, `Sha
 
 ## Files
 
-- `types.blood` — `Config`, `Policy`, `Stats`, `Error`, `MAX_ENTRIES`, `MAX_SHARDS`, and direct-tagged hash table helpers
-- `lru.blood` - `Lru<K, V>` exact `O(1)` bounded LRU cache (plus borrowed-key `get_str` / `put_str` helpers; `get_str` clones `V` on hits without allocating the key, and `put_str` allocates an owned key only on misses)
-- `sketch.blood` — cache-line-blocked 4-bit Count-Min Sketch with periodic halving
-- `cache.blood` — `Cache<K, V>` (LRU & W-TinyLFU, weighted eviction, TTL/TTI/per-entry expiration)
-- `sharded.blood` — `ShardedLru<K, V>` and `ShardedCache<K, V>` concurrent 128-byte-padded sharded caches
-- `loading.blood` — `Loading<K, V, E>`, `Loading.Config`, and `Loading.Stats` (single-flight loading cache with SWR and negative-cache backoff)
-- `lru_tests.blood` — unit, edge-case, collision-stress, `O(N)` reference-model differential, and `Shared<Mutex<Lru>>` concurrency tests
-- `cache_tests.blood` — unit, weighted, TTL/TTI/custom-TTL, backwards-clock/`u64.MAX`, W-TinyLFU quality, `O(N)` reference-model differential, and `Shared<Mutex<Cache>>` concurrency tests
-- `sharded_tests.blood` — shard-bound validation and multi-threaded `ShardedLru` / `ShardedCache` concurrency tests
-- `loading_tests.blood` and `loading_backoff_tests.blood` - single-flight, SWR, backoff and eviction
-- `weight_overflow_tests.blood` - weight-accounting tests near `std.u64.MAX` under `Policy.Lru` and `Policy.TinyLfu`
+- `types.bld` — `Config`, `Policy`, `Stats`, `Error`, `MAX_ENTRIES`, `MAX_SHARDS`, and direct-tagged hash table helpers
+- `lru.bld` - `Lru<K, V>` exact `O(1)` bounded LRU cache (plus borrowed-key `get_str` / `put_str` helpers; `get_str` clones `V` on hits without allocating the key, and `put_str` allocates an owned key only on misses)
+- `sketch.bld` — cache-line-blocked 4-bit Count-Min Sketch with periodic halving
+- `cache.bld` — `Cache<K, V>` (LRU & W-TinyLFU, weighted eviction, TTL/TTI/per-entry expiration)
+- `sharded.bld` — `ShardedLru<K, V>` and `ShardedCache<K, V>` concurrent 128-byte-padded sharded caches
+- `loading.bld` — `Loading<K, V, E>`, `Loading.Config`, and `Loading.Stats` (single-flight loading cache with SWR and negative-cache backoff)
+- `lru_tests.bld` — unit, edge-case, collision-stress, `O(N)` reference-model differential, and `Shared<Mutex<Lru>>` concurrency tests
+- `cache_tests.bld` — unit, weighted, TTL/TTI/custom-TTL, backwards-clock/`u64.MAX`, W-TinyLFU quality, `O(N)` reference-model differential, and `Shared<Mutex<Cache>>` concurrency tests
+- `sharded_tests.bld` — shard-bound validation and multi-threaded `ShardedLru` / `ShardedCache` concurrency tests
+- `loading_tests.bld` and `loading_backoff_tests.bld` - single-flight, SWR, backoff and eviction
+- `weight_overflow_tests.bld` - weight-accounting tests near `std.u64.MAX` under `Policy.Lru` and `Policy.TinyLfu`
 
 ## Choosing a Type & Policy
 

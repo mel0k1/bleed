@@ -172,9 +172,9 @@ function suppressionTargets(frame) {
 }
 
 // Suppress Blood's internal caret/selection/preedit marks for the focused single-line textField
-// (tagged `QUAD_FIELD_MARK` by `emit_paint_rect(..., own_clip = true)` in paint_rect.blood, on
+// (tagged `QUAD_FIELD_MARK` by `emit_paint_rect(..., own_clip = true)` in paint_rect.bld, on
 // the matching overlay layer) and the focus-ring quad when focus came from a pointer
-// (`gpu_encode.blood:449-461`: same overlay bit, clear fill, 1.5 pt border, outset 3.5 pt on all
+// (`gpu_encode.bld:449-461`: same overlay bit, clear fill, 1.5 pt border, outset 3.5 pt on all
 // four sides, radii >= 3.5 pt, zero shadow, no frost).
 export function isSuppressedQuad(data, p, field, pointerFocus = null) {
   const kind = data.getUint32(p + QUAD.kind, true)
@@ -709,7 +709,7 @@ function createStrokePainter(ctx, frame, data, fbClipCount) {
     const dashed = (caps & CAP_DASH) !== 0 && Number.isFinite(period) && period > 0.01
     const duty = dashed ? Math.min(255, dutyQ8) / 255 : 1
     // lenPt === 0 gives fract(0) = 0 <= duty in stroke_fs (solid); substituting 0 for non-finite
-    // lenPt is defensive normalization matching pkg/ui/inspect/layout_lint.blood (WGSL stroke_fs
+    // lenPt is defensive normalization matching pkg/ui/inspect/layout_lint.bld (WGSL stroke_fs
     // uses raw end_w.w).
     const useLen = Number.isFinite(lenPt) ? lenPt : 0
     const activeDash = dashed && useLen !== 0 && duty < 1

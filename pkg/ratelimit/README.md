@@ -70,13 +70,13 @@ match lim.reserve_n(now_ns, 2, 50 * ratelimit.NS_PER_MS) {
 
 ## Files
 
-- `types.blood` — `Rate`, `Config`, `KeyedConfig`, `Error`, `Decision`, `Reservation`, `ReserveDecision`
-- `math.blood` — exact 128-bit rational nanosecond arithmetic, `RateParams`, `BucketState`
-- `limiter.blood` — `Limiter`
-- `atomic.blood` — lock-free `AtomicLimiter`
-- `keyed.blood` — `KeyedLimiter<K>`
-- `sharded.blood` — `Shard<K>` and `ShardedKeyedLimiter<K>`
-- `limiter_tests.blood`, `atomic_tests.blood`, `keyed_tests.blood`, `model_tests.blood` — unit, overflow, zero-alloc `@budget`, threaded contention, and `pkg/verify` exhaustive model, differential property, and Wing–Gong linearizability tests
+- `types.bld` — `Rate`, `Config`, `KeyedConfig`, `Error`, `Decision`, `Reservation`, `ReserveDecision`
+- `math.bld` — exact 128-bit rational nanosecond arithmetic, `RateParams`, `BucketState`
+- `limiter.bld` — `Limiter`
+- `atomic.bld` — lock-free `AtomicLimiter`
+- `keyed.bld` — `KeyedLimiter<K>`
+- `sharded.bld` — `Shard<K>` and `ShardedKeyedLimiter<K>`
+- `limiter_tests.bld`, `atomic_tests.bld`, `keyed_tests.bld`, `model_tests.bld` — unit, overflow, zero-alloc `@budget`, threaded contention, and `pkg/verify` exhaustive model, differential property, and Wing–Gong linearizability tests
 
 ## Verification
 

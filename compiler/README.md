@@ -15,6 +15,6 @@ Blood's compiler, written in Blood. To change it, follow the [compiler workflow]
 
 ## Quick check
 
-- Change syntax: see `syntax/` and run `blood test compiler/syntax/parse_expr_tests.blood` and `blood test compiler/syntax/editor_drift_tests.blood`.
-- Change ownership: see `own/` and run `blood test compiler/own/strict_tests.blood`.
+- Change syntax: see `syntax/` and run `blood test compiler/syntax/parse_expr_tests.bld` and `blood test compiler/syntax/editor_drift_tests.bld`.
+- Change ownership: see `own/` and run `blood test compiler/own/strict_tests.bld`.
 - Build a development compiler: `blood build --dev blood.drive.main -o /tmp/blood-new`.

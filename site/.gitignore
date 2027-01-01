@@ -1,5 +1,5 @@
 dist/
 target/
-.blood-web/
-.blood/
+.bld-web/
+.bld/
 .thermite/

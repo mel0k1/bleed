@@ -4873,7 +4873,7 @@ static int test_card_pixel_snap(void) {
     CHECK(range.size.width == (uint32_t)(53 - (-27) + 16)); // ceil(52.5) = 53
     CHECK(range.size.height == (uint32_t)(0 - (-54) + 16)); // ceil(-0.7875) = 0
 
-    // 4. vk_prepare_text shifts icons and re-bases encode.blood-shifted TextRuns to the
+    // 4. vk_prepare_text shifts icons and re-bases encode.bld-shifted TextRuns to the
     //    same snapped origin (26/s, 53/s), matching direct-draw glyph pixel snapping.
     int saved_calls = g_text_prepare_calls;
     bool saved_ok = g_text_ok, saved_lost = g_text_device_lost, saved_saw = saw_icon;

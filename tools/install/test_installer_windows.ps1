@@ -27,7 +27,7 @@
          v1 bin\blood.exe is running AND holding real Win32 CreateFileMappingW/MapViewOfFile
          locks inside BOTH share\blood\std-store-<v1>\k2-std\<key>\test.pack AND legacy
          share\blood\std-store\k2-std\<key>\test.pack (plus v2 slot reuse while v2 pack is mapped).
-      7. Mapped-store-resilient uninstall.ps1: preserves .blood-install-manifest.json and
+      7. Mapped-store-resilient uninstall.ps1: preserves .bld-install-manifest.json and
          uninstall.ps1 when DeferredCount > 0 (clean retry after unlock!), preserves non-owned
          user files AND non-owned share\blood\std-store-* dirs, refuses portable-zip fallthrough,
          respects path_updated=false gating, and leaves real HKCU\Environment\Path untouched.
@@ -736,7 +736,7 @@ public static class BloodInstallerTestSparse {
     New-Item -ItemType Directory -Force -Path $linkedBin | Out-Null
     $linkedIntact = Join-Path $linkedTarget "intact.txt"
     $linkedBinExe = Join-Path $linkedBin "blood.exe"
-    $linkedManifest = Join-Path $linkedTarget ".blood-install-manifest.json"
+    $linkedManifest = Join-Path $linkedTarget ".bld-install-manifest.json"
     $linkedUninstall = Join-Path $linkedTarget "uninstall.ps1"
     [System.IO.File]::WriteAllText($linkedIntact, "keep-intact")
     [System.IO.File]::WriteAllText($linkedBinExe, "keep-exe")
@@ -781,7 +781,7 @@ public static class BloodInstallerTestSparse {
     New-Item -ItemType Directory -Force -Path $blankBin | Out-Null
     $blankExe = Join-Path $blankBin "blood.exe"
     [System.IO.File]::WriteAllText($blankExe, "keep-owned-exe")
-    $blankManifest = Join-Path $blankRoot ".blood-install-manifest.json"
+    $blankManifest = Join-Path $blankRoot ".bld-install-manifest.json"
     $blankManifestObj = [ordered]@{
         schema_version = 1
         product = "blood"
@@ -872,7 +872,7 @@ public static class BloodInstallerTestSparse {
     Assert-True (Test-BloodUninstallBloodBinaryRelPath -RelativePath "bin\blood-0.0.21.exe") "Blood binary classifier accepts versioned bin\blood-0.0.21.exe"
     Assert-True (Test-BloodUninstallBloodBinaryRelPath -RelativePath "bin\.blood.old-20261212T010203456Z.exe") "Blood binary classifier accepts blood.exe tombstone"
     Assert-True (Test-BloodUninstallBloodBinaryRelPath -RelativePath "bin\.blood.old-20261212T010203456Z-abcdef.exe") "Blood binary classifier accepts suffixed blood.exe tombstone"
-    Assert-True (Test-BloodUninstallBloodBinaryRelPath -RelativePath "bin\.blood-0.0.21.old-20261212T010203456Z.exe") "Blood binary classifier accepts versioned blood.exe tombstone"
+    Assert-True (Test-BloodUninstallBloodBinaryRelPath -RelativePath "bin\.bld-0.0.21.old-20261212T010203456Z.exe") "Blood binary classifier accepts versioned blood.exe tombstone"
     Assert-True (-not (Test-BloodUninstallBloodBinaryRelPath -RelativePath "bin\bdev.exe")) "Blood binary classifier rejects bin\bdev.exe"
     Assert-True (-not (Test-BloodUninstallBloodBinaryRelPath -RelativePath "bin\sub\blood.exe")) "Blood binary classifier rejects nested bin\sub\blood.exe"
     Assert-True (-not (Test-BloodUninstallBloodBinaryRelPath -RelativePath "blood.exe")) "Blood binary classifier rejects root-level blood.exe"
@@ -880,7 +880,7 @@ public static class BloodInstallerTestSparse {
     Assert-True (-not (Test-BloodUninstallBloodBinaryRelPath -RelativePath "bin\.notes.old-draft")) "Blood binary classifier rejects unrelated dotfile"
     Assert-True (-not (Test-BloodUninstallBloodBinaryRelPath -RelativePath "")) "Blood binary classifier rejects empty path"
     Assert-True (Test-BloodUninstallBloodBinaryTombstoneRelPath -RelativePath "bin\.blood.old-20261212T010203456Z.exe") "Blood binary tombstone classifier accepts blood.exe tombstone"
-    Assert-True (Test-BloodUninstallBloodBinaryTombstoneRelPath -RelativePath "bin\.blood-0.0.21.old-20261212T010203456Z-abcdef.exe") "Blood binary tombstone classifier accepts suffixed versioned tombstone"
+    Assert-True (Test-BloodUninstallBloodBinaryTombstoneRelPath -RelativePath "bin\.bld-0.0.21.old-20261212T010203456Z-abcdef.exe") "Blood binary tombstone classifier accepts suffixed versioned tombstone"
     Assert-True (-not (Test-BloodUninstallBloodBinaryTombstoneRelPath -RelativePath "bin\blood.exe")) "Blood binary tombstone classifier rejects live bin\blood.exe"
     Assert-True (-not (Test-BloodUninstallBloodBinaryTombstoneRelPath -RelativePath "bin\.bdev.old-20261212T010203456Z.exe")) "Blood binary tombstone classifier rejects bdev tombstone"
 
@@ -1130,7 +1130,7 @@ public static class BloodInstallerTestSparse {
                 owned_dirs = @()
                 owned_tombstones = @()
             }
-            [System.IO.File]::WriteAllText((Join-Path $badSlotRoot ".blood-install-manifest.json"), ($badSlotManifest | ConvertTo-Json -Depth 4))
+            [System.IO.File]::WriteAllText((Join-Path $badSlotRoot ".bld-install-manifest.json"), ($badSlotManifest | ConvertTo-Json -Depth 4))
             $badSlotThrew = $false
             try {
                 [void](Invoke-BloodUninstall -InstallRoot $badSlotRoot -EnvRegistrySubKey $badSlotRegSubKey)
@@ -1153,7 +1153,7 @@ public static class BloodInstallerTestSparse {
             @{ Json = "true"; Pattern = 'is empty or not a JSON object' },
             @{ Json = '{"product":["blood"]}'; Pattern = 'unexpected manifest product' }
         )) {
-            [System.IO.File]::WriteAllText((Join-Path $badSlotRoot ".blood-install-manifest.json"), $badJsonCase.Json)
+            [System.IO.File]::WriteAllText((Join-Path $badSlotRoot ".bld-install-manifest.json"), $badJsonCase.Json)
             $badJsonThrew = $false
             try {
                 [void](Invoke-BloodUninstall -InstallRoot $badSlotRoot -EnvRegistrySubKey $badSlotRegSubKey)
@@ -1168,7 +1168,7 @@ public static class BloodInstallerTestSparse {
             @{ Label = "array"; Json = '{"product":"blood","path_updated":true,"std_store_slot":["std-store-ok"],"owned_files":["bin\\blood.exe"],"owned_dirs":[],"owned_tombstones":[]}' },
             @{ Label = "null"; Json = '{"product":"blood","path_updated":true,"std_store_slot":null,"owned_files":["bin\\blood.exe"],"owned_dirs":[],"owned_tombstones":[]}' }
         )) {
-            [System.IO.File]::WriteAllText((Join-Path $badSlotRoot ".blood-install-manifest.json"), $nonStrSlotCase.Json)
+            [System.IO.File]::WriteAllText((Join-Path $badSlotRoot ".bld-install-manifest.json"), $nonStrSlotCase.Json)
             $badSlotNonStrThrew = $false
             try {
                 [void](Invoke-BloodUninstall -InstallRoot $badSlotRoot -EnvRegistrySubKey $badSlotRegSubKey)
@@ -1201,7 +1201,7 @@ public static class BloodInstallerTestSparse {
             owned_dirs = @()
             owned_tombstones = @()
         }
-        [System.IO.File]::WriteAllText((Join-Path $badSlotRoot ".blood-install-manifest.json"), ($dirFileManifest | ConvertTo-Json -Depth 4))
+        [System.IO.File]::WriteAllText((Join-Path $badSlotRoot ".bld-install-manifest.json"), ($dirFileManifest | ConvertTo-Json -Depth 4))
         $dirFileThrew = $false
         try {
             [void](Invoke-BloodUninstall -InstallRoot $badSlotRoot -EnvRegistrySubKey $badSlotRegSubKey)
@@ -1222,7 +1222,7 @@ public static class BloodInstallerTestSparse {
             schema_version = 1; product = "blood"; version = "0.0.1"; path_updated = $true
             owned_files = @("bin\blood.exe"); owned_dirs = @(); owned_tombstones = @(".LICENSE.old-20261212T010203456Z")
         }
-        [System.IO.File]::WriteAllText((Join-Path $badSlotRoot ".blood-install-manifest.json"), ($dirTombManifest | ConvertTo-Json -Depth 4))
+        [System.IO.File]::WriteAllText((Join-Path $badSlotRoot ".bld-install-manifest.json"), ($dirTombManifest | ConvertTo-Json -Depth 4))
         $dirTombThrew = $false
         try {
             [void](Invoke-BloodUninstall -InstallRoot $badSlotRoot -EnvRegistrySubKey $badSlotRegSubKey)
@@ -1240,7 +1240,7 @@ public static class BloodInstallerTestSparse {
             schema_version = 1; product = "blood"; version = "0.0.1"; path_updated = $true
             owned_files = @(); owned_dirs = @("bin"); owned_tombstones = @()
         }
-        [System.IO.File]::WriteAllText((Join-Path $badSlotRoot ".blood-install-manifest.json"), ($binOnlyManifest | ConvertTo-Json -Depth 4))
+        [System.IO.File]::WriteAllText((Join-Path $badSlotRoot ".bld-install-manifest.json"), ($binOnlyManifest | ConvertTo-Json -Depth 4))
         $binOnlyThrew = $false
         try {
             [void](Invoke-BloodUninstall -InstallRoot $badSlotRoot -EnvRegistrySubKey $badSlotRegSubKey)
@@ -1274,7 +1274,7 @@ public static class BloodInstallerTestSparse {
                 owned_dirs = $ancCase.Dirs
                 owned_tombstones = $ancCase.Tombs
             }
-            [System.IO.File]::WriteAllText((Join-Path $badSlotRoot ".blood-install-manifest.json"), ($ancManifest | ConvertTo-Json -Depth 4))
+            [System.IO.File]::WriteAllText((Join-Path $badSlotRoot ".bld-install-manifest.json"), ($ancManifest | ConvertTo-Json -Depth 4))
             $ancThrew = $false
             try {
                 [void](Invoke-BloodUninstall -InstallRoot $badSlotRoot -EnvRegistrySubKey $badSlotRegSubKey)
@@ -1315,7 +1315,7 @@ public static class BloodInstallerTestSparse {
                 schema_version = 1; product = "blood"; version = "0.0.1"; std_store_slot = $ancSlot; path_updated = $true
                 owned_files = $ueFiles; owned_dirs = $ueDirs; owned_tombstones = $ueTombs
             }
-            [System.IO.File]::WriteAllText((Join-Path $badSlotRoot ".blood-install-manifest.json"), ($ueManifest | ConvertTo-Json -Depth 4))
+            [System.IO.File]::WriteAllText((Join-Path $badSlotRoot ".bld-install-manifest.json"), ($ueManifest | ConvertTo-Json -Depth 4))
             $ueThrew = $false
             try {
                 [void](Invoke-BloodUninstall -InstallRoot $badSlotRoot -EnvRegistrySubKey $badSlotRegSubKey)
@@ -1334,7 +1334,7 @@ public static class BloodInstallerTestSparse {
             owned_files = @("bin\blood.exe", "uninstall.ps1"); owned_dirs = @(); owned_tombstones = @()
         }
         Copy-Item -LiteralPath $uninstallScript -Destination (Join-Path $badSlotRoot "uninstall.ps1")
-        [System.IO.File]::WriteAllText((Join-Path $badSlotRoot ".blood-install-manifest.json"), ($quietManifest | ConvertTo-Json -Depth 4))
+        [System.IO.File]::WriteAllText((Join-Path $badSlotRoot ".bld-install-manifest.json"), ($quietManifest | ConvertTo-Json -Depth 4))
         $quietRun = Invoke-PwshSubprocess -Arguments @("-File", (Join-Path $badSlotRoot "uninstall.ps1"), "-InstallRoot", $badSlotRoot, "-EnvRegistrySubKey", $badSlotRegSubKey)
         $quietOut = ConvertTo-NormalizedProcessOutput ($quietRun.Stdout + $quietRun.Stderr)
         Assert-True ($quietRun.ExitCode -eq 0 -and ($quietOut -match 'Removed Blood bin entry from user PATH') -and ($quietOut -notmatch 'WM_SETTINGCHANGE')) "Non-Environment subkey uninstall logs PATH removal without claiming WM_SETTINGCHANGE broadcast"
@@ -1373,7 +1373,7 @@ public static class BloodInstallerTestSparse {
     $rpTarget = Join-Path $WorkDir "rp-manifest-target"
     New-Item -ItemType Directory -Force -Path $rpRoot, $rpTarget | Out-Null
     [System.IO.File]::WriteAllText((Join-Path $rpTarget "secret.txt"), "secret")
-    $rpManifest = Join-Path $rpRoot ".blood-install-manifest.json"
+    $rpManifest = Join-Path $rpRoot ".bld-install-manifest.json"
     & $env:ComSpec /c "mklink /J `"$rpManifest`" `"$rpTarget`"" | Out-Null
     try {
         $rpEnumThrew = $false
@@ -1403,7 +1403,7 @@ public static class BloodInstallerTestSparse {
     $ciTomb = Join-Path $ciBin ".BLOOD.OLD-20261212T010203456Z.EXE"
     [System.IO.File]::WriteAllText($ciTomb, "old")
     Copy-Item -LiteralPath $uninstallScript -Destination (Join-Path $ciRoot "uninstall.ps1")
-    [System.IO.File]::WriteAllText((Join-Path $ciRoot ".blood-install-manifest.json"), ([ordered]@{
+    [System.IO.File]::WriteAllText((Join-Path $ciRoot ".bld-install-manifest.json"), ([ordered]@{
         schema_version = 1; product = "blood"; version = "0.0.1"; path_updated = $false
         owned_files = @("bin\blood.exe", "uninstall.ps1"); owned_dirs = @(); owned_tombstones = @()
     } | ConvertTo-Json -Depth 4))
@@ -1416,7 +1416,7 @@ public static class BloodInstallerTestSparse {
     $ubSlot = "std-store-0.0.1-abcdef012345"
     $ubSlotDir = Join-Path $ubRoot "share\blood\$ubSlot"
     $ubPtr = Join-Path $ubRoot "share\blood\std-store.current"
-    $ubManifest = Join-Path $ubRoot ".blood-install-manifest.json"
+    $ubManifest = Join-Path $ubRoot ".bld-install-manifest.json"
     $ubUninstall = Join-Path $ubRoot "uninstall.ps1"
     New-Item -ItemType Directory -Force -Path $ubBin, $ubSlotDir | Out-Null
     [System.IO.File]::WriteAllText((Join-Path $ubSlotDir "sysroot.k2"), "sysroot")
@@ -1442,7 +1442,7 @@ public static class BloodInstallerTestSparse {
 
     # Delete-locked uninstall.ps1 restores the renamed manifest cleanly and succeeds on retry
     $luRoot = Join-Path $WorkDir "locked-uninstall-root"
-    $luManifest = Join-Path $luRoot ".blood-install-manifest.json"
+    $luManifest = Join-Path $luRoot ".bld-install-manifest.json"
     $luUninstall = Join-Path $luRoot "uninstall.ps1"
     New-Item -ItemType Directory -Force -Path $luRoot | Out-Null
     Copy-Item -LiteralPath $uninstallScript -Destination $luUninstall
@@ -1457,8 +1457,8 @@ public static class BloodInstallerTestSparse {
         $luOut1 = ConvertTo-NormalizedProcessOutput ($luRun1.Stdout + $luRun1.Stderr)
         Assert-True ($luRun1.ExitCode -eq 0) "Delete-locked uninstall.ps1 exits 0 after restoring manifest"
         Assert-True ((Test-Path -LiteralPath $luUninstall) -and (Test-Path -LiteralPath $luManifest) -and ([System.IO.File]::ReadAllText($luManifest) -eq $luManifestText)) "Delete-locked uninstall.ps1 restored exact manifest and kept uninstall.ps1"
-        Assert-True (@(Get-ChildItem -LiteralPath $luRoot -Filter "..blood-install-manifest.old-*" -Force -ErrorAction SilentlyContinue).Count -eq 0) "Delete-locked uninstall.ps1 left no stray manifest backup file"
-        Assert-True ($luOut1 -match 'kept uninstall\.ps1 and \.blood-install-manifest\.json') "Delete-locked uninstall.ps1 reports both files kept"
+        Assert-True (@(Get-ChildItem -LiteralPath $luRoot -Filter "..bld-install-manifest.old-*" -Force -ErrorAction SilentlyContinue).Count -eq 0) "Delete-locked uninstall.ps1 left no stray manifest backup file"
+        Assert-True ($luOut1 -match 'kept uninstall\.ps1 and \.bld-install-manifest\.json') "Delete-locked uninstall.ps1 reports both files kept"
     } finally {
         $luStream.Dispose()
     }
@@ -1467,7 +1467,7 @@ public static class BloodInstallerTestSparse {
 
     # Get-BloodAttributesOrNull lock throw on uninstall.ps1 stays inside restore try/catch and restores the manifest
     $raRoot = Join-Path $WorkDir "getattrs-throw-uninstall-root"
-    $raManifest = Join-Path $raRoot ".blood-install-manifest.json"
+    $raManifest = Join-Path $raRoot ".bld-install-manifest.json"
     $raUninstall = Join-Path $raRoot "uninstall.ps1"
     $raDriver = Join-Path $WorkDir "getattrs-throw-driver.ps1"
     New-Item -ItemType Directory -Force -Path $raRoot | Out-Null
@@ -1493,7 +1493,7 @@ function Get-BloodAttributesOrNull {
         $raRunAttr = Invoke-PwshSubprocess -Arguments @("-File", $raDriver, "-ScriptPath", $uninstallScript, "-RootPath", $raRoot)
         Assert-True ($raRunAttr.ExitCode -eq 0) "Get-BloodAttributesOrNull lock throw on uninstall.ps1 exits 0 after restoring manifest"
         Assert-True ((Test-Path -LiteralPath $raManifest) -and ([System.IO.File]::ReadAllText($raManifest) -eq $luManifestText) -and (Test-Path -LiteralPath $raUninstall)) "Get-BloodAttributesOrNull lock throw on uninstall.ps1 stays inside restore try/catch and keeps both files"
-        Assert-True (@(Get-ChildItem -LiteralPath $raRoot -Filter "..blood-install-manifest.old-*" -Force -ErrorAction SilentlyContinue).Count -eq 0) "Get-BloodAttributesOrNull lock throw left no stray manifest backup file"
+        Assert-True (@(Get-ChildItem -LiteralPath $raRoot -Filter "..bld-install-manifest.old-*" -Force -ErrorAction SilentlyContinue).Count -eq 0) "Get-BloodAttributesOrNull lock throw left no stray manifest backup file"
     } finally {
         Remove-Item -LiteralPath $raDriver -Force -ErrorAction SilentlyContinue
     }
@@ -1502,7 +1502,7 @@ function Get-BloodAttributesOrNull {
 
     # Failed manifest restore must exit non-zero with an accurate message (never exit 0)
     $frRoot = Join-Path $WorkDir "failed-restore-root"
-    $frManifest = Join-Path $frRoot ".blood-install-manifest.json"
+    $frManifest = Join-Path $frRoot ".bld-install-manifest.json"
     $frUninstall = Join-Path $frRoot "uninstall.ps1"
     $frDriver = Join-Path $WorkDir "failed-restore-driver.ps1"
     New-Item -ItemType Directory -Force -Path $frRoot | Out-Null
@@ -1530,8 +1530,8 @@ function Remove-BloodFileNonRecursive {
         $frRun = Invoke-PwshSubprocess -Arguments @("-File", $frDriver, "-ScriptPath", $uninstallScript, "-RootPath", $frRoot, "-ManifestPath", $frManifest)
         $frOut = ConvertTo-NormalizedProcessOutput ($frRun.Stdout + $frRun.Stderr)
         Assert-True ($frRun.ExitCode -ne 0) "Failed manifest restore exits non-zero"
-        Assert-True (($frOut -match 'uninstall\.ps1') -and ($frOut -match 'restore') -and ($frOut -notmatch 'kept uninstall\.ps1 and \.blood-install-manifest\.json')) "Failed manifest restore reports an accurate error without claiming both files were kept"
-        Assert-True ((Test-Path -LiteralPath $frUninstall) -and (@(Get-ChildItem -LiteralPath $frRoot -Filter "..blood-install-manifest.old-*" -Force -ErrorAction SilentlyContinue).Count -eq 1)) "Failed manifest restore leaves uninstall.ps1 and manifest backup intact"
+        Assert-True (($frOut -match 'uninstall\.ps1') -and ($frOut -match 'restore') -and ($frOut -notmatch 'kept uninstall\.ps1 and \.bld-install-manifest\.json')) "Failed manifest restore reports an accurate error without claiming both files were kept"
+        Assert-True ((Test-Path -LiteralPath $frUninstall) -and (@(Get-ChildItem -LiteralPath $frRoot -Filter "..bld-install-manifest.old-*" -Force -ErrorAction SilentlyContinue).Count -eq 1)) "Failed manifest restore leaves uninstall.ps1 and manifest backup intact"
     } finally {
         Remove-BloodPathForce -Root $WorkDir -Path $frRoot
         Remove-Item -LiteralPath $frDriver -Force -ErrorAction SilentlyContinue
@@ -1542,7 +1542,7 @@ function Remove-BloodFileNonRecursive {
     New-Item -ItemType Directory -Force -Path (Join-Path $spaceRoot "bin") | Out-Null
     [System.IO.File]::WriteAllText((Join-Path $spaceRoot "bin\blood.exe"), "exe")
     Copy-Item -LiteralPath $uninstallScript -Destination (Join-Path $spaceRoot "uninstall.ps1")
-    [System.IO.File]::WriteAllText((Join-Path $spaceRoot ".blood-install-manifest.json"), ([ordered]@{
+    [System.IO.File]::WriteAllText((Join-Path $spaceRoot ".bld-install-manifest.json"), ([ordered]@{
         schema_version = 1; product = "blood"; version = "0.0.1"; path_updated = $false
         owned_files = @("bin\blood.exe", "uninstall.ps1"); owned_dirs = @(); owned_tombstones = @()
     } | ConvertTo-Json -Depth 4))
@@ -1637,7 +1637,7 @@ function Remove-BloodFileNonRecursive {
         try {
             $k2MetaProof = $k2MetaArc.CreateEntry($k2uProofEntry)
             $k2MetaProofStream = $k2MetaProof.Open(); try { $k2MetaProofStream.WriteByte(65) } finally { $k2MetaProofStream.Dispose() }
-            $k2MetaEntry = $k2MetaArc.CreateEntry(".blood-proof-mtimes")
+            $k2MetaEntry = $k2MetaArc.CreateEntry(".bld-proof-mtimes")
             $k2MetaStream = $k2MetaEntry.Open()
             try { $k2MetaStream.Write($k2MetaCase[1], 0, $k2MetaCase[1].Length) } finally { $k2MetaStream.Dispose() }
         } finally { $k2MetaArc.Dispose() }
@@ -1658,7 +1658,7 @@ function Remove-BloodFileNonRecursive {
     foreach ($k2WrapCase in @(@("wrapped", "release/", "release"), @("dot", "./", ""))) {
         $k2WrapZip = Join-Path $WorkDir "k2-$($k2WrapCase[0]).zip"; $k2WrapArc = [System.IO.Compression.ZipFile]::Open($k2WrapZip, [System.IO.Compression.ZipArchiveMode]::Create)
         try {
-            foreach ($k2WrapEntry in @(@("$($k2WrapCase[1])bin/blood.exe", [byte[]]@(77)), @("$($k2WrapCase[1])$k2uProofEntry", [byte[]]@(80)), @("$($k2WrapCase[1]).blood-proof-mtimes", $k2uTickBytes))) {
+            foreach ($k2WrapEntry in @(@("$($k2WrapCase[1])bin/blood.exe", [byte[]]@(77)), @("$($k2WrapCase[1])$k2uProofEntry", [byte[]]@(80)), @("$($k2WrapCase[1]).bld-proof-mtimes", $k2uTickBytes))) {
                 $k2WrapE = $k2WrapArc.CreateEntry($k2WrapEntry[0]); $k2WrapS = $k2WrapE.Open()
                 try { $k2WrapS.Write($k2WrapEntry[1], 0, $k2WrapEntry[1].Length) } finally { $k2WrapS.Dispose() }
             }
@@ -1667,7 +1667,7 @@ function Remove-BloodFileNonRecursive {
         Expand-BloodVerifiedArchive -ZipPath $k2WrapZip -StageDir $k2WrapStage
         $k2WrapBase = if ($k2WrapCase[2]) { Join-Path $k2WrapStage $k2WrapCase[2] } else { $k2WrapStage }
         Assert-True ([System.IO.File]::GetLastWriteTimeUtc((Join-Path $k2WrapBase $k2uProofEntry.Replace('/', '\'))).Ticks -eq $k2uOdd.Ticks) "K2 proof exact ticks restored for $($k2WrapCase[0]) archive"
-        Assert-True (-not (Test-Path -LiteralPath (Join-Path $k2WrapBase ".blood-proof-mtimes"))) "K2 proof metadata skipped extraction for $($k2WrapCase[0]) archive"
+        Assert-True (-not (Test-Path -LiteralPath (Join-Path $k2WrapBase ".bld-proof-mtimes"))) "K2 proof metadata skipped extraction for $($k2WrapCase[0]) archive"
     }
     $k2MixZip = Join-Path $WorkDir "k2-mixed.zip"; $k2MixArc = [System.IO.Compression.ZipFile]::Open($k2MixZip, [System.IO.Compression.ZipArchiveMode]::Create)
     try {
@@ -1884,8 +1884,8 @@ function Remove-BloodFileNonRecursive {
     # Plant junk files in stdV2 to prove package-windows.ps1 filters them out!
     [System.IO.File]::WriteAllText((Join-Path $stdV2 "warm.pdb"), "leak-pdb")
     [System.IO.File]::WriteAllText((Join-Path $stdV2 "warm.exe.1234.5678.pdb"), "leak-pdb-2")
-    [System.IO.File]::WriteAllText((Join-Path $stdV2 ".blood-tmp-999"), "temp-leak")
-    [System.IO.File]::WriteAllText((Join-Path $stdV2 "$k2Rel\.std.pack.blood-tmp-4242-1-0"), "temp-pack-leak")
+    [System.IO.File]::WriteAllText((Join-Path $stdV2 ".bld-tmp-999"), "temp-leak")
+    [System.IO.File]::WriteAllText((Join-Path $stdV2 "$k2Rel\.std.pack.bld-tmp-4242-1-0"), "temp-pack-leak")
     [System.IO.File]::WriteAllText((Join-Path $stdV2 "desktop.ini"), "[.ShellClassInfo]")
     [System.IO.File]::WriteAllText((Join-Path $stdNoSeg "sysroot.k2"), "noseg-marker")
 
@@ -1914,7 +1914,7 @@ function Remove-BloodFileNonRecursive {
     $v2ZipInspect = [System.IO.Compression.ZipFile]::OpenRead($pkg2.ArchivePath)
     try {
         $entryNames = @($v2ZipInspect.Entries | ForEach-Object { $_.FullName })
-        $metaInspect = $v2ZipInspect.GetEntry(".blood-proof-mtimes")
+        $metaInspect = $v2ZipInspect.GetEntry(".bld-proof-mtimes")
         $metaMem = New-Object System.IO.MemoryStream
         $metaInStream = $metaInspect.Open()
         try { $metaInStream.CopyTo($metaMem) } finally { $metaInStream.Dispose() }
@@ -1925,7 +1925,7 @@ function Remove-BloodFileNonRecursive {
     }
     Assert-True ($entryNames -contains "README.md" -and $entryNames -contains "LICENSE" -and $entryNames -contains "uninstall.ps1") "Packaged archive includes README.md alongside LICENSE and uninstall.ps1"
     Assert-True ($entryNames -contains "UNICODE-LICENSE.txt") "Packaged archive includes the Unicode notice"
-    Assert-True (-not ($entryNames | Where-Object { $_ -match 'warm.*\.pdb|\.blood-tmp-|desktop\.ini' })) "Packaged archive filters out warm*.pdb, .blood-tmp-*, and desktop.ini"
+    Assert-True (-not ($entryNames | Where-Object { $_ -match 'warm.*\.pdb|\.bld-tmp-|desktop\.ini' })) "Packaged archive filters out warm*.pdb, .bld-tmp-*, and desktop.ini"
     $sortedCopy = @($entryNames)
     [Array]::Sort($sortedCopy, [System.StringComparer]::Ordinal)
     Assert-True (($entryNames -join "`n") -eq ($sortedCopy -join "`n")) "Packaged archive entries are sorted with StringComparer.Ordinal"
@@ -2119,7 +2119,7 @@ function Remove-BloodFileNonRecursive {
     }
     Assert-True ($swapState.Swapped -and (Get-BloodFileSha256 -Path $swapSource) -eq $pkg2.Sha256) "Caller archive was replaced between verification and extraction"
     Assert-True $swapState.Private "Snapshot excludes other opens even under permissive temporary-directory ACLs"
-    $swapManifest = [System.IO.File]::ReadAllText((Join-Path $swapRoot ".blood-install-manifest.json")) | ConvertFrom-Json
+    $swapManifest = [System.IO.File]::ReadAllText((Join-Path $swapRoot ".bld-install-manifest.json")) | ConvertFrom-Json
     Assert-True ($swapManifest.archive -eq $pkg1.ArchiveName -and $swapManifest.sha256 -eq $pkg1Sha) "Manifest records original archive name and trusted digest"
     Assert-True ($swapManifest.version_banner -eq "blood 0.0.1 (mock-v1)" -and (& (Join-Path $swapRoot "bin\blood.exe") --version) -eq "blood 0.0.1 (mock-v1)") "Installer smoke-ran and installed the verified payload"
     Assert-True (@(Get-ChildItem -LiteralPath $swapTemp -Force).Count -eq 0) "Archive swap left no temporary files"
@@ -2208,11 +2208,11 @@ function Remove-BloodFileNonRecursive {
                     Assert-True ($mock.SumsPrivate -and $mock.ArchiveRequests -eq 1) "Downloaded sums exclude other principals before archive request ($mode)"
                     if ($mode -eq 'post-hash') {
                         Assert-True ($failure -eq "" -and $mock.Blocked) "Downloaded archive rejects actual post-hash replacement with a sharing violation"
-                        $manifest = [System.IO.File]::ReadAllText((Join-Path $downloadRoot ".blood-install-manifest.json")) | ConvertFrom-Json
+                        $manifest = [System.IO.File]::ReadAllText((Join-Path $downloadRoot ".bld-install-manifest.json")) | ConvertFrom-Json
                         Assert-True ($manifest.archive -eq $pkg1.ArchiveName -and $manifest.sha256 -eq $pkg1Sha -and $manifest.version_banner -eq "blood 0.0.1 (mock-v1)") "Downloaded archive retains trusted name, digest and smoke-run payload"
                     } elseif ($mode -eq 'pathlike-name') {
                         Assert-True ($failure -eq "") "Path-like release tag keeps the archive inside private staging"
-                        $manifest = [System.IO.File]::ReadAllText((Join-Path $downloadRoot ".blood-install-manifest.json")) | ConvertFrom-Json
+                        $manifest = [System.IO.File]::ReadAllText((Join-Path $downloadRoot ".bld-install-manifest.json")) | ConvertFrom-Json
                         Assert-True ($manifest.archive -eq $pathLikeName -and $manifest.sha256 -eq $pkg1Sha) "Path-like release tag retains the published checksum basename"
                     } else {
                         Assert-True ($failure -match 'SHA-256 mismatch' -and $failure.Contains($pkg1Sha) -and -not (Test-Path -LiteralPath $downloadRoot)) "Changing staged sums and archive without a pin still rejects the replacement"
@@ -2272,7 +2272,7 @@ function Remove-BloodFileNonRecursive {
             $env:LOCALAPPDATA = "relative-localappdata"
             $relAbsRoot = Join-Path $relWork "root [abs]"
             & $installScript -ArchivePath (Join-Path $relDist $pkg1.ArchiveName) -InstallRoot $relAbsRoot -NoPathUpdate -SkipDoctor | Out-Null
-            Assert-True (Test-Path -LiteralPath (Join-Path $relAbsRoot ".blood-install-manifest.json")) "install.ps1 with explicit absolute -InstallRoot succeeds from HKCU:\ even when LOCALAPPDATA is relative"
+            Assert-True (Test-Path -LiteralPath (Join-Path $relAbsRoot ".bld-install-manifest.json")) "install.ps1 with explicit absolute -InstallRoot succeeds from HKCU:\ even when LOCALAPPDATA is relative"
             & $uninstallScript -InstallRoot $relAbsRoot -NoPathUpdate | Out-Null
             Assert-True (-not (Test-Path -LiteralPath $relAbsRoot)) "uninstall.ps1 with explicit absolute -InstallRoot succeeds from HKCU:\ even when LOCALAPPDATA is relative"
         } finally {
@@ -2309,7 +2309,7 @@ function Remove-BloodFileNonRecursive {
         )
         if ($aliasRun.ExitCode -ne 0) { Write-Host "ALIAS $aliasName STDOUT: $($aliasRun.Stdout)"; Write-Host "ALIAS $aliasName STDERR: $($aliasRun.Stderr)" }
         Assert-True ($aliasRun.ExitCode -eq 0) "install.ps1 succeeds for versionless archive '$aliasName'"
-        $aliasManifest = [System.IO.File]::ReadAllText((Join-Path $aliasRoot ".blood-install-manifest.json")) | ConvertFrom-Json
+        $aliasManifest = [System.IO.File]::ReadAllText((Join-Path $aliasRoot ".bld-install-manifest.json")) | ConvertFrom-Json
         $wantSlot = "std-store-0.0.1-" + $aliasSha.Substring(0, 12)
         Assert-True ($aliasManifest.version -eq "0.0.1") "Manifest records 0.0.1 (not latest) for '$aliasName'"
         Assert-True ($aliasManifest.std_store_slot -eq $wantSlot) "Std-store slot uses 0.0.1 (not latest) for '$aliasName'"
@@ -2333,7 +2333,7 @@ function Remove-BloodFileNonRecursive {
     [void](Add-ExtraEntryToZipAndResign -ZipPath $badBannerZip -ChecksumsPath $badBannerSums -SourceFile $badBannerExe -EntryName "bin/blood.exe")
     $badBannerRoot = Join-Path $verlessDir "badbanner-root"
     Assert-True ((Invoke-PwshSubprocess -Arguments @("-File", $installScript, "-ArchivePath", $pkg1.ArchivePath, "-ChecksumsPath", $pkg1.ChecksumsPath, "-InstallRoot", $badBannerRoot, "-NoPathUpdate", "-SkipDoctor")).ExitCode -eq 0) "Base install before bad-banner test exits 0"
-    $badBannerBefore = [System.IO.File]::ReadAllText((Join-Path $badBannerRoot ".blood-install-manifest.json"))
+    $badBannerBefore = [System.IO.File]::ReadAllText((Join-Path $badBannerRoot ".bld-install-manifest.json"))
     $badBannerExeBefore = Get-BloodFileSha256 -Path (Join-Path $badBannerRoot "bin\blood.exe")
     $badBannerRun = Invoke-PwshSubprocess -Arguments @(
         "-File", $installScript,
@@ -2345,7 +2345,7 @@ function Remove-BloodFileNonRecursive {
     )
     Assert-True ($badBannerRun.ExitCode -ne 0) "Versionless archive with unparseable banner fails non-zero without -Version"
     Assert-True ((ConvertTo-NormalizedProcessOutput ($badBannerRun.Stdout + " " + $badBannerRun.Stderr)) -match 'Pass -Version') "Unparseable banner error asks caller to pass -Version"
-    Assert-True ([System.IO.File]::ReadAllText((Join-Path $badBannerRoot ".blood-install-manifest.json")) -eq $badBannerBefore) "Failed version resolution left existing manifest untouched"
+    Assert-True ([System.IO.File]::ReadAllText((Join-Path $badBannerRoot ".bld-install-manifest.json")) -eq $badBannerBefore) "Failed version resolution left existing manifest untouched"
     Assert-True ((Get-BloodFileSha256 -Path (Join-Path $badBannerRoot "bin\blood.exe")) -eq $badBannerExeBefore) "Failed version resolution left existing bin\blood.exe untouched"
 
     # Cross-arch ARM64 versionless archive on x64 fails without -Version and succeeds with -Version
@@ -2367,7 +2367,7 @@ function Remove-BloodFileNonRecursive {
             "-SkipDoctor"
         )
         Assert-True ($armPlainFail.ExitCode -ne 0 -and ((ConvertTo-NormalizedProcessOutput ($armPlainFail.Stdout + " " + $armPlainFail.Stderr)) -match 'Pass -Version')) "Cross-arch versionless ARM64 archive fails asking for -Version"
-        Assert-True (-not (Test-Path -LiteralPath (Join-Path $armPlainRoot ".blood-install-manifest.json")) -and -not (Test-Path -LiteralPath (Join-Path $armPlainRoot "bin\blood.exe")) -and @(Get-ChildItem -LiteralPath $armPlainRoot -Filter ".stage-*" -Force -ErrorAction SilentlyContinue).Count -eq 0) "Failed cross-arch versionless install wrote no manifest, binary, or staging dir"
+        Assert-True (-not (Test-Path -LiteralPath (Join-Path $armPlainRoot ".bld-install-manifest.json")) -and -not (Test-Path -LiteralPath (Join-Path $armPlainRoot "bin\blood.exe")) -and @(Get-ChildItem -LiteralPath $armPlainRoot -Filter ".stage-*" -Force -ErrorAction SilentlyContinue).Count -eq 0) "Failed cross-arch versionless install wrote no manifest, binary, or staging dir"
         $armPlainOk = Invoke-PwshSubprocess -Arguments @(
             "-File", $installScript,
             "-ArchivePath", $armPlainZip,
@@ -2379,7 +2379,7 @@ function Remove-BloodFileNonRecursive {
         )
         if ($armPlainOk.ExitCode -ne 0) { Write-Host "ARM PLAIN OK STDOUT: $($armPlainOk.Stdout)"; Write-Host "ARM PLAIN OK STDERR: $($armPlainOk.Stderr)" }
         Assert-True ($armPlainOk.ExitCode -eq 0) "Cross-arch versionless ARM64 archive succeeds with explicit -Version"
-        $armPlainM = [System.IO.File]::ReadAllText((Join-Path $armPlainRoot ".blood-install-manifest.json")) | ConvertFrom-Json
+        $armPlainM = [System.IO.File]::ReadAllText((Join-Path $armPlainRoot ".bld-install-manifest.json")) | ConvertFrom-Json
         Assert-True ($armPlainM.version -eq "0.0.2") "Cross-arch explicit -Version v0.0.2 records normalized 0.0.2"
     }
 
@@ -2401,7 +2401,7 @@ function Remove-BloodFileNonRecursive {
             $urlMock.Url = "https://fixture.invalid/$uCase"
             $uRoot = Join-Path $verlessDir ("url-" + $uCase.Length)
             & $installScript -ArchiveUrl $urlMock.Url -ChecksumsUrl $urlMock.SumsUrl -InstallRoot $uRoot -NoPathUpdate -SkipDoctor | Out-Null
-            $uM = [System.IO.File]::ReadAllText((Join-Path $uRoot ".blood-install-manifest.json")) | ConvertFrom-Json
+            $uM = [System.IO.File]::ReadAllText((Join-Path $uRoot ".bld-install-manifest.json")) | ConvertFrom-Json
             Assert-True ($uM.version -eq "0.0.1" -and $uM.std_store_slot -eq ("std-store-0.0.1-" + $pkg1Sha.Substring(0, 12))) "-ArchiveUrl '$uCase' without -Version records 0.0.1 and versioned std-store slot"
         }
     }
@@ -2494,7 +2494,7 @@ function Remove-BloodFileNonRecursive {
     Assert-True (Test-Path -LiteralPath $liveLegacy) "Installed v1 includes orphan candidate bin\legacy.exe"
     Assert-True ([System.IO.File]::ReadAllText($currentPtr).Trim() -eq $v1Slot) "std-store.current points to v1 slot ($v1Slot)"
     Assert-True ([System.IO.File]::ReadAllText((Join-Path $v1SlotDir "sysroot.k2")) -eq "v1-marker") "v1 slot sysroot.k2 matches"
-    $manifestFile = Join-Path $installRoot ".blood-install-manifest.json"
+    $manifestFile = Join-Path $installRoot ".bld-install-manifest.json"
     Assert-True (Test-Path -LiteralPath $manifestFile) "Ownership manifest written"
     $manifestParsed = [System.IO.File]::ReadAllText($manifestFile) | ConvertFrom-Json
     Assert-True ($manifestParsed.path_updated -eq $true) "Ownership manifest records path_updated=true after adding to isolated test PATH"
@@ -2602,7 +2602,7 @@ function Remove-BloodFileNonRecursive {
     Assert-True ($juncV1Run.ExitCode -eq 0) "End-to-end junction fixture installed v1 cleanly"
     $juncLicense = Join-Path $juncRoot "LICENSE"
     $juncUninstall = Join-Path $juncRoot "uninstall.ps1"
-    $juncManifest = Join-Path $juncRoot ".blood-install-manifest.json"
+    $juncManifest = Join-Path $juncRoot ".bld-install-manifest.json"
     $juncShareBlood = Join-Path $juncRoot "share\blood"
     $juncOutside = Join-Path $WorkDir "intermediate-junction-share-outside"
     [System.IO.Directory]::Move($juncShareBlood, $juncOutside)
@@ -2882,7 +2882,7 @@ function Remove-BloodFileNonRecursive {
     Assert-True (-not (Test-Path -LiteralPath (Join-Path $installRoot "bin\bdev.exe"))) "uninstall.ps1 removed bin\bdev.exe"
     Assert-True (-not (Test-Path -LiteralPath $currentPtr)) "uninstall.ps1 removed share\blood\std-store.current"
     Assert-True (Test-Path -LiteralPath (Join-Path $v2SlotDir "sysroot.k2")) "uninstall.ps1 preserved sibling sysroot.k2 inside locked v2Slot (all-or-nothing rename)"
-    Assert-True (Test-Path -LiteralPath $manifestFile) "uninstall.ps1 KEPT .blood-install-manifest.json while DeferredCount > 0"
+    Assert-True (Test-Path -LiteralPath $manifestFile) "uninstall.ps1 KEPT .bld-install-manifest.json while DeferredCount > 0"
     Assert-True (Test-Path -LiteralPath (Join-Path $installRoot "uninstall.ps1")) "uninstall.ps1 KEPT itself while DeferredCount > 0 so retry works"
     Assert-True ($unAllOut -match 'locked item\(s\) deferred' -and $unAllOut -notmatch 'preserved non-owned user files') "uninstall.ps1 reports deferred state accurately (no misleading 'preserved non-owned user files' text)"
     Assert-True (Test-Path -LiteralPath $userFile) "uninstall.ps1 preserved non-owned user file (user-custom-note.txt)"
@@ -2904,7 +2904,7 @@ function Remove-BloodFileNonRecursive {
     if ($unRetry.ExitCode -ne 0) { Write-Host "UNINSTALL RETRY STDOUT: $($unRetry.Stdout)"; Write-Host "UNINSTALL RETRY STDERR: $($unRetry.Stderr)" }
     Assert-True ($unRetry.ExitCode -eq 0) "Retry uninstall.ps1 after unlock exits 0"
     Assert-True (-not (Test-Path -LiteralPath $v2SlotDir)) "Retry uninstall.ps1 removed previously locked v2Slot"
-    Assert-True (-not (Test-Path -LiteralPath $manifestFile)) "Retry uninstall.ps1 removed .blood-install-manifest.json once DeferredCount == 0"
+    Assert-True (-not (Test-Path -LiteralPath $manifestFile)) "Retry uninstall.ps1 removed .bld-install-manifest.json once DeferredCount == 0"
     Assert-True (-not (Test-Path -LiteralPath (Join-Path $installRoot "uninstall.ps1"))) "Retry uninstall.ps1 removed itself once DeferredCount == 0"
     Assert-True (Test-Path -LiteralPath $userFile) "Retry uninstall.ps1 still preserved user-custom-note.txt"
     Assert-True (Test-Path -LiteralPath (Join-Path $userCustomStore "keep.txt")) "Retry uninstall.ps1 still preserved non-owned share\blood\std-store-user-custom"
@@ -2921,7 +2921,7 @@ function Remove-BloodFileNonRecursive {
     $tmExe = Join-Path $tmBin "blood.exe"
     $tmLegacy = Join-Path $tmBin ".legacy.tombstone"
     $tmOverlap = Join-Path $tmBin ".blood.old-20261212T010203456Z.exe"
-    $tmManifest = Join-Path $tombManifestRoot ".blood-install-manifest.json"
+    $tmManifest = Join-Path $tombManifestRoot ".bld-install-manifest.json"
     $tmUninstall = Join-Path $tombManifestRoot "uninstall.ps1"
     [System.IO.File]::WriteAllText($tmExe, "exe")
     [System.IO.File]::WriteAllText($tmLegacy, "legacy-tombstone")
@@ -2968,7 +2968,7 @@ function Remove-BloodFileNonRecursive {
     New-Item -ItemType Directory -Force -Path $tsBin | Out-Null
     $tsExe = Join-Path $tsBin "blood.exe"
     $tsTomb = Join-Path $tsBin ".blood.old-20261212T010203456Z.exe"
-    $tsManifest = Join-Path $tombScanRoot ".blood-install-manifest.json"
+    $tsManifest = Join-Path $tombScanRoot ".bld-install-manifest.json"
     $tsUninstall = Join-Path $tombScanRoot "uninstall.ps1"
     [System.IO.File]::WriteAllText($tsExe, "exe")
     [System.IO.File]::WriteAllText($tsTomb, "scanned-tombstone")
@@ -3033,7 +3033,7 @@ function Remove-BloodFileNonRecursive {
         "-EnvRegistrySubKey", $testRegSubKey
     )
     Assert-True ($miniInst.ExitCode -eq 0) "Install with pre-existing PATH entry exits 0"
-    $miniManifest = [System.IO.File]::ReadAllText((Join-Path $miniRoot ".blood-install-manifest.json")) | ConvertFrom-Json
+    $miniManifest = [System.IO.File]::ReadAllText((Join-Path $miniRoot ".bld-install-manifest.json")) | ConvertFrom-Json
     Assert-True ($miniManifest.path_updated -eq $false) "Install records path_updated=false when PATH already contained bin"
     $miniUn = Invoke-PwshSubprocess -Arguments @(
         "-File", (Join-Path $miniRoot "uninstall.ps1"),
@@ -3103,7 +3103,7 @@ function Remove-BloodFileNonRecursive {
     Assert-True ($extrasInst1.Stdout -match 'Upgrade guide:.*share\\blood\\migrations\\UPGRADE\.md') "Install prints bundled Upgrade guide path"
     Assert-True ($extrasInst1.Stdout -match 'Agent skill:.*share\\blood\\skill\\SKILL\.md') "Install prints bundled Agent skill path"
     Assert-True ($extrasInst1.Stdout -notmatch 'API diff:') "Install omits absent API diff path"
-    $extrasManifest1 = [System.IO.File]::ReadAllText((Join-Path $extrasRoot ".blood-install-manifest.json")) | ConvertFrom-Json
+    $extrasManifest1 = [System.IO.File]::ReadAllText((Join-Path $extrasRoot ".bld-install-manifest.json")) | ConvertFrom-Json
     $extrasOwnedDirs1 = @($extrasManifest1.owned_dirs)
     Assert-True (($extrasOwnedDirs1 -contains "share\blood\skill") -and ($extrasOwnedDirs1 -contains "share\blood\migrations") -and ($extrasOwnedDirs1 -contains "share\blood\guide")) "Manifest owned_dirs contains share\blood\skill, migrations, and guide"
 
@@ -3209,7 +3209,7 @@ function Remove-BloodFileNonRecursive {
     $dropRoFile = Join-Path $dropSkillDir "ro.txt"
     [System.IO.File]::WriteAllText($dropRoFile, "ro`n")
     [System.IO.File]::SetAttributes($dropRoFile, [System.IO.FileAttributes]::ReadOnly)
-    $dropManifestPath = Join-Path $dropRoot ".blood-install-manifest.json"
+    $dropManifestPath = Join-Path $dropRoot ".bld-install-manifest.json"
     $dropM1 = [System.IO.File]::ReadAllText($dropManifestPath) | ConvertFrom-Json
     $dropJuncTarget = Join-Path $WorkDir "drop-junc-target"
     New-Item -ItemType Directory -Force -Path $dropJuncTarget | Out-Null
@@ -3291,7 +3291,7 @@ function Remove-BloodFileNonRecursive {
     $nestedSiblingDir = Join-Path $nestedWithParentRoot "share\blood\skill-old"
     New-Item -ItemType Directory -Force -Path $nestedSiblingDir | Out-Null
     [System.IO.File]::WriteAllText((Join-Path $nestedSiblingDir "stale.txt"), "stale`n")
-    $nestedWithParentMp = Join-Path $nestedWithParentRoot ".blood-install-manifest.json"
+    $nestedWithParentMp = Join-Path $nestedWithParentRoot ".bld-install-manifest.json"
     $nestedWithParentM = [System.IO.File]::ReadAllText($nestedWithParentMp) | ConvertFrom-Json
     $nestedWithParentM.owned_dirs = @($nestedWithParentM.owned_dirs) + @("share\blood\skill\references", "share\blood\skill-old")
     [System.IO.File]::WriteAllText($nestedWithParentMp, ($nestedWithParentM | ConvertTo-Json -Depth 4), $utf8NoBom3048)
@@ -3303,7 +3303,7 @@ function Remove-BloodFileNonRecursive {
 
     $nestedNoParentRoot = Join-Path $WorkDir "install-nested-owned-no-parent"
     Assert-True ((Invoke-PwshSubprocess -Arguments @("-File", $installScript, "-ArchivePath", $pkg1.ArchivePath, "-ChecksumsPath", $pkg1.ChecksumsPath, "-InstallRoot", $nestedNoParentRoot, "-NoPathUpdate", "-SkipDoctor")).ExitCode -eq 0) "Nested-owned (without parent) base install exits 0"
-    $nestedNoParentMp = Join-Path $nestedNoParentRoot ".blood-install-manifest.json"
+    $nestedNoParentMp = Join-Path $nestedNoParentRoot ".bld-install-manifest.json"
     $nestedNoParentM = [System.IO.File]::ReadAllText($nestedNoParentMp) | ConvertFrom-Json
     $nestedNoParentM.owned_dirs = @($nestedNoParentM.owned_dirs) + @("SHARE\BLOOD\SKILL\REFERENCES")
     [System.IO.File]::WriteAllText($nestedNoParentMp, ($nestedNoParentM | ConvertTo-Json -Depth 4), $utf8NoBom3048)
@@ -3319,7 +3319,7 @@ function Remove-BloodFileNonRecursive {
     $badOwnNotes = Join-Path $badOwnRoot "notes\keep.txt"
     New-Item -ItemType Directory -Force -Path ([System.IO.Path]::GetDirectoryName($badOwnNotes)) | Out-Null
     [System.IO.File]::WriteAllText($badOwnNotes, "keep-notes`n")
-    $badOwnMp = Join-Path $badOwnRoot ".blood-install-manifest.json"
+    $badOwnMp = Join-Path $badOwnRoot ".bld-install-manifest.json"
     foreach ($badOwnCase in @(
         @{ Label = "wrong-product"; Json = '{"schema_version":1,"product":"other","path_updated":true,"owned_files":["notes\\keep.txt"],"owned_dirs":["notes"]}' },
         @{ Label = "missing-product"; Json = '{"schema_version":1,"owned_dirs":["notes"]}' },
@@ -3358,7 +3358,7 @@ function Remove-BloodFileNonRecursive {
         $longFullExt = ConvertTo-BloodExtendedPath -Path $longFull
         [void][System.IO.Directory]::CreateDirectory($longFullExt)
         [System.IO.File]::WriteAllText(($longFullExt + "\f.txt"), "deep`n")
-        $longMp = Join-Path $longOwnRoot ".blood-install-manifest.json"
+        $longMp = Join-Path $longOwnRoot ".bld-install-manifest.json"
         $longM = [System.IO.File]::ReadAllText($longMp) | ConvertFrom-Json
         $longM.owned_dirs = @($longM.owned_dirs) + @($longRel)
         [System.IO.File]::WriteAllText($longMp, ($longM | ConvertTo-Json -Depth 4), $utf8NoBom3048)
@@ -3377,7 +3377,7 @@ function Remove-BloodFileNonRecursive {
         New-Item -ItemType Directory -Force -Path $dtDir | Out-Null
         [System.IO.File]::WriteAllText((Join-Path $dtDir "f.txt"), "locked`n")
     }
-    $deferTombMp = Join-Path $deferTombRoot ".blood-install-manifest.json"
+    $deferTombMp = Join-Path $deferTombRoot ".bld-install-manifest.json"
     $deferTombM = [System.IO.File]::ReadAllText($deferTombMp) | ConvertFrom-Json
     $deferTombM.owned_dirs = @($deferTombM.owned_dirs) + @("extra\old-out", "share\blood-other\old-sib", "share\blood\old-in")
     [System.IO.File]::WriteAllText($deferTombMp, ($deferTombM | ConvertTo-Json -Depth 4), $utf8NoBom3048)
@@ -3513,7 +3513,7 @@ function Remove-BloodPathForce {
                     [System.IO.File]::WriteAllText(($ldExt + "\" + $deepNestedName), "deep-locked`n")
                 }
                 Assert-True (((Join-Path $ldRoot $inLongLeafRel).Length -eq 238) -and ((Join-Path $ldRoot $inDeepRel).Length -eq 238) -and ((Join-Path $ldRoot $outLongLeafRel).Length -eq 238) -and ((Join-Path $ldRoot $outDeepRel).Length -eq 238) -and ((Join-Path $ldRoot $outDeep2Rel).Length -eq 255)) "Long deferred tombstone ($ldMode) fixtures have expected 238/255-char lengths"
-                $ldMp = Join-Path $ldRoot ".blood-install-manifest.json"
+                $ldMp = Join-Path $ldRoot ".bld-install-manifest.json"
                 $ldM = [System.IO.File]::ReadAllText($ldMp) | ConvertFrom-Json
                 $ldM.owned_dirs = @($ldM.owned_dirs) + $longDeferRels
                 [System.IO.File]::WriteAllText($ldMp, ($ldM | ConvertTo-Json -Depth 4), $utf8NoBom3048)
@@ -3593,7 +3593,7 @@ function Remove-BloodPathForce {
     Assert-True ((Invoke-PwshSubprocess -Arguments @("-File", $installScript, "-ArchivePath", $skillOnlyZip, "-ChecksumsPath", $skillOnlySums, "-InstallRoot", $partialDropRoot, "-NoPathUpdate", "-SkipDoctor")).ExitCode -eq 0) "Partial-drop upgrade (skill only) exits 0"
     Assert-True ([System.IO.File]::ReadAllText((Join-Path $partialDropRoot "share\blood\skill\SKILL.md")) -eq "skill-v2`n") "Partial-drop upgrade updates share\blood\skill"
     Assert-True (-not (Test-Path -LiteralPath (Join-Path $partialDropRoot "share\blood\migrations"))) "Partial-drop upgrade removes share\blood\migrations"
-    $partialDropM = [System.IO.File]::ReadAllText((Join-Path $partialDropRoot ".blood-install-manifest.json")) | ConvertFrom-Json
+    $partialDropM = [System.IO.File]::ReadAllText((Join-Path $partialDropRoot ".bld-install-manifest.json")) | ConvertFrom-Json
     Assert-True ((@($partialDropM.owned_dirs) -contains "share\blood\skill") -and -not (@($partialDropM.owned_dirs) -contains "share\blood\migrations")) "Partial-drop manifest keeps skill and drops migrations"
     Assert-True ((Invoke-PwshSubprocess -Arguments @("-File", (Join-Path $partialDropRoot "uninstall.ps1"), "-NoPathUpdate")).ExitCode -eq 0 -and -not (Test-Path -LiteralPath $partialDropRoot)) "Uninstall cleanly removes partial-drop install root"
 
@@ -3625,7 +3625,7 @@ function Remove-BloodPathForce {
     Assert-True ($unownedInst.ExitCode -ne 0) "Install refuses existing unmanaged share\blood\skill with no prior manifest"
     Assert-True ((Test-Path -LiteralPath $unownedNote) -and ([System.IO.File]::ReadAllText($unownedNote) -eq "keep-me-safe`n")) "Refused install preserved unmanaged share\blood\skill\unmanaged-user-note.txt"
     Assert-True (-not (Test-Path -LiteralPath (Join-Path $unownedRoot "bin\blood.exe"))) "Refused install did not place bin\blood.exe"
-    Assert-True (-not (Test-Path -LiteralPath (Join-Path $unownedRoot ".blood-install-manifest.json"))) "Refused install did not write .blood-install-manifest.json"
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $unownedRoot ".bld-install-manifest.json"))) "Refused install did not write .bld-install-manifest.json"
     $unownedStages = @(Get-ChildItem -LiteralPath $unownedRoot -Force | Where-Object { $_.Name -like ".stage-*" })
     Assert-True ($unownedStages.Count -eq 0) "Refused install left no .stage-* directory in install root"
     Assert-True (-not (Test-Path -LiteralPath (Join-Path $unownedRoot "share\blood\migrations"))) "Refused install did not place share\blood\migrations"
@@ -3644,7 +3644,7 @@ function Remove-BloodPathForce {
     if ($unownedPriorBase.ExitCode -ne 0) { Write-Host "UNOWNED PRIOR BASE STDOUT: $($unownedPriorBase.Stdout)"; Write-Host "UNOWNED PRIOR BASE STDERR: $($unownedPriorBase.Stderr)" }
     Assert-True ($unownedPriorBase.ExitCode -eq 0) "Base install for unowned-extras prior-manifest test exits 0"
     $unownedPriorBloodExe = Join-Path $unownedPriorRoot "bin\blood.exe"
-    $unownedPriorManifestPath = Join-Path $unownedPriorRoot ".blood-install-manifest.json"
+    $unownedPriorManifestPath = Join-Path $unownedPriorRoot ".bld-install-manifest.json"
     $unownedPriorBloodHash = (Get-FileHash -LiteralPath $unownedPriorBloodExe -Algorithm SHA256).Hash
     $unownedPriorManifestText = [System.IO.File]::ReadAllText($unownedPriorManifestPath)
     $unownedPriorNoteDir = Join-Path $unownedPriorRoot "share\blood\skill"
@@ -3664,7 +3664,7 @@ function Remove-BloodPathForce {
     Assert-True ($unownedPriorInst.ExitCode -ne 0) "Install refuses existing share\blood\skill not owned by prior manifest"
     Assert-True ((Test-Path -LiteralPath $unownedPriorNote) -and ([System.IO.File]::ReadAllText($unownedPriorNote) -eq "keep-prior-safe`n")) "Refused upgrade preserved unmanaged share\blood\skill\unmanaged-user-note.txt"
     Assert-True ((Test-Path -LiteralPath $unownedPriorBloodExe) -and ((Get-FileHash -LiteralPath $unownedPriorBloodExe -Algorithm SHA256).Hash -eq $unownedPriorBloodHash)) "Refused upgrade left prior bin\blood.exe intact"
-    Assert-True ((Test-Path -LiteralPath $unownedPriorManifestPath) -and ([System.IO.File]::ReadAllText($unownedPriorManifestPath) -eq $unownedPriorManifestText)) "Refused upgrade left prior .blood-install-manifest.json intact"
+    Assert-True ((Test-Path -LiteralPath $unownedPriorManifestPath) -and ([System.IO.File]::ReadAllText($unownedPriorManifestPath) -eq $unownedPriorManifestText)) "Refused upgrade left prior .bld-install-manifest.json intact"
     $unownedPriorTombstones = @(Get-ChildItem -LiteralPath (Join-Path $unownedPriorRoot "share\blood") -Force | Where-Object { $_.Name -match '^\.skill\.old-' })
     Assert-True ($unownedPriorTombstones.Count -eq 0) "Refused upgrade created no .skill.old-* tombstone"
 
@@ -3696,7 +3696,7 @@ function Remove-BloodPathForce {
         $retryBlood = Join-Path $retryBin "blood.exe"
         $retryPtr = Join-Path $retryRoot "share\blood\std-store.current"
         $retrySlotDir = Join-Path $retryRoot "share\blood\$v2Slot"
-        $retryManifest = Join-Path $retryRoot ".blood-install-manifest.json"
+        $retryManifest = Join-Path $retryRoot ".bld-install-manifest.json"
         $retryUninstall = Join-Path $retryRoot "uninstall.ps1"
         $retrySlotExt = ConvertTo-BloodExtendedPath -Path $retrySlotDir
         $retrySlotCountBefore = [System.IO.Directory]::GetFiles($retrySlotExt, "*", [System.IO.SearchOption]::AllDirectories).Length
@@ -3827,7 +3827,7 @@ function Remove-BloodPathForce {
             "-InstallRoot", $aclOnlyRoot,
             "-EnvRegistrySubKey", $retryRegSubKey
         )
-        Assert-True ($aclOnlyUn1.ExitCode -ne 0 -and (Test-Path -LiteralPath (Join-Path $aclOnlyRoot "bin\blood.exe")) -and (Test-Path -LiteralPath (Join-Path $aclOnlyRoot ".blood-install-manifest.json"))) "Fresh uninstall with denied SetValue preserves bin\blood.exe and manifest"
+        Assert-True ($aclOnlyUn1.ExitCode -ne 0 -and (Test-Path -LiteralPath (Join-Path $aclOnlyRoot "bin\blood.exe")) -and (Test-Path -LiteralPath (Join-Path $aclOnlyRoot ".bld-install-manifest.json"))) "Fresh uninstall with denied SetValue preserves bin\blood.exe and manifest"
         $aclOnlyUn2 = Invoke-PwshSubprocess -Arguments @(
             "-File", (Join-Path $aclOnlyRoot "uninstall.ps1"),
             "-InstallRoot", $aclOnlyRoot,
@@ -3849,7 +3849,7 @@ function Remove-BloodPathForce {
         New-Item -ItemType Directory -Force -Path (Join-Path $lmRoot "bin") | Out-Null
         [System.IO.File]::WriteAllText((Join-Path $lmRoot "bin\blood.exe"), "exe")
         Copy-Item -LiteralPath $uninstallScript -Destination (Join-Path $lmRoot "uninstall.ps1")
-        $lmManifest = Join-Path $lmRoot ".blood-install-manifest.json"
+        $lmManifest = Join-Path $lmRoot ".bld-install-manifest.json"
         [System.IO.File]::WriteAllText($lmManifest, ([ordered]@{
             schema_version = 1; product = "blood"; version = "0.0.1"; path_updated = $false
             owned_files = @("bin\blood.exe", "uninstall.ps1"); owned_dirs = @(); owned_tombstones = @()
@@ -3879,7 +3879,7 @@ function Remove-BloodPathForce {
         $ovBlood = Join-Path $ovRoot "bin\blood.exe"
         $ovPtr = Join-Path $ovRoot "share\blood\std-store.current"
         $ovSlotDir = Join-Path $ovRoot "share\blood\$v2Slot"
-        $ovManifestPath = Join-Path $ovRoot ".blood-install-manifest.json"
+        $ovManifestPath = Join-Path $ovRoot ".bld-install-manifest.json"
         $ovUninstall = Join-Path $ovRoot "uninstall.ps1"
         $ovSlotRel = "share\blood\$v2Slot"
         $ovSysroot = Join-Path $ovSlotDir "sysroot.k2"
@@ -3947,7 +3947,7 @@ function Remove-BloodPathForce {
         $rcBlood = Join-Path $rcBin "blood.exe"
         $rcPtr = Join-Path $rcRoot "share\blood\std-store.current"
         $rcSysroot = Join-Path $rcRoot "share\blood\$v2Slot\sysroot.k2"
-        $rcManifestPath = Join-Path $rcRoot ".blood-install-manifest.json"
+        $rcManifestPath = Join-Path $rcRoot ".bld-install-manifest.json"
         $rcUninstall = Join-Path $rcRoot "uninstall.ps1"
         $rcOrigManifest = ConvertFrom-Json -InputObject ([System.IO.File]::ReadAllText($rcManifestPath))
         try {
@@ -4020,13 +4020,13 @@ function Remove-BloodPathForce {
 
             $rcTombUn1 = Invoke-PwshSubprocess -Arguments @("-File", $rcUninstall, "-InstallRoot", $rcRoot, "-EnvRegistrySubKey", $rcRegSubKey)
             Assert-True ($rcTombUn1.ExitCode -eq 0) "Uninstall with running executable tombstone in owned_files exits 0"
-            $rcDouble1 = @(Get-ChildItem -LiteralPath $rcBin -Filter "..blood*" -Force -ErrorAction SilentlyContinue)
+            $rcDouble1 = @(Get-ChildItem -LiteralPath $rcBin -Filter "..bld*" -Force -ErrorAction SilentlyContinue)
             Assert-True ((Test-Path -LiteralPath $rcTombPath) -and ($rcDouble1.Count -eq 0)) "Running executable tombstone in owned_files stays at its original name (no double rename)"
             Assert-True ((Test-Path -LiteralPath $rcPtr) -and (Test-Path -LiteralPath $rcSysroot) -and (Test-Path -LiteralPath $rcManifestPath) -and (Test-Path -LiteralPath $rcUninstall)) "Running executable tombstone in owned_files preserves std-store, manifest, and uninstall.ps1 on run 1"
 
             $rcTombUn2 = Invoke-PwshSubprocess -Arguments @("-File", $rcUninstall, "-InstallRoot", $rcRoot, "-NoPathUpdate")
             Assert-True ($rcTombUn2.ExitCode -eq 0) "Retry uninstall with running executable tombstone in owned_files exits 0"
-            $rcDouble2 = @(Get-ChildItem -LiteralPath $rcBin -Filter "..blood*" -Force -ErrorAction SilentlyContinue)
+            $rcDouble2 = @(Get-ChildItem -LiteralPath $rcBin -Filter "..bld*" -Force -ErrorAction SilentlyContinue)
             Assert-True ((Test-Path -LiteralPath $rcTombPath) -and ($rcDouble2.Count -eq 0)) "Retry keeps running executable tombstone at its original name"
             Assert-True ((Test-Path -LiteralPath $rcPtr) -and (Test-Path -LiteralPath $rcSysroot) -and (Test-Path -LiteralPath $rcManifestPath) -and (Test-Path -LiteralPath $rcUninstall)) "Retry preserves std-store, manifest, and uninstall.ps1 while executable tombstone still runs"
 
@@ -4100,7 +4100,7 @@ function Remove-BloodPathForce {
         $bExe = Join-Path $Root "bin\blood.exe"
         $lExe = Join-Path $Root "bin\legacy.exe"
         $ptr = Join-Path $Root "share\blood\std-store.current"
-        $mFile = Join-Path $Root ".blood-install-manifest.json"
+        $mFile = Join-Path $Root ".bld-install-manifest.json"
         $v2Dir = Join-Path $Root "share\blood\$extrasV2Slot"
         $skillDir = Join-Path $Root "share\blood\skill"
         $migDir = Join-Path $Root "share\blood\migrations"
@@ -4126,7 +4126,7 @@ function Remove-BloodPathForce {
     $rbPostRoot = Join-Path $WorkDir "rollback-held-manifest"
     $rbV1 = Invoke-TestInstall -Archive $pkg1.ArchivePath -Checksums $pkg1.ChecksumsPath -Root $rbPostRoot
     Assert-True ($rbV1.ExitCode -eq 0) "Held-manifest rollback fixture installed v1 cleanly"
-    $rbManifestPath = Join-Path $rbPostRoot ".blood-install-manifest.json"
+    $rbManifestPath = Join-Path $rbPostRoot ".bld-install-manifest.json"
     $rbV1ManifestBytes = [System.IO.File]::ReadAllBytes($rbManifestPath)
     $rbLockFs = [System.IO.File]::Open($rbManifestPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
     try {
@@ -4191,7 +4191,7 @@ if ($HookMode -eq "before-manifest" -or $HookMode -eq "after-manifest") {
             [int]$MaxAttempts = 8,
             [hashtable]$Result = $null
         )
-        if (-not $script:rbHookHit -and $Path.EndsWith(".blood-install-manifest.json", [System.StringComparison]::OrdinalIgnoreCase)) {
+        if (-not $script:rbHookHit -and $Path.EndsWith(".bld-install-manifest.json", [System.StringComparison]::OrdinalIgnoreCase)) {
             $script:rbHookHit = $true
             if ($HookMode -eq "after-manifest") {
                 Invoke-OrigWriteBloodUtf8FileAtomic -Path $Path -Content $Content -MaxAttempts $MaxAttempts -Result $Result
@@ -4209,13 +4209,13 @@ if ($HookMode -eq "before-manifest" -or $HookMode -eq "after-manifest") {
     function Invoke-BloodWithRetry {
         param([scriptblock]$Action, [int]$MaxAttempts = 8, [int]$InitialDelayMs = 25, [string]$Description = "filesystem operation")
         & $script:rbOrigRetry -Action $Action -MaxAttempts $MaxAttempts -InitialDelayMs $InitialDelayMs -Description $Description
-        if ($Description -like "replace *.blood-install-manifest.json") {
+        if ($Description -like "replace *.bld-install-manifest.json") {
             $script:rbManifestSwapped = $true
         }
     }
     function Get-BloodAttributesOrNull {
         param([Parameter(Mandatory = $true)][string]$Path)
-        if ($script:rbManifestSwapped -and (-not $script:rbHookHit) -and $Path.EndsWith(".blood-install-manifest.json", [System.StringComparison]::OrdinalIgnoreCase)) {
+        if ($script:rbManifestSwapped -and (-not $script:rbHookHit) -and $Path.EndsWith(".bld-install-manifest.json", [System.StringComparison]::OrdinalIgnoreCase)) {
             $script:rbHookHit = $true
             [System.IO.File]::WriteAllText($ReadyPath, "ready")
             while ($true) { [System.Threading.Thread]::Sleep(15) }
@@ -4225,7 +4225,7 @@ if ($HookMode -eq "before-manifest" -or $HookMode -eq "after-manifest") {
 } elseif ($HookMode -eq "ptr-1177-probe" -or $HookMode -eq "manifest-1177-probe") {
     $script:rbOrigRetry = (Get-Item -LiteralPath function:Invoke-BloodWithRetry).ScriptBlock
     $script:rbOrigGetAttrs = (Get-Item -LiteralPath function:Get-BloodAttributesOrNull).ScriptBlock
-    $script:rb1177Suffix = if ($HookMode -eq "ptr-1177-probe") { "std-store.current" } else { ".blood-install-manifest.json" }
+    $script:rb1177Suffix = if ($HookMode -eq "ptr-1177-probe") { "std-store.current" } else { ".bld-install-manifest.json" }
     $script:rb1177Hit = $false
     $script:rb1177Tmp = $null
     $script:rbHookHit = $false
@@ -4299,7 +4299,7 @@ if ($HookMode -eq "before-manifest" -or $HookMode -eq "after-manifest") {
     $stopBeforeRoot = Join-Path $WorkDir "rollback-stop-before-manifest"
     $sv1 = Invoke-TestInstall -Archive $pkg1.ArchivePath -Checksums $pkg1.ChecksumsPath -Root $stopBeforeRoot
     Assert-True ($sv1.ExitCode -eq 0) "Stop (before-manifest) fixture installed v1 cleanly"
-    $sv1Bytes = [System.IO.File]::ReadAllBytes((Join-Path $stopBeforeRoot ".blood-install-manifest.json"))
+    $sv1Bytes = [System.IO.File]::ReadAllBytes((Join-Path $stopBeforeRoot ".bld-install-manifest.json"))
     $sbWarns = Invoke-BloodStopAtHook -TargetRoot $stopBeforeRoot -HookMode "before-manifest" -Tag "before-manifest"
     $sbWarnText = $sbWarns -join " | "
     Assert-True ($sbWarnText -match 'rolling back' -and $sbWarnText -match 'rolled back cleanly') "Stop (before-manifest) emitted rollback warnings ($sbWarnText)"
@@ -4309,7 +4309,7 @@ if ($HookMode -eq "before-manifest" -or $HookMode -eq "after-manifest") {
     $freshStopRoot = Join-Path $WorkDir "rollback-stop-fresh"
     $freshWarns = Invoke-BloodStopAtHook -TargetRoot $freshStopRoot -HookMode "before-manifest" -Tag "fresh"
     Assert-True ((($freshWarns -join " | ") -match 'rolled back cleanly')) "Fresh-install stop before manifest emitted rollback warning"
-    Assert-True ((-not (Test-Path -LiteralPath (Join-Path $freshStopRoot ".blood-install-manifest.json"))) -and (-not (Test-Path -LiteralPath (Join-Path $freshStopRoot "bin\blood.exe"))) -and (-not (Test-Path -LiteralPath (Join-Path $freshStopRoot "share\blood\std-store.current"))) -and (-not (Test-Path -LiteralPath (Join-Path $freshStopRoot "share\blood\$extrasV2Slot"))) -and (-not (Test-Path -LiteralPath (Join-Path $freshStopRoot "share\blood\skill")))) "Fresh-install stop before manifest removed binaries, pointer, slot, and skill with no manifest"
+    Assert-True ((-not (Test-Path -LiteralPath (Join-Path $freshStopRoot ".bld-install-manifest.json"))) -and (-not (Test-Path -LiteralPath (Join-Path $freshStopRoot "bin\blood.exe"))) -and (-not (Test-Path -LiteralPath (Join-Path $freshStopRoot "share\blood\std-store.current"))) -and (-not (Test-Path -LiteralPath (Join-Path $freshStopRoot "share\blood\$extrasV2Slot"))) -and (-not (Test-Path -LiteralPath (Join-Path $freshStopRoot "share\blood\skill")))) "Fresh-install stop before manifest removed binaries, pointer, slot, and skill with no manifest"
 
     # Stop immediately after atomic manifest replace (before $txState = 'committed') treats v2 as committed (no rollback/split-brain)
     foreach ($commitMode in @("in-manifest-finally", "after-manifest", "after-commit")) {
@@ -4318,7 +4318,7 @@ if ($HookMode -eq "before-manifest" -or $HookMode -eq "after-manifest") {
         Assert-True ($pcv1.ExitCode -eq 0) "Stop ($commitMode) fixture installed v1 cleanly"
         $pcWarns = Invoke-BloodStopAtHook -TargetRoot $postCommitRoot -HookMode $commitMode -Tag $commitMode
         Assert-True (-not (($pcWarns -join " | ") -match 'rolling back')) "Stop ($commitMode) does not roll back committed install"
-        $pcManifest = [System.IO.File]::ReadAllText((Join-Path $postCommitRoot ".blood-install-manifest.json")) | ConvertFrom-Json
+        $pcManifest = [System.IO.File]::ReadAllText((Join-Path $postCommitRoot ".bld-install-manifest.json")) | ConvertFrom-Json
         Assert-True (((& (Join-Path $postCommitRoot "bin\blood.exe") --version).Trim() -eq "blood 0.0.2 (mock-v2)") -and ($pcManifest.version -eq "0.0.2")) "Stop ($commitMode) preserves committed v2 binary and manifest"
         $pcLeftPattern = if ($commitMode -eq "in-manifest-finally") { '^\.stage-|\.tmp-[0-9a-f]{32}$' } else { '^\.stage-|\.(tmp|bak)-[0-9a-f]{32}$' }
         $pcTmpBak = @(Get-ChildItem -LiteralPath $postCommitRoot -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match $pcLeftPattern })
@@ -4438,7 +4438,7 @@ if ($HookMode -eq "before-manifest" -or $HookMode -eq "after-manifest") {
     if ($symRbHasSymlink) {
         Remove-Item -LiteralPath $symRbBin -Force
         New-Item -ItemType SymbolicLink -Path $symRbBin -Target $symRbTarget -ErrorAction Stop | Out-Null
-        $symRbMp = Join-Path $symRbRoot ".blood-install-manifest.json"
+        $symRbMp = Join-Path $symRbRoot ".bld-install-manifest.json"
         $symRbLock = [System.IO.File]::Open($symRbMp, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
         try {
             $symRbFail = Invoke-TestInstall -Archive $pkg2.ArchivePath -Checksums $pkg2.ChecksumsPath -Root $symRbRoot
@@ -4537,7 +4537,7 @@ if ($HookMode -eq "before-manifest" -or $HookMode -eq "after-manifest") {
     $indRoot = Join-Path $WorkDir "rollback-indeterminate-manifest"
     $indV1 = Invoke-TestInstall -Archive $pkg1.ArchivePath -Checksums $pkg1.ChecksumsPath -Root $indRoot
     Assert-True ($indV1.ExitCode -eq 0) "Indeterminate-manifest fixture installed v1 cleanly"
-    $indMp = [System.IO.Path]::GetFullPath((Join-Path $indRoot ".blood-install-manifest.json"))
+    $indMp = [System.IO.Path]::GetFullPath((Join-Path $indRoot ".bld-install-manifest.json"))
     $indV1Bytes = [System.IO.File]::ReadAllBytes($indMp)
     $indState = @{ Hold = $null; Hit = $false }
     $indErr = ""
@@ -4565,9 +4565,9 @@ if ($HookMode -eq "before-manifest" -or $HookMode -eq "after-manifest") {
     } finally {
         if ($null -ne $indState.Hold) { $indState.Hold.Dispose() }
     }
-    $indBaks = @(Get-ChildItem -LiteralPath $indRoot -Filter ".blood-install-manifest.json.bak-*" -Force -ErrorAction SilentlyContinue)
+    $indBaks = @(Get-ChildItem -LiteralPath $indRoot -Filter ".bld-install-manifest.json.bak-*" -Force -ErrorAction SilentlyContinue)
     $indStages = @(Get-ChildItem -LiteralPath $indRoot -Filter ".stage-*" -Force -ErrorAction SilentlyContinue)
-    $indBinOld = @(Get-ChildItem -LiteralPath (Join-Path $indRoot "bin") -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^\.blood\.old-' })
+    $indBinOld = @(Get-ChildItem -LiteralPath (Join-Path $indRoot "bin") -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^\.bld\.old-' })
     $indM2 = [System.IO.File]::ReadAllText($indMp) | ConvertFrom-Json
     Assert-True ($indState.Hit -and ($indErr -match 'indeterminate manifest commit status') -and ($indErr -notmatch 'rolled back cleanly')) "Indeterminate manifest replace reports indeterminate status without claiming clean rollback ($indErr)"
     Assert-True (((& (Join-Path $indRoot "bin\blood.exe") --version).Trim() -eq "blood 0.0.2 (mock-v2)") -and ($indM2.version -eq "0.0.2")) "Indeterminate manifest replace skips rollback so v2 payload stays aligned with committed v2 manifest"
@@ -4647,7 +4647,7 @@ if ($HookMode -eq "before-manifest" -or $HookMode -eq "after-manifest") {
         $lbRoot = Join-Path $WorkDir "rollback-locked-bak-$lbKind"
         Assert-True ((Invoke-TestInstall -Archive $pkg1.ArchivePath -Checksums $pkg1.ChecksumsPath -Root $lbRoot).ExitCode -eq 0) "Locked-.bak ($lbKind) fixture installed v1 cleanly"
         $lbPtr = [System.IO.Path]::GetFullPath((Join-Path $lbRoot "share\blood\std-store.current"))
-        $lbMp = [System.IO.Path]::GetFullPath((Join-Path $lbRoot ".blood-install-manifest.json"))
+        $lbMp = [System.IO.Path]::GetFullPath((Join-Path $lbRoot ".bld-install-manifest.json"))
         $lbV1Ptr = [System.IO.File]::ReadAllText($lbPtr)
         $lbV1MpBytes = [System.IO.File]::ReadAllBytes($lbMp)
         $lbTarget = if ($lbKind -eq "ptr") { $lbPtr } else { $lbMp }
@@ -4782,17 +4782,17 @@ Write-BloodUtf8FileAtomic -Path $TargetFile -Content "new-content" -Result $OutR
     Assert-True ((Invoke-TestInstall -Archive $pkg1.ArchivePath -Checksums $pkg1.ChecksumsPath -Root $s1177PtrRoot).ExitCode -eq 0) "Stop (ptr-1177-probe) fixture installed v1 cleanly"
     $s1177PtrPath = Join-Path $s1177PtrRoot "share\blood\std-store.current"
     $s1177PtrV1 = [System.IO.File]::ReadAllText($s1177PtrPath)
-    $s1177PtrMpBytes = [System.IO.File]::ReadAllBytes((Join-Path $s1177PtrRoot ".blood-install-manifest.json"))
+    $s1177PtrMpBytes = [System.IO.File]::ReadAllBytes((Join-Path $s1177PtrRoot ".bld-install-manifest.json"))
     $s1177PtrWarns = (Invoke-BloodStopAtHook -TargetRoot $s1177PtrRoot -HookMode "ptr-1177-probe" -Tag "ptr-1177-probe") -join " | "
     $s1177PtrBaks = @(Get-ChildItem -LiteralPath (Join-Path $s1177PtrRoot "share\blood") -Filter "std-store.current.bak-*" -Force -ErrorAction SilentlyContinue)
-    Assert-True ((Test-Path -LiteralPath $s1177PtrPath) -and ([System.IO.File]::ReadAllText($s1177PtrPath) -eq $s1177PtrV1) -and ($s1177PtrBaks.Count -eq 0) -and (((& (Join-Path $s1177PtrRoot "bin\blood.exe") --version).Trim()) -eq "blood 0.0.1 (mock-v1)") -and (Test-BytesEqual ([System.IO.File]::ReadAllBytes((Join-Path $s1177PtrRoot ".blood-install-manifest.json"))) $s1177PtrMpBytes)) "Stop (ptr-1177-probe) restores std-store.current, removes unlocked .bak, and keeps v1 ($s1177PtrWarns)"
+    Assert-True ((Test-Path -LiteralPath $s1177PtrPath) -and ([System.IO.File]::ReadAllText($s1177PtrPath) -eq $s1177PtrV1) -and ($s1177PtrBaks.Count -eq 0) -and (((& (Join-Path $s1177PtrRoot "bin\blood.exe") --version).Trim()) -eq "blood 0.0.1 (mock-v1)") -and (Test-BytesEqual ([System.IO.File]::ReadAllBytes((Join-Path $s1177PtrRoot ".bld-install-manifest.json"))) $s1177PtrMpBytes)) "Stop (ptr-1177-probe) restores std-store.current, removes unlocked .bak, and keeps v1 ($s1177PtrWarns)"
 
     $s1177MpRoot = Join-Path $WorkDir "rollback-stop-1177-manifest"
     Assert-True ((Invoke-TestInstall -Archive $pkg1.ArchivePath -Checksums $pkg1.ChecksumsPath -Root $s1177MpRoot).ExitCode -eq 0) "Stop (manifest-1177-probe) fixture installed v1 cleanly"
-    $s1177MpPath = Join-Path $s1177MpRoot ".blood-install-manifest.json"
+    $s1177MpPath = Join-Path $s1177MpRoot ".bld-install-manifest.json"
     $s1177MpV1Bytes = [System.IO.File]::ReadAllBytes($s1177MpPath)
     $s1177MpWarns = (Invoke-BloodStopAtHook -TargetRoot $s1177MpRoot -HookMode "manifest-1177-probe" -Tag "manifest-1177-probe") -join " | "
-    $s1177MpBaks = @(Get-ChildItem -LiteralPath $s1177MpRoot -Filter ".blood-install-manifest.json.bak-*" -Force -ErrorAction SilentlyContinue)
+    $s1177MpBaks = @(Get-ChildItem -LiteralPath $s1177MpRoot -Filter ".bld-install-manifest.json.bak-*" -Force -ErrorAction SilentlyContinue)
     Assert-True (($s1177MpWarns -match 'indeterminate manifest commit status') -and ($s1177MpWarns -notmatch 'rolled back cleanly') -and ($s1177MpBaks.Count -eq 1) -and ($s1177MpWarns -match [regex]::Escape($s1177MpBaks[0].FullName)) -and (Test-BytesEqual ([System.IO.File]::ReadAllBytes($s1177MpBaks[0].FullName)) $s1177MpV1Bytes)) "Stop (manifest-1177-probe) reports indeterminate status with preserved .bak instead of clean rollback ($s1177MpWarns)"
 
     # 7d2. Step 6g orphan directory retirement rolls back on manifest fault and pipeline stop
@@ -4855,7 +4855,7 @@ Write-BloodUtf8FileAtomic -Path $TargetFile -Content "new-content" -Result $OutR
         $rbLockedOrphanPath = Join-Path $rbDirRoot $rbLockedOrphanRel
         [System.IO.File]::WriteAllText($rbLockedOrphanPath, "locked-orphan`n", $utf8NoBom3048)
 
-        $rbDirMp = Join-Path $rbDirRoot ".blood-install-manifest.json"
+        $rbDirMp = Join-Path $rbDirRoot ".bld-install-manifest.json"
         $rbDirM1 = [System.IO.File]::ReadAllText($rbDirMp) | ConvertFrom-Json
         $rbDirM1.owned_dirs = @($rbDirM1.owned_dirs) + @("extra\old-out", "extra\nested", "extra\nested\child", "share\blood\old-in", $rbLongRel, $rbLong270Rel)
         $rbDirM1.owned_files = @($rbDirM1.owned_files) + @("extra\old-out\orphan.txt", "extra\nested\child\orphan-child.txt", "share\blood\old-in\orphan-in.txt", "share\blood\skill\orphan-skill.txt", $rbLongFile1Rel, $rbLongFile2Rel, $rbLockedOrphanRel)
@@ -4908,7 +4908,7 @@ Write-BloodUtf8FileAtomic -Path $TargetFile -Content "new-content" -Result $OutR
     New-Item -ItemType Directory -Force -Path (Join-Path $rbDirStopRoot "extra\old-out"), (Join-Path $rbDirStopRoot "share\blood\old-in") | Out-Null
     [System.IO.File]::WriteAllText((Join-Path $rbDirStopRoot "extra\old-out\orphan.txt"), "stop-out`n", $utf8NoBom3048)
     [System.IO.File]::WriteAllText((Join-Path $rbDirStopRoot "share\blood\old-in\in.txt"), "stop-in`n", $utf8NoBom3048)
-    $rbDirStopMp = Join-Path $rbDirStopRoot ".blood-install-manifest.json"
+    $rbDirStopMp = Join-Path $rbDirStopRoot ".bld-install-manifest.json"
     $rbDirStopM = [System.IO.File]::ReadAllText($rbDirStopMp) | ConvertFrom-Json
     $rbDirStopM.owned_dirs = @($rbDirStopM.owned_dirs) + @("extra\old-out", "share\blood\old-in")
     $rbDirStopM.owned_files = @($rbDirStopM.owned_files) + @("extra\old-out\orphan.txt")
@@ -4922,7 +4922,7 @@ Write-BloodUtf8FileAtomic -Path $TargetFile -Content "new-content" -Result $OutR
     New-Item -ItemType Directory -Force -Path (Join-Path $rbDirPostRoot "extra\old-out"), (Join-Path $rbDirPostRoot "share\blood\old-in") | Out-Null
     [System.IO.File]::WriteAllText((Join-Path $rbDirPostRoot "extra\old-out\orphan.txt"), "post-out`n", $utf8NoBom3048)
     [System.IO.File]::WriteAllText((Join-Path $rbDirPostRoot "share\blood\old-in\in.txt"), "post-in`n", $utf8NoBom3048)
-    $rbDirPostMp = Join-Path $rbDirPostRoot ".blood-install-manifest.json"
+    $rbDirPostMp = Join-Path $rbDirPostRoot ".bld-install-manifest.json"
     $rbDirPostM = [System.IO.File]::ReadAllText($rbDirPostMp) | ConvertFrom-Json
     $rbDirPostM.owned_dirs = @($rbDirPostM.owned_dirs) + @("extra\old-out", "share\blood\old-in")
     $rbDirPostM.owned_files = @($rbDirPostM.owned_files) + @("extra\old-out\orphan.txt")

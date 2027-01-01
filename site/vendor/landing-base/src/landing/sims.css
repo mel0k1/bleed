@@ -92,7 +92,7 @@
 .nb-tok-in {
   display: inline-block; flex: none; white-space: pre;
 }
-.blood-sheet .nb-code .bs-ref { color: #0a0a0a !important; font-weight: 700; }
+.bld-sheet .nb-code .bs-ref { color: #0a0a0a !important; font-weight: 700; }
 .nb-mark {
   position: absolute; top: 0.16em; bottom: 0.16em; left: 0; z-index: 0;
   border-radius: 2px; background: var(--bs-red);

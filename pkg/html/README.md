@@ -127,7 +127,7 @@ whitespace).
 
 `html.begin` (`@interpolator`) backs `html"..."` and `html"""..."""` via `Interpolator` (`lit`,
 `val`, `finish`, `finish_strict`, `text`, `html`, `record_error`, `with_buffer`).
-`html.strict.begin` in `namespace html.strict` (`strict/lib.blood`) backs `html.strict"..."?` and
+`html.strict.begin` in `namespace html.strict` (`strict/lib.bld`) backs `html.strict"..."?` and
 `html.strict"""..."""?` via `html.strict.Interpolator`, delegating to `html.begin` and
 `Interpolator.finish_strict`.
 `html"..."` is infallible and fails closed: rejected URLs become `about:invalid`, disallowed holes
@@ -144,7 +144,7 @@ blocks; interpolated values emit `&#65533;` in unquoted attributes, `\00fffd ` i
 
 - `Render` (`fn render_into(v: Self, mut b: Interpolator)`) is pure and implemented for `()`, `str`,
   `bool`, `u8`..`u64`, `i8`..`i64`, `f32` (shortest decimal without trailing `.0`, sharing
-  `push_f32_shortest_compact` with `css.blood`), `f64` (matching `Buffer.f64`), `Html`, `Css`,
+  `push_f32_shortest_compact` with `css.bld`), `f64` (matching `Buffer.f64`), `Html`, `Css`,
   `Css.Value`, `Style`, `Js`, `Url`, `Srcset`, `Attr`, `Attrs`, `Json` (sealed, `@derive(Eq, Show)`,
   encoded from a borrowed `T: std.Json` via `html.json(value)`), `Option<T>`, `Vec<T>`, and `[T]`
   (`T: Render`). For borrowed `view str` values in template holes, pass `slice.to_owned()` (or call
@@ -202,7 +202,7 @@ pending escapes, and includes JS template text outside `${...}`; and the last ro
 attribute names, `on*`, comments/declarations, CDATA, and end tags (rejected even for `()` and
 `Option.None`).
 
-- **Attributes and trust boundaries:** `Interpolator` shares `attr.blood`'s attribute classification
+- **Attributes and trust boundaries:** `Interpolator` shares `attr.bld`'s attribute classification
   and `AttrFilter`. Dynamic URL attributes (and `ping`) decode numeric and syntax-relevant named
   character references (ASCII, Unicode `White_Space` and BOM, semicolon-less names, and names
   shadowing them) via `DecodeContext.Attribute` across the full value and run `Url.parse` (per
@@ -222,11 +222,11 @@ attribute names, `on*`, comments/declarations, CDATA, and end tags (rejected eve
   allowlisting (including `<base>`) and `<meta http-equiv="refresh">` content validation are outside
   this attribute matrix. `=` immediately in attribute-list position and static `"`, `'`, `<`, `=`,
   or `` ` `` in unquoted attribute values fail as `MalformedTemplate`.
-- **Raw text and sub-lexers:** HTML `<style>`, `<script>`, and `TEXT_ONLY_TAGS` (`buffer.blood`)
+- **Raw text and sub-lexers:** HTML `<style>`, `<script>`, and `TEXT_ONLY_TAGS` (`buffer.bld`)
   neutralize closing tags (and `<!--` in `<script>`) across hole and chunk edges (`<\2f `, `<\/`,
   `<\!--`, `&lt;`). HTML `<script>` tracks WHATWG script-data escaped/double-escaped states and
   refuses holes inside them (marking the template malformed). Separate conservative sub-lexers live
-  in `interpolator/css.blood` and `interpolator/js.blood`. The CSS lexer recognizes `<!--` as a
+  in `interpolator/css.bld` and `interpolator/js.bld`. The CSS lexer recognizes `<!--` as a
   standalone CDO token boundary (so `<!--url(...)` still enters `url(...)`), refuses holes in
   comments, pending escapes (including 1-6 digit hex escapes and their optional single whitespace
   terminator), and `url(...)` through its closing `)` (treating `#url`/`@url` as non-function
@@ -258,14 +258,14 @@ attribute names, `on*`, comments/declarations, CDATA, and end tags (rejected eve
   as `MalformedTemplate`. `Json` in `<script>` shares `escape_js_value_into`'s JSON escaper (same
   `__proto__` caveat as below).
 - **Foreign and restricted HTML:** the scanner tracks `<svg>`, `<math>`, `<select>`, and
-  `<template>` using `buffer.blood`'s constants (`RESTRICTED_HTML_TAGS`, `TEXT_ONLY_TAGS`,
+  `<template>` using `buffer.bld`'s constants (`RESTRICTED_HTML_TAGS`, `TEXT_ONLY_TAGS`,
   `FOREIGN_BREAKOUT_TAGS`, `FONT_BREAKOUT_ATTRS`, `FOREIGN_BLOCKED_TAGS`, and `INTEGRATION_*`).
   Unclassified `Html` is refused inside those subtrees with `InvalidTag("html")` (matching
   `Buffer.html`; use `with_buffer` for dynamic `<option>` or SVG children). SVG `<title>`, `<desc>`,
   `<foreignObject>`, MathML text integration points, and HTML-encoded `annotation-xml` (first
   `encoding` wins, including entities, dynamic values, and spread `Attr`/`Attrs`) enforce
   `Buffer`'s integration-point tag subset (via the shared `SVG_HTML_INTEGRATION_TAGS` in
-  `buffer.blood`, while `Buffer.element_with` additionally keeps `title` text-only via
+  `buffer.bld`, while `Buffer.element_with` additionally keeps `title` text-only via
   `TEXT_ONLY_TAGS`) and exact top-of-stack end tags; unmatched foreign end
   tags fail as `MalformedTemplate`. `FOREIGN_BREAKOUT_TAGS` pop the enclosing foreign run (`font`
   only with `FONT_BREAKOUT_ATTRS`). `FOREIGN_BLOCKED_TAGS` allow static attributes and refuse all
@@ -322,18 +322,18 @@ copying valid UTF-8 again.
   non-formatting phrasing tags, and phrasing void tags (plus `hr` outside phrasing-only blocks)
   only via `void_element` / `void_element_with`; see `INTEGRATION_FLOW_TAGS`,
   `INTEGRATION_PHRASING_BLOCK_TAGS`, `INTEGRATION_PHRASING_TAGS`, and
-  `INTEGRATION_VOID_PHRASING_TAGS` in `buffer.blood`. Table, form, `select`, `template`, list/ruby
+  `INTEGRATION_VOID_PHRASING_TAGS` in `buffer.bld`. Table, form, `select`, `template`, list/ruby
   auto-closing, scoping, document, text-only, `mglyph`/`malignmark`, and active-formatting tags are
   refused there. Foreign content refuses WHATWG §13.2.6.5 breakout start tags and SVG animation tags
   that can target URL/style attributes (`FOREIGN_BREAKOUT_TAGS` and `FOREIGN_BLOCKED_TAGS` in
-  `buffer.blood`). `element_with` runs in a nested mark scope and rolls back its partial bytes,
+  `buffer.bld`). `element_with` runs in a nested mark scope and rolls back its partial bytes,
   context, text-only state, and latched error if `body` fails (same `clear` and callback-replacement
   handling as `with_rollback`; `void_element_with` likewise guards `mut Tag`). Outside integration
   points, HTML void helpers accept only `HTML_VOID_TAGS`
   (WHATWG §13.1.2) plus empty `svg`/`math` roots (outside `select`/`template`); void helpers emit
   `/>` for foreign elements (including empty `svg`/`math` roots) and refuse text-only tags in all
   contexts. Where allowed (including SVG `title`), text-only elements (`TEXT_ONLY_TAGS` in
-  `buffer.blood`) restrict writes to escaped text (refusing nested tags, comments, `attr`,
+  `buffer.bld`) restrict writes to escaped text (refusing nested tags, comments, `attr`,
   `attr_url`, `doctype`, `style`, and script helpers, and escaping `html` without latching an
   error; `raw_trusted` stays unchecked).
   `Tag` (`attr`, `flag`, `url`, `attrs`) borrows the buffer's storage via `std.mem.take` for

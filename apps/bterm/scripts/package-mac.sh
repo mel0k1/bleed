@@ -5,7 +5,7 @@
 #   bash apps/bterm/scripts/package-mac.sh [OPTIONS]
 #
 # Options:
-#   --dev                  Build `Blood Terminal Dev.app` (com.anomaly.blood-terminal.dev)
+#   --dev                  Build `Blood Terminal Dev.app` (com.anomaly.bld-terminal.dev)
 #   --release              Require timestamped hardened-runtime signing (no ad-hoc/dev fallback)
 #   --no-build             Reuse the existing staged binary at `<out>/bterm.stage`
 #   --stage-only <bin> <app.app>  Package an already-built binary into `<app.app>` without compiling
@@ -14,7 +14,7 @@
 #   --update-bin <path>    Atomically install a standalone signed copy of the binary at <path>
 #   --out <dir>            Output staging directory (default: `<repo>/target/bterm-mac`)
 #   --blood <path>         Blood compiler binary (default: BLOOD env, `blood` on PATH, or
-#                          `~/.blood/toolchains/<tag>/blood` from `.github/release/seed.json`)
+#                          `~/.bld/toolchains/<tag>/blood` from `.github/release/seed.json`)
 #   --db <dir>             Blood store directory (default: `<out>/store`)
 #   --id <bundle-id>       Override CFBundleIdentifier (also reads BTERM_BUNDLE_ID)
 #   --version <ver>        Override CFBundleShortVersionString (default: 0.1.0; BTERM_VERSION)
@@ -148,11 +148,11 @@ done
 if [[ "$DEV_MODE" == "1" ]]; then
   DISPLAY_NAME="Blood Terminal Dev"
   BUNDLE_NAME="Blood Terminal Dev.app"
-  BUNDLE_ID="${BUNDLE_ID_OVERRIDE:-com.anomaly.blood-terminal.dev}"
+  BUNDLE_ID="${BUNDLE_ID_OVERRIDE:-com.anomaly.bld-terminal.dev}"
 else
   DISPLAY_NAME="Blood Terminal"
   BUNDLE_NAME="Blood Terminal.app"
-  BUNDLE_ID="${BUNDLE_ID_OVERRIDE:-com.anomaly.blood-terminal}"
+  BUNDLE_ID="${BUNDLE_ID_OVERRIDE:-com.anomaly.bld-terminal}"
 fi
 
 [[ "$BUNDLE_ID" =~ ^[A-Za-z0-9.-]+$ ]] || die_usage "invalid bundle identifier: $BUNDLE_ID"
@@ -216,7 +216,7 @@ resolve_blood() {
       tag="$(sed -nE 's/^[[:space:]]*"tag"[[:space:]]*:[[:space:]]*"([^"]+)"[[:space:]]*,?[[:space:]]*$/\1/p' "$seed" | head -n 1)"
     fi
     if [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-      cand="$HOME/.blood/toolchains/$tag/blood"
+      cand="$HOME/.bld/toolchains/$tag/blood"
       if [[ -f "$cand" && -x "$cand" ]]; then
         BLOOD_BIN="$cand"
         return

@@ -1,5 +1,5 @@
-.blood/
-.blood-db/
+.bld/
+.bld-db/
 /scratch/
 /.agents/*
 !/.agents/skills/

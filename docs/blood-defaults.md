@@ -102,7 +102,7 @@ Budgets can block inlining; wrap a small private `fn` instead of the hot functio
 ## What a package may do
 
 To limit what a workspace package can `provide` or grant and its `main` can need, set `caps` in its
-`package.blood`. Without it, there's no such limit. Callers can pass more: `needs { std.sys.Env }` works
+`package.bld`. Without it, there's no such limit. Callers can pass more: `needs { std.sys.Env }` works
 with `caps: []`. Tests also get `test_caps`.
 
 A package you fetch gets nothing until you grant it:
@@ -143,7 +143,7 @@ They have no TLS 1.2 and don't check whether a certificate was revoked. They are
 
 ## The prebuilt standard library
 
-`blood` ships a prebuilt `std-store`. With local `std/package.blood`, commands stage `std/`, except
+`blood` ships a prebuilt `std-store`. With local `std/package.bld`, commands stage `std/`, except
 POSIX writable-store non-`std` `build`/`run` on a cold or backed private cursor matching `std/`.
 `BLOOD_STD_STORE=DIR` picks another copy; `0` stays local here and loads no `std` elsewhere (where
 unreadable `DIR` fails). Unset to restore.

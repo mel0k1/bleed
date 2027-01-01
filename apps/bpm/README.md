@@ -23,7 +23,7 @@ curl -fsSL https://anoma.ly/release/bpm/cli/stable/linux-x64 | tar -xz     # or 
 
 Releases run from `.github/workflows/release-tool.yml` on `main` by manual dispatch (tool `bpm`,
 channel `dev` or `stable`). Stable also updates `bpm-bin` on the AUR and `anomalyco/tap/bpm` on
-Homebrew. The version is `VERSION_TRIPLE` in `main.blood`; bump it there to release.
+Homebrew. The version is `VERSION_TRIPLE` in `main.bld`; bump it there to release.
 
 ## Interactive keys
 
@@ -94,5 +94,5 @@ shows it.
   process. Load averages are omitted, and the detail pane reports `exe` only (`cwd`, open files and
   listening sockets are not collected).
 
-The process layer (`procs/*.blood`, namespace `bpm.procs`) is a `Procs` service with no ambient
+The process layer (`procs/*.bld`, namespace `bpm.procs`) is a `Procs` service with no ambient
 reads, kept apart so it can move into a standalone package later.

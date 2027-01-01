@@ -21,7 +21,7 @@ Note: `bytes_per_conn` is `null` for `--driver core` because `http.ClientReactor
 
 ## Build and run
 
-This package is opt-in (outside the root `workspace.blood`). From a repository checkout with `blood` on `PATH` (or `BLOOD=/path/to/blood`):
+This package is opt-in (outside the root `workspace.bld`). From a repository checkout with `blood` on `PATH` (or `BLOOD=/path/to/blood`):
 
 ```sh
 bench/concurrency-arena/build.sh

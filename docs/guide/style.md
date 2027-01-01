@@ -52,9 +52,9 @@ This one cannot, so nobody has to check:
 `namespace ui.desktop` and the folder. Internal subfolders keep the parent
 namespace without a manifest. Nest dot-chained package names when they clarify
 call sites (avoid `util.*`, `misc.*`, `common.*`), giving each leaf its own
-`package.blood` at a capability, FFI, optional-dependency, architecture, or
+`package.bld` at a capability, FFI, optional-dependency, architecture, or
 format/codec/driver boundary. Fold three or more `x_*` files into `x/`.
-Tests use `*_tests.blood` in `Batch "tests"`; app folders and app package names
+Tests use `*_tests.bld` in `Batch "tests"`; app folders and app package names
 use kebab-case.
 
 ## Visibility
@@ -102,8 +102,8 @@ lines after any license above `namespace`:
 
 ```text
 // Kernel: unescape_into uses SIMD to copy runs of non-quote bytes at once.
-// Reference: pkg/csv/csv_tests.blood#ref_unescape
-// Test: pkg/csv/csv_tests.blood#SIMD unescape_into matches scalar reference across short fields, lone quotes, and high bytes
+// Reference: pkg/csv/csv_tests.bld#ref_unescape
+// Test: pkg/csv/csv_tests.bld#SIMD unescape_into matches scalar reference across short fields, lone quotes, and high bytes
 ```
 
 `Kernel` names the operation and technique, `Reference` gives the scalar

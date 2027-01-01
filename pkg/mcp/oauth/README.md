@@ -13,21 +13,21 @@ revision `2026-07-28` (`namespace mcp.oauth`, `caps: []`). Depends only on `std`
 
 ## What is included
 
-- **Challenges (`challenge.blood`):** `parse_www_authenticate` (RFC 9110 / RFC 6750 / RFC 9728,
+- **Challenges (`challenge.bld`):** `parse_www_authenticate` (RFC 9110 / RFC 6750 / RFC 9728,
   multiple challenges, quoted-string escapes, case-insensitive scheme and parameter names, 16 KiB
   bound, control-character rejection) and `classify_auth_response`.
-- **Discovery and metadata (`discovery.blood`):** `canonical_resource_uri` (RFC 8707),
+- **Discovery and metadata (`discovery.bld`):** `canonical_resource_uri` (RFC 8707),
   `MetadataCandidate`, `protected_resource_metadata_candidates`, `protected_resource_metadata_urls`
   (RFC 9728), `auth_server_metadata_urls` (RFC 8414 and OIDC Discovery 1.0 fallback order),
   `parse_protected_resource_metadata`, and `parse_auth_server_metadata` (exact `issuer` match,
   requires PKCE `S256`).
-- **Client identity (`registration.blood`):** `select_client_registration`, `validate_cimd_url`,
+- **Client identity (`registration.bld`):** `select_client_registration`, `validate_cimd_url`,
   `encode_cimd_document` (CIMD `draft-03`), `encode_dcr_request`, and `parse_dcr_response`
   (RFC 7591).
-- **Authorization flow (`flow.blood`):** `Pkce.from_entropy` (RFC 7636 `S256`), `select_scope`,
+- **Authorization flow (`flow.bld`):** `Pkce.from_entropy` (RFC 7636 `S256`), `select_scope`,
   `merge_scopes`, `build_authorization_url`, and `validate_callback` (constant-time `state` check,
   RFC 9207 `iss` validation, duplicate-parameter rejection).
-- **Tokens and lifecycle (`token.blood`):** `encode_basic_auth_header`,
+- **Tokens and lifecycle (`token.bld`):** `encode_basic_auth_header`,
   `encode_code_exchange_form`, `encode_refresh_form`, `parse_token_response`, `TokenKey`,
   `TokenPolicy`, and `token_action`.
 

@@ -9,7 +9,7 @@
 .rd-page .start-github + .start-github { margin-left: 1.6em; }
 .rd-page .start-github:hover { color: #fff; }
 html[data-hemo-mode="1"] #bs-hero-wordmark { min-height: 118px; }
-html[data-hemo-mode="1"] .blood-sheet { position: relative; z-index: 1; background: transparent !important; }
+html[data-hemo-mode="1"] .bld-sheet { position: relative; z-index: 1; background: transparent !important; }
 html[data-hemo-mode="1"] body { background: #140f24 !important; }
 html[data-hemo-mode="1"] .rd-page .start-github { color: #fff3ec; text-shadow: 0 1px 4px rgba(20, 10, 34, 0.85); }
 html[data-hemo-mode="1"] .rd-page .start-discord { color: #fff3ec; text-shadow: 0 1px 4px rgba(20, 10, 34, 0.85); }

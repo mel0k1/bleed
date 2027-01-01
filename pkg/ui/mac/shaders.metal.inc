@@ -14,7 +14,7 @@
 //   rounded rect of each QUAD_FROST overlay quad, bent toward its centre at the rim, adding no
 //   light of its own.
 // QuadInst, GlyphInst, StrokeInst, ImageInst, FrameUniforms and FrostUniforms, with their layout asserts,
-// are ui_types.metal.inc, derived from libs/ui/gpu_abi.blood with the same layouts as ui_types.h.
+// are ui_types.metal.inc, derived from libs/ui/gpu_abi.bld with the same layouts as ui_types.h.
 #ifndef UI_TYPES_METAL
 #include "ui_types.metal.inc"
 #endif

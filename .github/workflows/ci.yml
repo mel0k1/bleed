@@ -12,7 +12,7 @@ name: ci
 # mirror with GNU `ld.bfd`), `seed-load-check` (proving the pinned seed still stage-loads the
 # workspace, without waiting on `stage1-build`), `k2-stage2-macos` (macOS arm64, which along
 # with `windows.yml` still exercises the `--dev` seed bootstrap), and `install-test-macos` when
-# the installer changes. A PR that touches what compiler/drive/skill_drift_tests.blood reads runs
+# the installer changes. A PR that touches what compiler/drive/skill_drift_tests.bld reads runs
 # `skill-drift` (required in `ci-merge-gate` when in scope). `ci-merge-gate` is the single
 # required status check for branch protection and also runs on `merge_group` events.
 # A push to dev and the daily schedule run `stage1-build`, the two self-builds, and
@@ -101,11 +101,11 @@ jobs:
           set -euo pipefail
           cd "$BDEV_WS"
           "$SEED_BLOOD" --db "$BDEV_DB" test \
-            apps/bdev/kaizen_receipt_tests.blood \
-            apps/bdev/kaizen/parity_tests.blood \
-            apps/bdev/kaizen/docs_drift_tests.blood \
-            apps/bdev/kaizen/breaking_tests.blood \
-            apps/bdev/docs_gate_tests.blood
+            apps/bdev/kaizen_receipt_tests.bld \
+            apps/bdev/kaizen/parity_tests.bld \
+            apps/bdev/kaizen/docs_drift_tests.bld \
+            apps/bdev/kaizen/breaking_tests.bld \
+            apps/bdev/docs_gate_tests.bld
       - name: Release scripts and seed manifest are valid
         run: |
           for f in .github/release/*.sh; do bash -n "$f"; done
@@ -284,12 +284,12 @@ jobs:
           if [ "$grep_rc" -gt 1 ]; then
             fail_closed "Scope doc-filter failed with exit $grep_rc"
           fi
-          # Exclude inferred .Test-batch .blood files under pkg/ (conservative subset of
-          # is_test_file_path in compiler/drive_core/workspace/manifest.blood; omits non-suffixed
-          # files under tests/ so a nested package.blood is never masked; no pkg/ manifest declares
+          # Exclude inferred .Test-batch .bld files under pkg/ (conservative subset of
+          # is_test_file_path in compiler/drive_core/workspace/manifest.bld; omits non-suffixed
+          # files under tests/ so a nested package.bld is never masked; no pkg/ manifest declares
           # custom batches) for gates that only consume pkg/ as production code (everyday-bench,
           # clean-room). apps-check still checks and runs every touched pkg/ test.
-          PKG_TEST_FILE_RE='^pkg/(.*/)?([^/]*_(tests|test|spec)|tests)\.blood$'
+          PKG_TEST_FILE_RE='^pkg/(.*/)?([^/]*_(tests|test|spec)|tests)\.bld$'
           NO_PKG_TEST_FILE="$SCOPE_TMP/no-pkg-test.z"
           grep_rc=0
           LC_ALL=C grep -azvE -e "$PKG_TEST_FILE_RE" -- "$CODE_CHANGED_FILE" > "$NO_PKG_TEST_FILE" 2>/dev/null || grep_rc=$?
@@ -303,21 +303,21 @@ jobs:
           # Keep the bootstrap closure (tools/bootstrap-members.txt) plus pkg/toml/ (exercised by
           # compiler-build's smoke-real-pkg.sh gate), but route PR-only test files under
           # selector-supported roots (compiler/, std/, pkg/verify/ — excluding
-          # compiler/eval/interp_test.blood and blood-dev ci select-tests' covered() set)
-          # and compiler/drive/guide_data.blood to OUT_PR_TESTS instead of triggering full Linux +
+          # compiler/eval/interp_test.bld and blood-dev ci select-tests' covered() set)
+          # and compiler/drive/guide_data.bld to OUT_PR_TESTS instead of triggering full Linux +
           # macOS k2-stage2 self-builds. Production std/sys/pal/win/* stays in OUT_COMPILER because
           # std compiles it on Linux/macOS behind runtime target checks.
-          COMPILER_SCOPE_RE='^(compiler/|std/|pkg/(binfmt|core|diff|toml|verify)/|workspace\.blood$|package\.blood$|tools/bootstrap-members\.txt$|tools/stage-bootstrap-ws\.sh$|tools/k2-stage2\.sh$|tools/query-arm64-test\.sh$|tools/smoke-real-pkg\.sh$|\.github/actions/|\.github/release/(lib\.sh|seed\.(sh|json))$|\.github/workflows/ci\.yml$)'
-          COMPILER_TEST_ONLY_RE='^(compiler/|std/|pkg/verify/).*((_tests|_test|_spec)\.blood$|/tests\.blood$)'
+          COMPILER_SCOPE_RE='^(compiler/|std/|pkg/(binfmt|core|diff|toml|verify)/|workspace\.bld$|package\.bld$|tools/bootstrap-members\.txt$|tools/stage-bootstrap-ws\.sh$|tools/k2-stage2\.sh$|tools/query-arm64-test\.sh$|tools/smoke-real-pkg\.sh$|\.github/actions/|\.github/release/(lib\.sh|seed\.(sh|json))$|\.github/workflows/ci\.yml$)'
+          COMPILER_TEST_ONLY_RE='^(compiler/|std/|pkg/verify/).*((_tests|_test|_spec)\.bld$|/tests\.bld$)'
           # pkg/{binfmt,core,diff} are outside blood-dev ci select-tests' roots; their
           # test-only edits are checked and run by apps-check (bdev ci pkg-tests --all-reaching).
           # pkg/toml/ stays in OUT_COMPILER because compiler-build's smoke-real-pkg.sh executes
           # pkg/toml's tests (minimum count, Pure verdict caching, and VM engine).
           BOOTSTRAP_PKG_PREFIX_RE='^pkg/(binfmt|core|diff)/'
-          COMPILER_COVERED_OR_PROD_RE='^(compiler/eval/interp_test\.blood$|compiler/(query|store_v2|dev_arm64|dev_x64|asm)/|compiler/drive/query_v2_tests\.blood$|compiler/own/strict_tests\.blood$|std/core_tests\.blood$|compiler/emit/dev_(x64|routes)_tests\.blood$|compiler/drive/test_plan_k2_cohort_x64_tests\.blood$|compiler/drive/skill_drift_tests\.blood$)'
+          COMPILER_COVERED_OR_PROD_RE='^(compiler/eval/interp_test\.bld$|compiler/(query|store_v2|dev_arm64|dev_x64|asm)/|compiler/drive/query_v2_tests\.bld$|compiler/own/strict_tests\.bld$|std/core_tests\.bld$|compiler/emit/dev_(x64|routes)_tests\.bld$|compiler/drive/test_plan_k2_cohort_x64_tests\.bld$|compiler/drive/skill_drift_tests\.bld$)'
           while IFS= read -r -d '' f; do
             if [[ "$f" =~ $COMPILER_SCOPE_RE ]]; then
-              if [ "$f" = "compiler/drive/guide_data.blood" ]; then
+              if [ "$f" = "compiler/drive/guide_data.bld" ]; then
                 OUT_PR_TESTS=true
               elif [[ "$f" =~ $COMPILER_TEST_ONLY_RE ]] && ! [[ "$f" =~ $COMPILER_COVERED_OR_PROD_RE ]]; then
                 OUT_PR_TESTS=true
@@ -329,12 +329,12 @@ jobs:
             fi
           done < "$CODE_CHANGED_FILE"
           if match_scope "$CODE_CHANGED_FILE" -e '^(pkg/|apps/|bench/(compress|everyday/(etl|todobackend|webhook-hub)|ui|wasm/resolver-probe)/)'; then OUT_WORKSPACE_PKG=true; fi
-          if match_scope "$CHANGED_FILE" -e '^docs/.*\.blood$'; then OUT_WORKSPACE_PKG=true; fi
+          if match_scope "$CHANGED_FILE" -e '^docs/.*\.bld$'; then OUT_WORKSPACE_PKG=true; fi
           # Route pkg/{tls,http/tls,ui/terminal} to compiler-tests (pr) without triggering
           # k2-stage2, compiler-build, or the focused compiler shards (ui-preview excludes
           # pkg/ui/terminal/).
           if match_scope "$CODE_CHANGED_FILE" -e '^pkg/(tls|http/tls|ui/terminal)/'; then OUT_PR_TESTS=true; fi
-          # Route editors/ (including editors/*.md read by editor_drift_tests.blood) to
+          # Route editors/ (including editors/*.md read by editor_drift_tests.bld) to
           # compiler-tests (pr) without triggering k2-stage2, compiler-build, or the focused
           # compiler shards.
           if match_scope "$CHANGED_FILE" -e '^editors/'; then OUT_PR_TESTS=true; fi
@@ -342,14 +342,14 @@ jobs:
           # declared in tools/ci-host-test-inputs.tsv to compiler-tests (pr). `scope` stays blobless
           # (no Blood compiler), so we validate the manifest rows and pass column-3 patterns directly
           # to Git's native `:(glob)` pathspec matcher (zero custom glob compiler in workflow YAML).
-          if match_scope "$CHANGED_FILE" -e '^(tools/ci-host-test-inputs\.tsv$|apps/bdev/ci/|apps/bdev/kaizen/lex\.blood$|apps/bdev/gates/compat\.blood$|apps/bdev/kaizen\.blood$|apps/bdev/main\.blood$)'; then
+          if match_scope "$CHANGED_FILE" -e '^(tools/ci-host-test-inputs\.tsv$|apps/bdev/ci/|apps/bdev/kaizen/lex\.bld$|apps/bdev/gates/compat\.bld$|apps/bdev/kaizen\.bld$|apps/bdev/main\.bld$)'; then
             OUT_PR_TESTS=true
           elif [ "$OUT_PR_TESTS" != true ] && [ "$OUT_COMPILER" != true ]; then
             if ! LC_ALL=C awk -F '\t' '
               /\r/ { exit 1 }
               /^[ \t]*($|#)/ { next }
               NF != 3 || ($2 != "any" && $2 != "linux" && $2 != "macos" && $2 != "windows") || $3 == "" { exit 1 }
-              $1 !~ /\.blood$/ || $1 ~ /[^A-Za-z0-9._\/-]/ || $1 ~ /(^|\/)\.\.?(\/|$)/ || $1 ~ /^\/|\/$|\/\// { exit 1 }
+              $1 !~ /\.bld$/ || $1 ~ /[^A-Za-z0-9._\/-]/ || $1 ~ /(^|\/)\.\.?(\/|$)/ || $1 ~ /^\/|\/$|\/\// { exit 1 }
               has_prev && $1 <= prev { exit 1 }
               {
                 has_prev = 1; prev = $1
@@ -376,14 +376,14 @@ jobs:
               fi
             fi
           fi
-          # What compiler/drive/skill_drift_tests.blood reads: the taught docs, the CLI tables
-          # (cli.blood, cli_guide.blood, cli_parse.blood), the diagnostic codes, the stale-hint
-          # scan inputs (ir/diag.blood, drive_core/why_summary.blood, diag/, check/, resolve/,
+          # What compiler/drive/skill_drift_tests.bld reads: the taught docs, the CLI tables
+          # (cli.bld, cli_guide.bld, cli_parse.bld), the diagnostic codes, the stale-hint
+          # scan inputs (ir/diag.bld, drive_core/why_summary.bld, diag/, check/, resolve/,
           # syntax/, lint/), the pkg/syntax keyword/scalar parity sources, the guide parity
           # inputs, the wire version, the packages SKILL.md has to list, plus the scripts
           # tools/stage-compiler-share-test.sh runs. (The std/
           # service-wiring regression runs in compiler-tests instead.)
-          if match_scope "$CHANGED_FILE" -e '^(skills/|docs/|README\.md$|AGENTS\.md$|LICENSE$|workspace\.blood$|compiler/drive/skill_drift_tests\.blood$|compiler/drive/cli\.blood$|compiler/drive/cli_guide\.blood$|compiler/drive/cli_parse\.blood$|compiler/ir/codes\.blood$|compiler/ir/diag\.blood$|compiler/bir/bir\.blood$|compiler/drive_core/why_summary\.blood$|compiler/diag/|compiler/check/|compiler/resolve/|compiler/syntax/|compiler/lint/|compiler/codec/type/derive\.blood$|pkg/[^/]+/package\.blood$|pkg/syntax/syntax\.blood$|compiler/drive/guide_data\.blood$|apps/bdev/skill/|tools/stage-compiler-share(-test)?\.sh$|\.github/release/((compiler-seed-pr|lib)\.sh|seed\.json)$|\.github/workflows/ci\.yml$)'; then OUT_SKILL=true; fi
+          if match_scope "$CHANGED_FILE" -e '^(skills/|docs/|README\.md$|AGENTS\.md$|LICENSE$|workspace\.bld$|compiler/drive/skill_drift_tests\.bld$|compiler/drive/cli\.bld$|compiler/drive/cli_guide\.bld$|compiler/drive/cli_parse\.bld$|compiler/ir/codes\.bld$|compiler/ir/diag\.bld$|compiler/bir/bir\.bld$|compiler/drive_core/why_summary\.bld$|compiler/diag/|compiler/check/|compiler/resolve/|compiler/syntax/|compiler/lint/|compiler/codec/type/derive\.bld$|pkg/[^/]+/package\.bld$|pkg/syntax/syntax\.bld$|compiler/drive/guide_data\.bld$|apps/bdev/skill/|tools/stage-compiler-share(-test)?\.sh$|\.github/release/((compiler-seed-pr|lib)\.sh|seed\.json)$|\.github/workflows/ci\.yml$)'; then OUT_SKILL=true; fi
           if match_scope "$CODE_CHANGED_FILE" -e '^(pkg/ui/|tools/ui-preview/|\.github/actions/|\.github/workflows/ci\.yml$)'; then
             OUT_UI=true
           else
@@ -401,19 +401,19 @@ jobs:
           fi
           if match_scope "$NO_PKG_TEST_FILE" -e '^(bench/everyday/|pkg/(bsqlite|csv|html|http|schedule|sql|tls|verify|diff)/)'; then OUT_BENCH=true; fi
           if match_scope "$CHANGED_FILE" -e '^(tools/install/install(\.sh|_sh_test\.sh)$|\.github/workflows/ci\.yml$)'; then OUT_INSTALL=true; fi
-          if match_scope "$NO_PKG_TEST_FILE" -e '^(pkg/|std/|compiler/drive_core/|compiler/drive/pkg|compiler/drive/packages/|compiler/emit/|compiler/link/|workspace\.blood$|package\.blood$|\.github/workflows/ci\.yml$|\.github/workflows/windows\.yml$)'; then OUT_CLEAN_ROOM=true; fi
-          if match_scope "$CHANGED_FILE" -e '(^|/)package\.blood$|(^|/)workspace\.blood$|^\.github/release/seed\.json$|^\.github/workflows/ci\.yml$'; then OUT_SEED_CHECK=true; fi
+          if match_scope "$NO_PKG_TEST_FILE" -e '^(pkg/|std/|compiler/drive_core/|compiler/drive/pkg|compiler/drive/packages/|compiler/emit/|compiler/link/|workspace\.bld$|package\.bld$|\.github/workflows/ci\.yml$|\.github/workflows/windows\.yml$)'; then OUT_CLEAN_ROOM=true; fi
+          if match_scope "$CHANGED_FILE" -e '(^|/)package\.bld$|(^|/)workspace\.bld$|^\.github/release/seed\.json$|^\.github/workflows/ci\.yml$'; then OUT_SEED_CHECK=true; fi
           if match_scope "$CODE_CHANGED_FILE" -e '^compiler/own/'; then OUT_OWN_FULL=true; fi
           if match_scope "$CHANGED_FILE" -e '^(UPGRADE\.md$|releases/pending/)'; then
             OUT_API_DIFF=true
           else
             api_rc=0
-            LC_ALL=C grep -azE '^(std|pkg)/.*\.blood$' -- "$CHANGED_FILE" 2>/dev/null \
+            LC_ALL=C grep -azE '^(std|pkg)/.*\.bld$' -- "$CHANGED_FILE" 2>/dev/null \
               > "$SCOPE_TMP/api-cand.z" || api_rc=$?
             if [ "$api_rc" -gt 1 ]; then
               fail_closed "Scope api_diff filter failed with exit $api_rc"
             fi
-            if [ "$api_rc" -eq 0 ] && match_scope "$SCOPE_TMP/api-cand.z" -v -e '(^|/)(.*_(tests|test|spec)|tests|package)\.blood$'; then
+            if [ "$api_rc" -eq 0 ] && match_scope "$SCOPE_TMP/api-cand.z" -v -e '(^|/)(.*_(tests|test|spec)|tests|package)\.bld$'; then
               OUT_API_DIFF=true
             fi
           fi
@@ -512,7 +512,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        # The pinned seed cannot load 64 packages. Keep workspace.blood intact and leave apps/* empty.
+        # The pinned seed cannot load 64 packages. Keep workspace.bld intact and leave apps/* empty.
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -523,7 +523,7 @@ jobs:
         run: |
           nproc
           free -h
-      # Stage before computing the cache key and before any seed build, so `.blood/store-main` is
+      # Stage before computing the cache key and before any seed build, so `.bld/store-main` is
       # absent from the hashed workspace and the staged tree is reused by the seed build.
       - name: Stage bootstrap workspace
         id: stage-bootstrap-ws
@@ -675,20 +675,20 @@ jobs:
             printf 'tree\0'
             (
               cd -- "$ws" || exit 1
-              { find . -path './.blood' -prune -o -type d -print0 || exit 1; } | LC_ALL=C sort -z | while IFS= read -r -d '' f; do
+              { find . -path './.bld' -prune -o -type d -print0 || exit 1; } | LC_ALL=C sort -z | while IFS= read -r -d '' f; do
                 printf 'D\0%s\0' "$f"
               done || exit 1
-              { find . -path './.blood' -prune -o -type l -print0 || exit 1; } | LC_ALL=C sort -z | while IFS= read -r -d '' f; do
+              { find . -path './.bld' -prune -o -type l -print0 || exit 1; } | LC_ALL=C sort -z | while IFS= read -r -d '' f; do
                 target=$(readlink -- "$f") || exit 1
                 printf 'L\0%s\0%s\0' "$f" "$target"
               done || exit 1
-              # Ordinary builds (LoadPurpose.Ordinary) skip inferred .Test *_tests.blood files
+              # Ordinary builds (LoadPurpose.Ordinary) skip inferred .Test *_tests.bld files
               # only when a package omits explicit `batches:`; fail closed and hash them if any
-              # staged package.blood mentions `batches` or if scanning fails. Keep *_test.blood
-              # hashed (e.g. compiler/eval/interp_test.blood).
-              test_excl=('!' -name '*_tests.blood')
+              # staged package.bld mentions `batches` or if scanning fails. Keep *_test.bld
+              # hashed (e.g. compiler/eval/interp_test.bld).
+              test_excl=('!' -name '*_tests.bld')
               mf_list=$(mktemp) || exit 1
-              find . -path './.blood' -prune -o -type f -name 'package.blood' -print0 > "$mf_list" || { rm -f -- "$mf_list"; exit 1; }
+              find . -path './.bld' -prune -o -type f -name 'package.bld' -print0 > "$mf_list" || { rm -f -- "$mf_list"; exit 1; }
               if [ ! -s "$mf_list" ]; then rm -f -- "$mf_list"; exit 1; fi
               scan_err=0
               while IFS= read -r -d '' mf; do
@@ -703,8 +703,8 @@ jobs:
               rm -f -- "$mf_list"
               [ "$scan_err" -eq 0 ] || exit 1
               printf 'test_excl=%s\0' "${#test_excl[@]}"
-              { find . -path './.blood' -prune -o -type f ! -name '*.md' ${test_excl[@]+"${test_excl[@]}"} -print0 || exit 1; } | LC_ALL=C sort -z | xargs -0 -r sha256sum -z -- || exit 1
-              { find . -path './.blood' -prune -o -type f ! -name '*.md' ${test_excl[@]+"${test_excl[@]}"} -perm /111 -print0 || exit 1; } | LC_ALL=C sort -z | while IFS= read -r -d '' f; do
+              { find . -path './.bld' -prune -o -type f ! -name '*.md' ${test_excl[@]+"${test_excl[@]}"} -print0 || exit 1; } | LC_ALL=C sort -z | xargs -0 -r sha256sum -z -- || exit 1
+              { find . -path './.bld' -prune -o -type f ! -name '*.md' ${test_excl[@]+"${test_excl[@]}"} -perm /111 -print0 || exit 1; } | LC_ALL=C sort -z | while IFS= read -r -d '' f; do
                 printf 'X\0%s\0' "$f"
               done || exit 1
             ) || exit 1
@@ -875,11 +875,11 @@ jobs:
           BLOOD_CACHE_DIR: ${{ runner.temp }}/pr-cache
         run: |
           "$RUNNER_TEMP/blood-pr" --read-only-store check compiler/
-      - name: New binary runs std/core_tests.blood
+      - name: New binary runs std/core_tests.bld
         env:
           BLOOD_CACHE_DIR: ${{ runner.temp }}/pr-cache
         run: |
-          "$RUNNER_TEMP/blood-pr" --read-only-store test std/core_tests.blood
+          "$RUNNER_TEMP/blood-pr" --read-only-store test std/core_tests.bld
       # A real package outside the checkout, the way a user meets this compiler: pkg/toml copied to a
       # temporary directory, a fresh store, and the six verbs of the edit loop (check, show --sig,
       # map --sig, lint, cold and warm test, a VM smoke). The warm loop must answer from the
@@ -904,8 +904,8 @@ jobs:
         run: |
           "$RUNNER_TEMP/blood-pr" --read-only-store test \
             compiler/dev_x64/ compiler/asm/ \
-            compiler/emit/dev_x64_tests.blood compiler/emit/dev_routes_tests.blood \
-            compiler/drive/test_plan_k2_cohort_x64_tests.blood
+            compiler/emit/dev_x64_tests.bld compiler/emit/dev_routes_tests.bld \
+            compiler/drive/test_plan_k2_cohort_x64_tests.bld
       # One differential smoke of this PR's x64 backend against its LLVM lane: the same batch, cold
       # and warm, compared row for row against a store loaded once at a fixed branch head.
       - name: New binary runs one x64 differential smoke
@@ -914,7 +914,7 @@ jobs:
           BLOOD_CACHE_DIR: ${{ runner.temp }}/x64-oracle
           BLOOD_ORACLE_DIR: ${{ runner.temp }}/x64-oracle-run
         run: |
-          tools/dev-x64-oracle.sh std/core_tests.blood
+          tools/dev-x64-oracle.sh std/core_tests.bld
       - name: New binary enforces build --dev --no-fallback on Linux x64
         env:
           BLOOD_COMPILER: ${{ runner.temp }}/blood-pr
@@ -925,7 +925,7 @@ jobs:
           tmp=$(mktemp -d)
           trap 'rm -rf "$tmp"' EXIT
           mkdir -p "$tmp/ws"
-          cd "$tmp/ws" && "$N" new nf_smoke >/dev/null && printf 'Workspace { members: ["nf_smoke"] }\n' >workspace.blood
+          cd "$tmp/ws" && "$N" new nf_smoke >/dev/null && printf 'Workspace { members: ["nf_smoke"] }\n' >workspace.bld
           BLOOD_CACHE_DIR="$tmp/cache" BLOOD_DEV_BACKEND=x64 BLOOD_DEV_STATS="$tmp/stats" "$N" build --dev --no-fallback nf_smoke.main -o "$tmp/bin"
           "$tmp/bin"
           grep -q '^backend=x64 ' "$tmp/stats"
@@ -958,21 +958,21 @@ jobs:
           # Scratch files in the runner's checkout only. std/ is a member, so the store syncs them.
           printf '%s\n' 'namespace std.ci_smoke;' '' 'fn add(a: i64, b: i64) -> i64 { a + b }' '' \
             'test "ci smoke: the PR compiler builds and runs a new test" {' '    assert add(2, 3) == 5' '}' \
-            > std/ci_smoke_tests.blood
-          rc=0; out=$("$N" test std/ci_smoke_tests.blood 2>&1) || rc=$?
+            > std/ci_smoke_tests.bld
+          rc=0; out=$("$N" test std/ci_smoke_tests.bld 2>&1) || rc=$?
           printf '%s\n' "$out"
           if [ "$rc" -ne 0 ] || ! grep -q 'passed=1 failed=0' <<< "$out"; then
             echo "::error::The smoke test did not pass exactly once."
             exit 1
           fi
-          printf '%s\n' 'namespace std.ci_smoke;' '' 'fn bad() -> i64 { "not an int" }' > std/ci_bad.blood
-          rc=0; out=$("$N" check std/ci_bad.blood 2>&1) || rc=$?
+          printf '%s\n' 'namespace std.ci_smoke;' '' 'fn bad() -> i64 { "not an int" }' > std/ci_bad.bld
+          rc=0; out=$("$N" check std/ci_bad.bld 2>&1) || rc=$?
           printf '%s\n' "$out"
           if [ "$rc" -eq 0 ] || ! grep -q 'type_mismatch' <<< "$out"; then
             echo "::error::A str returned as i64 was not rejected with type_mismatch."
             exit 1
           fi
-          rm std/ci_smoke_tests.blood std/ci_bad.blood
+          rm std/ci_smoke_tests.bld std/ci_bad.bld
 
   # The PR's compiler tests, compiled and run by the PR's Stage-1 compiler from `stage1-build`:
   # query engine, store v2, the arm64 dev backend, query v2, the ownership spec, core std, the std
@@ -1028,8 +1028,8 @@ jobs:
           else
             blood load .
           fi
-      # Expand the three directories to explicit `.blood` test files (matching `test_file_path`):
-      # K2 applies `WIDE_TEST_RUN_CAP` (500) to any run containing a non-`.blood` target, and the
+      # Expand the three directories to explicit `.bld` test files (matching `test_file_path`):
+      # K2 applies `WIDE_TEST_RUN_CAP` (500) to any run containing a non-`.bld` target, and the
       # focused suites' shared test helpers pull in >500 total picks without `--all-reaching`.
       - name: Focused compiler and std tests
         if: needs.scope.outputs.compiler == 'true'
@@ -1037,23 +1037,23 @@ jobs:
           set -euo pipefail
           mapfile -t tests < <(
             find compiler/query compiler/store_v2 compiler/dev_arm64 -type f \
-              \( -name '*_tests.blood' -o -name '*_test.blood' -o -name '*_spec.blood' -o -name 'tests.blood' -o -path '*/tests/*.blood' \) | sort
+              \( -name '*_tests.bld' -o -name '*_test.bld' -o -name '*_spec.bld' -o -name 'tests.bld' -o -path '*/tests/*.bld' \) | sort
           )
-          tests+=(compiler/drive/query_v2_tests.blood compiler/own/strict_tests.blood std/core_tests.blood)
+          tests+=(compiler/drive/query_v2_tests.bld compiler/own/strict_tests.bld std/core_tests.bld)
           blood --read-only-store test "${tests[@]}"
-      # The one compiler regression in skill_drift_tests.blood: std loaded into a memory
+      # The one compiler regression in skill_drift_tests.bld: std loaded into a memory
       # workspace must refuse needs {} callers of std.os services.
       - name: std service-wiring regression
         if: needs.scope.outputs.compiler == 'true'
         run: |
-          blood --read-only-store test -k "security: needs {} callers" compiler/drive/skill_drift_tests.blood
+          blood --read-only-store test -k "security: needs {} callers" compiler/drive/skill_drift_tests.bld
       - name: Gate 3a — Full compiler/own/ test suite
         if: needs.scope.outputs.own_full == 'true'
         run: |
           set -euo pipefail
           mapfile -t own_tests < <(
             find compiler/own -type f \
-              \( -name '*_tests.blood' -o -name '*_test.blood' -o -name '*_spec.blood' -o -name 'tests.blood' -o -path '*/tests/*.blood' \) | sort
+              \( -name '*_tests.bld' -o -name '*_test.bld' -o -name '*_spec.bld' -o -name 'tests.bld' -o -path '*/tests/*.bld' \) | sort
           )
           [ "${#own_tests[@]}" -gt 0 ] || { echo "::error::no test files found under compiler/own/"; exit 2; }
           echo "compiler/own: running ${#own_tests[@]} test file(s)"
@@ -1067,7 +1067,7 @@ jobs:
           set -euo pipefail
           blood --read-only-store build --dev bdev.main -o "$RUNNER_TEMP/bdev"
           chmod +x "$RUNNER_TEMP/bdev"
-          blood --read-only-store test apps/bdev/ci/test_select_tests.blood
+          blood --read-only-store test apps/bdev/ci/test_select_tests.bld
           "$RUNNER_TEMP/bdev" ci select-tests --blood "$RUNNER_TEMP/stage1/blood" --check-coverage
       # Every test file under compiler/, std/, and scoped pkg/ trees reached by the PR (or merge
       # group) via the compiler's reverse-dependency graph plus tools/ci-host-test-inputs.tsv,
@@ -1126,14 +1126,14 @@ jobs:
           fi
           cat "$RUNNER_TEMP/pr-tests.txt"
           mapfile -t tests < "$RUNNER_TEMP/pr-tests.txt"
-          # `compiler/syntax/parse_repo_tests.blood` (selected directly or reached from
-          # `parse_repo_support_tests.blood` under `--all-reaching`) requires `apps/` on disk
+          # `compiler/syntax/parse_repo_tests.bld` (selected directly or reached from
+          # `parse_repo_support_tests.bld` under `--all-reaching`) requires `apps/` on disk
           # (`assert apps`), so isolate both selected paths after the `--read-only-store` batches.
           main_tests=()
           parse_repo_tests=()
           for t in "${tests[@]}"; do
             case "$t" in
-              compiler/syntax/parse_repo_tests.blood|compiler/syntax/parse_repo_support_tests.blood)
+              compiler/syntax/parse_repo_tests.bld|compiler/syntax/parse_repo_support_tests.bld)
                 parse_repo_tests+=("$t")
                 ;;
               *) main_tests+=("$t") ;;
@@ -1141,12 +1141,12 @@ jobs:
           done
           if [ "${#main_tests[@]}" -gt 0 ]; then
             if [ "$SCOPE_COMPILER" = "true" ]; then
-              # Explicit `.blood` test files do not trip WIDE_TEST_RUN_CAP without
+              # Explicit `.bld` test files do not trip WIDE_TEST_RUN_CAP without
               # `--all-reaching`. Run unedited (inferred) test files directly so their shared
               # helpers do not re-expand already-covered suites, while keeping `--all-reaching` on
               # PR-edited test files so callers of edited helpers still run even when
               # `--max-files 150` trims `test_expanded` or `skill-drift` is out of scope (and
-              # helper-only `*_tests.blood` files with zero inline tests still resolve callers).
+              # helper-only `*_tests.bld` files with zero inline tests still resolve callers).
               edited_main_tests=()
               inferred_main_tests=()
               for t in "${main_tests[@]}"; do
@@ -1176,11 +1176,11 @@ jobs:
           fi
           if [ "${#parse_repo_tests[@]}" -gt 0 ]; then
             GIT_TERMINAL_PROMPT=0 git sparse-checkout disable
-            test -f apps/bgrep/package.blood
+            test -f apps/bgrep/package.bld
             # Restoring `apps/*` expands the workspace after the sparse `blood load`, so drop
             # `--read-only-store` and let `blood test` auto-sync (`load --stage-only` refuses to
             # replace an existing non-zero store head). Keep `--all-reaching` so callers of
-            # `parse_repo_support_tests.blood` and any inline tests in either file all run.
+            # `parse_repo_support_tests.bld` and any inline tests in either file all run.
             blood test --all-reaching "${parse_repo_tests[@]}"
           fi
 
@@ -1222,10 +1222,10 @@ jobs:
         run: |
           set -euo pipefail
           LC_ALL=C; export LC_ALL
-          test -f apps/bgrep/package.blood
+          test -f apps/bgrep/package.bld
           "$RUNNER_TEMP/stage1-pkg/blood-pr" --version
-          # Parse every member declared in workspace.blood strictly, expand `/*` entries strictly
-          # from tracked non-symlink `package.blood` blobs at HEAD, and check 100% of selected
+          # Parse every member declared in workspace.bld strictly, expand `/*` entries strictly
+          # from tracked non-symlink `package.bld` blobs at HEAD, and check 100% of selected
           # members in a single invocation.
           members_raw=$(awk '
             { sub(/\/\/.*/, "") }
@@ -1246,7 +1246,7 @@ jobs:
                 inner = substr(inner, RSTART + RLENGTH)
               }
             }
-          ' workspace.blood) || { echo "::error::failed to parse members from workspace.blood"; exit 2; }
+          ' workspace.bld) || { echo "::error::failed to parse members from workspace.bld"; exit 2; }
           validate_rel_path() {
             case "$1" in
               '' | . | .. | ./* | ../* | */. | */.. | */./* | */../* | /* | */ | *//* | -* | *[!A-Za-z0-9._/-]*)
@@ -1254,7 +1254,7 @@ jobs:
             esac
           }
           # Read NUL-delimited ls-tree output so Git never C-quotes paths containing quotes,
-          # backslashes, tabs, or newlines; fail closed on any tracked `package.blood` whose
+          # backslashes, tabs, or newlines; fail closed on any tracked `package.bld` whose
           # directory path fails validation.
           tree_file="$RUNNER_TEMP/apps-check-tree.bin"
           git ls-tree -r -z HEAD > "$tree_file"
@@ -1266,8 +1266,8 @@ jobs:
             [ "$meta" != "$rec" ] || continue
             read -r mode type _sha <<< "$meta"
             if [ "$type" != "blob" ] || [ "$mode" = "120000" ]; then continue; fi
-            if [[ "$path" == */package.blood ]]; then
-              pkg_dir="${path%/package.blood}"
+            if [[ "$path" == */package.bld ]]; then
+              pkg_dir="${path%/package.bld}"
               validate_rel_path "$pkg_dir" || { echo "::error::unsupported tracked package directory path"; exit 2; }
               printf '%s\n' "$pkg_dir" >> "$pkgs_file"
             fi
@@ -1285,10 +1285,10 @@ jobs:
               elif [[ "$entry" == *"/**" ]]; then
                 is_deep=1
                 prefix="${entry%/**}"
-                validate_rel_path "$prefix" || { echo "::error::unexpected workspace.blood wildcard: $entry"; exit 2; }
+                validate_rel_path "$prefix" || { echo "::error::unexpected workspace.bld wildcard: $entry"; exit 2; }
               else
                 prefix="${entry%/*}"
-                validate_rel_path "$prefix" || { echo "::error::unexpected workspace.blood wildcard: $entry"; exit 2; }
+                validate_rel_path "$prefix" || { echo "::error::unexpected workspace.bld wildcard: $entry"; exit 2; }
               fi
               matched=0
               while IFS= read -r pkg_dir; do
@@ -1311,10 +1311,10 @@ jobs:
                     ;;
                 esac
               done < "$pkgs_file"
-              [ "$matched" -gt 0 ] || { echo "::error::workspace.blood wildcard matched 0 tracked packages: $entry"; exit 2; }
+              [ "$matched" -gt 0 ] || { echo "::error::workspace.bld wildcard matched 0 tracked packages: $entry"; exit 2; }
             else
-              validate_rel_path "$entry" || { echo "::error::unexpected workspace.blood member entry: $entry"; exit 2; }
-              grep -qxF -- "$entry" "$pkgs_file" || { echo "::error::missing tracked package.blood for member: $entry"; exit 2; }
+              validate_rel_path "$entry" || { echo "::error::unexpected workspace.bld member entry: $entry"; exit 2; }
+              grep -qxF -- "$entry" "$pkgs_file" || { echo "::error::missing tracked package.bld for member: $entry"; exit 2; }
               printf '%s\n' "$entry" >> "$members_file"
             fi
           done <<< "$members_raw"
@@ -1341,7 +1341,7 @@ jobs:
           members_file="$RUNNER_TEMP/apps-check-members.txt"
           [ -f "$members_file" ] || { echo "::error::missing $members_file"; exit 2; }
           grep -qxF 'apps/bdev' "$members_file" || { echo "::error::apps/bdev missing from workspace members"; exit 2; }
-          "$RUNNER_TEMP/stage1-pkg/blood-pr" --self-profile-json test apps/bdev/ab/ab_tests.blood
+          "$RUNNER_TEMP/stage1-pkg/blood-pr" --self-profile-json test apps/bdev/ab/ab_tests.bld
       - name: Build bdev from apps-cache
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:
@@ -1420,7 +1420,7 @@ jobs:
           done
           shopt -u nullglob
           # Always enforce --strict against lines added in BASE_REF..HEAD to unreleased
-          # releases/migrations/to-<version>.blood (plus UPGRADE.md and pending *.upgrade.md
+          # releases/migrations/to-<version>.bld (plus UPGRADE.md and pending *.upgrade.md
           # migration sheets when present, never user-facing releases/pending/v<next>.md), even
           # before release prep creates releases/pending/. Always publish the full diff below.
           rc=0
@@ -1485,7 +1485,7 @@ jobs:
           cp -R std "$RUNNER_TEMP/bdev-src/std"
           cp -R pkg/binfmt pkg/tar "$RUNNER_TEMP/bdev-src/pkg/"
           cp -R apps/bdev "$RUNNER_TEMP/bdev-src/apps/bdev"
-          printf 'Workspace { members: ["std", "pkg/binfmt", "pkg/tar", "apps/bdev"] }\n' > "$RUNNER_TEMP/bdev-src/workspace.blood"
+          printf 'Workspace { members: ["std", "pkg/binfmt", "pkg/tar", "apps/bdev"] }\n' > "$RUNNER_TEMP/bdev-src/workspace.bld"
           (cd "$RUNNER_TEMP/bdev-src" && BLOOD_STD_STORE=0 BLOOD_CACHE_DIR="$RUNNER_TEMP/bdev-cache" "$BLOOD_BIN" build --dev bdev.main -o "$RUNNER_TEMP/bdev")
           chmod +x "$RUNNER_TEMP/bdev"
       - name: Gate 2 — Clean-room official packages (ld.bfd)
@@ -1584,17 +1584,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p apps
-          # pkg/ui/gpu_abi_tests.blood invokes bare `clang` for a C11 header syntax check.
+          # pkg/ui/gpu_abi_tests.bld invokes bare `clang` for a C11 header syntax check.
           if ! command -v clang >/dev/null 2>&1; then
             mkdir -p "$RUNNER_TEMP/ui-bin"
             ln -sf "$(command -v clang-23)" "$RUNNER_TEMP/ui-bin/clang"
             export PATH="$RUNNER_TEMP/ui-bin:$PATH"
           fi
-          # Explicit `.blood` test files (matching `compiler-tests`) so K2 syncs only the reachable
+          # Explicit `.bld` test files (matching `compiler-tests`) so K2 syncs only the reachable
           # closure without loading the full workspace or tripping `WIDE_TEST_RUN_CAP`.
           # macOS- and Windows-only assertions guard themselves on `std.os.target_os()`.
           find pkg/ui -type f ! -path 'pkg/ui/terminal/*' \
-            \( -name '*_tests.blood' -o -name '*_test.blood' -o -name '*_spec.blood' -o -name 'tests.blood' -o -path '*/tests/*.blood' \) -print0 \
+            \( -name '*_tests.bld' -o -name '*_test.bld' -o -name '*_spec.bld' -o -name 'tests.bld' -o -path '*/tests/*.bld' \) -print0 \
             | LC_ALL=C sort -z > "$RUNNER_TEMP/ui-tests.list"
           mapfile -d '' -t tests < "$RUNNER_TEMP/ui-tests.list"
           [ "${#tests[@]}" -gt 0 ] || { echo "::error::no pkg/ui* test files found"; exit 1; }
@@ -1644,15 +1644,15 @@ jobs:
           cp -R pkg/sql "$work/pkg/sql"
           rm -rf "$work/pkg/sql/pg"
           cp -R bench/everyday "$work/bench/everyday"
-          printf 'Workspace { members: ["std", "pkg/**", "bench/everyday/etl", "bench/everyday/todobackend", "bench/everyday/webhook-hub"] }\n' > "$work/workspace.blood"
+          printf 'Workspace { members: ["std", "pkg/**", "bench/everyday/etl", "bench/everyday/todobackend", "bench/everyday/webhook-hub"] }\n' > "$work/workspace.bld"
           cd "$work"
           "$B" --version
           "$B" load --stage-only .
           "$B" --read-only-store check bench/everyday/etl/ bench/everyday/todobackend/ bench/everyday/webhook-hub/
           "$B" --read-only-store test \
-            bench/everyday/etl/etl_tests.blood \
-            bench/everyday/todobackend/todobackend_tests.blood \
-            bench/everyday/webhook-hub/webhook_hub_tests.blood
+            bench/everyday/etl/etl_tests.bld \
+            bench/everyday/todobackend/todobackend_tests.bld \
+            bench/everyday/webhook-hub/webhook_hub_tests.bld
           "$B" --read-only-store lint bench/everyday/etl/ bench/everyday/todobackend/ bench/everyday/webhook-hub/
           "$B" --read-only-store build --dev bench.everyday.etl.main -o "$RUNNER_TEMP/bench-etl"
           "$B" --read-only-store build --dev bench.everyday.todobackend.main -o "$RUNNER_TEMP/bench-todobackend"
@@ -1675,7 +1675,7 @@ jobs:
       # so run it first.
       - name: Test that a release can stamp its version into SKILL.md
         run: sh tools/stage-compiler-share-test.sh
-      # Stage before computing the cache key and before any seed build, so `.blood/store-main` is
+      # Stage before computing the cache key and before any seed build, so `.bld/store-main` is
       # absent from the hashed workspace and the staged tree is reused by the fallback build.
       - name: Stage bootstrap workspace
         id: stage-bootstrap-ws
@@ -1788,7 +1788,7 @@ jobs:
       - name: Run skill_drift_tests
         run: |
           mkdir -p apps
-          blood test compiler/drive/skill_drift_tests.blood
+          blood test compiler/drive/skill_drift_tests.bld
 
   # This commit's compiler, opened on the full workspace and asked to build itself. The pinned seed
   # cannot load 64 packages, so Stage 1 is built with `apps/` empty; Stage 2 restores the tree.
@@ -1819,7 +1819,7 @@ jobs:
           nproc
           free -h
       # Stage before computing the cache key and before the fallback seed build, so
-      # `.blood/store-main` is absent from the hashed workspace and the staged tree is reused.
+      # `.bld/store-main` is absent from the hashed workspace and the staged tree is reused.
       - name: Stage bootstrap workspace
         id: stage-bootstrap-ws
         if: needs.stage1-build.result == 'skipped'
@@ -1862,9 +1862,9 @@ jobs:
       # A sparse tree would build a smaller program and still pass, so prove the tree is whole.
       - name: Verify full checkout and Stage-1 binary
         run: |
-          test -f apps/bgrep/package.blood
+          test -f apps/bgrep/package.bld
           "$RUNNER_TEMP/blood-stage1" --version
-          printf 'tracked Blood files: %s\n' "$(git ls-files '*.blood' | wc -l)"
+          printf 'tracked Blood files: %s\n' "$(git ls-files '*.bld' | wc -l)"
       - name: Probe exact-key Stage-1 cache (trusted main push/schedule only)
         id: probe-stage1
         if: success() && needs.stage1-build.result == 'skipped' && github.repository == 'anomalyco/blood' && github.ref == 'refs/heads/dev' && (github.event_name == 'push' || github.event_name == 'schedule') && steps.stage1-key.outcome == 'success' && steps.stage1-key.outputs.key != ''
@@ -1915,22 +1915,22 @@ jobs:
           "$N" load .
           printf '%s\n' 'namespace std.ci_k2_smoke;' '' 'fn add(a: i64, b: i64) -> i64 { a + b }' '' \
             'test "ci k2 smoke: the Stage-2 compiler builds and runs a new test" {' '    assert add(2, 3) == 5' '}' \
-            > std/ci_k2_smoke_tests.blood
+            > std/ci_k2_smoke_tests.bld
           # A typed receipt, not a substring: the K2 route ran this one test and it passed.
-          rc=0; out=$("$N" --json test std/ci_k2_smoke_tests.blood 2>&1) || rc=$?
+          rc=0; out=$("$N" --json test std/ci_k2_smoke_tests.bld 2>&1) || rc=$?
           printf '%s\n' "$out"
           if [ "$rc" -ne 0 ] || ! jq -e '.route == "query-v2" and .ok == true and .executed == 1 and .passed == 1 and .failed == 0' <<< "$out" >/dev/null; then
             echo "::error::The Stage-2 smoke test did not execute and pass exactly once on the K2 route."
             exit 1
           fi
-          printf '%s\n' 'namespace std.ci_k2_smoke;' '' 'fn bad() -> i64 { "not an int" }' > std/ci_k2_bad.blood
-          rc=0; out=$("$N" check std/ci_k2_bad.blood 2>&1) || rc=$?
+          printf '%s\n' 'namespace std.ci_k2_smoke;' '' 'fn bad() -> i64 { "not an int" }' > std/ci_k2_bad.bld
+          rc=0; out=$("$N" check std/ci_k2_bad.bld 2>&1) || rc=$?
           printf '%s\n' "$out"
           if [ "$rc" -eq 0 ] || ! grep -q 'type_mismatch' <<< "$out"; then
             echo "::error::A str returned as i64 was not rejected with type_mismatch."
             exit 1
           fi
-          rm std/ci_k2_smoke_tests.blood std/ci_k2_bad.blood
+          rm std/ci_k2_smoke_tests.bld std/ci_k2_bad.bld
 
   # The same default-route Stage-2 gate on macOS arm64, plus the arm64 development stack: the
   # query-driven `--dev` image, its edit patches, a signed executable and the `MAP_JIT` test
@@ -1945,9 +1945,9 @@ jobs:
       cancel-in-progress: false
     runs-on: blacksmith-6vcpu-macos-15
     timeout-minutes: 120
-    # Worker and pool counts default via compiler/drive_core/host.blood (RAM-aware since #1334) and
-    # std/rt_sync.blood. Keeping BLOOD_WORKERS=1 serialized Stage 2 to 1/6 cores once #1334 aliased
-    # it into BLOOD_JOBS; BLOOD_THREADS=2 is read by std/rt_buf.blood (ROOT_POOL_LIMIT) and clamped
+    # Worker and pool counts default via compiler/drive_core/host.bld (RAM-aware since #1334) and
+    # std/rt_sync.bld. Keeping BLOOD_WORKERS=1 serialized Stage 2 to 1/6 cores once #1334 aliased
+    # it into BLOOD_JOBS; BLOOD_THREADS=2 is read by std/rt_buf.bld (ROOT_POOL_LIMIT) and clamped
     # PoolTasks to 2/6 threads across conduct/emit/ingest. Uncapping all 6 cores hit 13.13 GiB peak
     # RSS pre-#1670 (431.4 s vs 1,164.7 s) and 12.21-12.43 GiB post-#1670 (under the 14 GiB cap).
     steps:
@@ -1970,7 +1970,7 @@ jobs:
           (cd "$RUNNER_TEMP/bootstrap-ws" && blood build --dev blood.drive.main -o "$RUNNER_TEMP/blood-stage1")
       - name: Verify full checkout and Stage-1 binary
         run: |
-          test -f apps/bgrep/package.blood
+          test -f apps/bgrep/package.bld
           "$RUNNER_TEMP/blood-stage1" --version
       - name: Stage 2 builds itself and runs its own fresh app
         run: |

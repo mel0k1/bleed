@@ -5,12 +5,12 @@ and WASM. `caps: []`, no dependencies and no `unsafe`; every file is namespace `
 
 | File | Holds |
 |---|---|
-| `motion.blood` | `Spring`, `Token`, `TAU`, `omega`, `zeta`, `flat`, and the sprung `Value` (`rest`, `retarget`, `moving`, `advance`) |
-| `spring.blood` | Closed-form `Pose`, `Form`, `Segment`, `segment`, `pose`, `sample`, `retarget_at`, `settle_within`, `settle_after`, `settling`, `MAX_SETTLE` |
-| `motion_tokens.blood` | Designer spring tokens (`INSTANT` through `CAMERA`), generated from the motion-preset source |
-| `ease.blood` | Analytic `Ease` curves, presets (`snap`, `whip`, `glide`, `crisp`, `exit`), `ease_eval`, `ease_at`, and eased windows |
-| `flow.blood` | Measured `Reach` paths (`Knot`, `Mark`) and `Pulse` timing, with `FlowError` |
-| `odometer.blood` | Continuous decimal `Odometer` (`Odometer.Wheel`, `Odometer.Faces`) |
+| `motion.bld` | `Spring`, `Token`, `TAU`, `omega`, `zeta`, `flat`, and the sprung `Value` (`rest`, `retarget`, `moving`, `advance`) |
+| `spring.bld` | Closed-form `Pose`, `Form`, `Segment`, `segment`, `pose`, `sample`, `retarget_at`, `settle_within`, `settle_after`, `settling`, `MAX_SETTLE` |
+| `motion_tokens.bld` | Designer spring tokens (`INSTANT` through `CAMERA`), generated from the motion-preset source |
+| `ease.bld` | Analytic `Ease` curves, presets (`snap`, `whip`, `glide`, `crisp`, `exit`), `ease_eval`, `ease_at`, and eased windows |
+| `flow.bld` | Measured `Reach` paths (`Knot`, `Mark`) and `Pulse` timing, with `FlowError` |
+| `odometer.bld` | Continuous decimal `Odometer` (`Odometer.Wheel`, `Odometer.Faces`) |
 
 ```blood
 let s = motion.POP.enter
@@ -20,11 +20,11 @@ let moving = motion.advance(mut v, s, 1.0 / 60.0, 0.5)
 let u = motion.snap_window(t_ns, start_ns, dur_ns)
 ```
 
-`motion.blood`, `spring.blood` and `motion_tokens.blood` are the shared spring types, fields and
-token values used directly by `pkg/ui` and other callers. `spring.blood` is the
+`motion.bld`, `spring.bld` and `motion_tokens.bld` are the shared spring types, fields and
+token values used directly by `pkg/ui` and other callers. `spring.bld` is the
 closed form for every damping regime; a `Pose` is a pure function of elapsed seconds, and a
-retarget starts a new segment from the exact current position and velocity. `ease.blood` mirrors
-the standalone `ease.blood` kernel with a local `clamp01` and `ramp` so it has no dependency on
-`ui` or the rest of `motion`. `flow.blood` mirrors the standalone `flow.blood` kernel with a local
-one-variant `FlowError.Timeline`. Tests live in `motion_tests.blood`, `ease_slope_tests.blood`,
-`flow_interp_tests.blood`, and `odometer_tests.blood`.
+retarget starts a new segment from the exact current position and velocity. `ease.bld` mirrors
+the standalone `ease.bld` kernel with a local `clamp01` and `ramp` so it has no dependency on
+`ui` or the rest of `motion`. `flow.bld` mirrors the standalone `flow.bld` kernel with a local
+one-variant `FlowError.Timeline`. Tests live in `motion_tests.bld`, `ease_slope_tests.bld`,
+`flow_interp_tests.bld`, and `odometer_tests.bld`.

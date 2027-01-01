@@ -44,9 +44,9 @@ from the AUR or `anomalyco/tap/<tool>` with Homebrew.
 
 ## Release the compiler
 
-Version lives in [`compiler/ir/version.blood`](../compiler/ir/version.blood); tag is `v<version>`.
+Version lives in [`compiler/ir/version.bld`](../compiler/ir/version.bld); tag is `v<version>`.
 
-1. Bump `compiler/ir/version.blood` (read by `windows.yml`) and `SDK_VERSION` in `pkg/otel/attribute.blood`.
+1. Bump `compiler/ir/version.bld` (read by `windows.yml`) and `SDK_VERSION` in `pkg/otel/attribute.bld`.
 2. Run `blood-dev release-diff --draft`; write and check both files in `releases/pending/`:
    - `v<version>.upgrade.md` (migration sheet for `UPGRADE.md`, max 64 KiB): `blood-dev release-diff --check releases/pending/v<version>.upgrade.md`.
    - `v<version>.md` (user-facing release notes, uncapped): `blood-dev release-diff --check releases/pending/v<version>.md --max-bytes 0`.
@@ -100,11 +100,11 @@ it.
 
 - The Linux and macOS archives hold `blood`, `blood-dev`, a sealed `std-store/`, `share/`, the README and
   the licenses. The Windows ZIP has `blood.exe` and `bdev.exe` in `bin/`, `std-store/` and the shared files in
-  `share/blood/`, and the README, licenses, `uninstall.ps1` and `.blood-proof-mtimes` at its root.
+  `share/blood/`, and the README, licenses, `uninstall.ps1` and `.bld-proof-mtimes` at its root.
 - `std-store/` is sealed against one exact binary, so strip and sign `blood` first.
 - The compiler trusts the bundled proof of `std` by its file times; if those are lost, a user's first check
   verifies `std` again. Tar archives keep them with the pax format, and the Windows ZIP lists them in
-  `.blood-proof-mtimes`. `tools/check-packaged-std.sh` tests this in an empty home directory.
+  `.bld-proof-mtimes`. `tools/check-packaged-std.sh` tests this in an empty home directory.
 - Linux and macOS archives keep `std-store/` sealed (`0444`/`0555` files, `0755` dirs); plain `rm -rf` removes it.
 - The compiler pinned in `.github/release/seed.json` builds the new one from only the packages in
   `tools/bootstrap-members.txt`, so other packages can't break that step. The archive and its checks also
@@ -129,7 +129,7 @@ systems such as Alpine. Programs you build link against your own machine's C lib
 
 ## Use a release in another repository
 
-Pin a compiler with `toolchain: "X.Y.Z"` in the root `workspace.blood` or `package.blood`, and manage
+Pin a compiler with `toolchain: "X.Y.Z"` in the root `workspace.bld` or `package.bld`, and manage
 installed versions with `blood toolchain install|list|default|use`. `install` works on macOS arm64 and
 Linux x86-64, and on Linux arm64 if the release has that archive. On Windows, install that version into
 its own folder instead:

@@ -10,7 +10,7 @@ Shell aliases only expand inside interactive human shells. Coding agents, editor
 jobs, and scripts spawn non-interactive subprocesses (`sh -c`, `execve`) that resolve commands
 through `PATH`.
 
-`blood-tools shim` writes tiny POSIX `/bin/sh` wrappers into `~/.blood/shims`. Once that directory
+`blood-tools shim` writes tiny POSIX `/bin/sh` wrappers into `~/.bld/shims`. Once that directory
 sits first on `PATH`, every agent tool call (`rg`, `fd`, and optionally `du`, `jq`, and `awk`) uses
 the Blood drop-in automatically with zero system-prompt instructions.
 
@@ -22,11 +22,11 @@ tool), the AUR (`yay -S blood-tools-bin` plus the tools' `-bin` packages), or an
 
 ```sh
 blood-tools shim
-export PATH="$HOME/.blood/shims:$PATH"
+export PATH="$HOME/.bld/shims:$PATH"
 blood-tools status
 ```
 
-Add the `export PATH="$HOME/.blood/shims:$PATH"` line to your shell profile (`~/.zshrc`,
+Add the `export PATH="$HOME/.bld/shims:$PATH"` line to your shell profile (`~/.zshrc`,
 `~/.bashrc`, or `~/.profile`) so every terminal and coding agent inherits it.
 
 To include preview tools (`du`, `jq`, and `awk`) as well:
@@ -50,7 +50,7 @@ blood-tools shim --all
 ### `blood-tools shim [tool...] [--all] [--no-fallback] [--dir DIR]`
 
 Writes executable POSIX `/bin/sh` shims into `DIR` (default: `$BLOOD_SHIM_DIR`, else
-`$HOME/.blood/shims`).
+`$HOME/.bld/shims`).
 
 - With no tool arguments and no `--all`, installs the `ready` set (`rg`, `fd`).
 - Pass tool names (either standard names like `rg jq` or Blood names like `bgrep bjq`) to install a
@@ -165,5 +165,5 @@ want coding agents and subprocesses to pick them up.
 | Variable | Meaning |
 |---|---|
 | `BLOOD_SHIM_OFF=1` | Bypass shims and run the upstream tool on `PATH` directly |
-| `BLOOD_SHIM_DIR` | Default shim directory when `--dir` is not passed (`~/.blood/shims`) |
+| `BLOOD_SHIM_DIR` | Default shim directory when `--dir` is not passed (`~/.bld/shims`) |
 | `BLOOD_SHIM_LOG` | Fallback log file (`~/.local/state/blood/shim-fallback.log`) |

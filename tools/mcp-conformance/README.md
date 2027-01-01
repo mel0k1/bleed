@@ -9,7 +9,7 @@ Standalone pure-Blood server and client harness (`mcp_conformance.main`) for run
 `@modelcontextprotocol/conformance` suite against `pkg/mcp`, `pkg/mcp/client`, `pkg/mcp/http`,
 `pkg/mcp/oauth`, `pkg/mcp/tasks`, `pkg/mcp/skills`, and `pkg/http`.
 
-Like `tools/bconform` and `tools/tls-bogo`, this package sits outside the root `workspace.blood` so
+Like `tools/bconform` and `tools/tls-bogo`, this package sits outside the root `workspace.bld` so
 the compiler bootstrap load does not carry it.
 
 ## Build
@@ -23,7 +23,7 @@ mkdir -p "$WORK/tools"
 cp -R std "$WORK/std"
 cp -R pkg "$WORK/pkg"
 cp -R tools/mcp-conformance "$WORK/tools/mcp-conformance"
-printf 'Workspace { members: ["std", "pkg/**", "tools/mcp-conformance"] }\n' > "$WORK/workspace.blood"
+printf 'Workspace { members: ["std", "pkg/**", "tools/mcp-conformance"] }\n' > "$WORK/workspace.bld"
 
 (cd "$WORK" && blood load --stage-only . && blood check tools/mcp-conformance/ && blood lint tools/mcp-conformance/)
 (cd "$WORK" && blood build --dev mcp_conformance.main -o "$WORK/mcp-conformance")

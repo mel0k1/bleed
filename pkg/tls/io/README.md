@@ -48,7 +48,7 @@ Call `Stream.shutdown_write` for a clean local close. It queues `close_notify`, 
 ## Verification
 
 ```sh
-blood test pkg/tls/io/stream_tests.blood
+blood test pkg/tls/io/stream_tests.bld
 blood lint pkg/tls/io
 ```
 

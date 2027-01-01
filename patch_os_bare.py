@@ -1,4 +1,4 @@
-p = '/tmp/bleed/std/os.blood'
+p = '/tmp/bleed/std/os.bld'
 s = open(p).read()
 def rep(old, new, n=1):
     global s
@@ -65,12 +65,12 @@ rep('''        .Wasm => std.os.OsNames {
 }''')
 open(p, 'w').write(s)
 
-p = '/tmp/bleed/std/os/errno_gen.blood'
+p = '/tmp/bleed/std/os/errno_gen.bld'
 s = open(p).read()
 rep('.Linux => ERRNO_SPECS[idx].linux,', '.Linux | .Bare => ERRNO_SPECS[idx].linux,')
 open(p, 'w').write(s)
 
-p = '/tmp/bleed/std/os/net.blood'
+p = '/tmp/bleed/std/os/net.bld'
 s = open(p).read()
 pairs = [
 ('af_inet6: match os { .Windows => 23, .Linux => 10, .MacOs | .Wasm => 30 },',
@@ -98,18 +98,18 @@ for old, new in pairs:
     rep(old, new)
 open(p, 'w').write(s)
 
-p = '/tmp/bleed/std/os/unix.blood'
+p = '/tmp/bleed/std/os/unix.bld'
 s = open(p).read()
 rep('pub const std.os.UNIX_PATH_MAX: u64 = match std.os.target() { .Linux => 107, .MacOs => 103, .Windows | .Wasm => 0 };',
     'pub const std.os.UNIX_PATH_MAX: u64 = match std.os.target() { .Linux => 107, .MacOs => 103, .Windows | .Wasm | .Bare => 0 };')
 open(p, 'w').write(s)
 
-p = '/tmp/bleed/std/sys/dns.blood'
+p = '/tmp/bleed/std/sys/dns.bld'
 s = open(p).read()
 rep('        .Linux => DnsEaiConsts {', '        .Linux | .Bare => DnsEaiConsts {')
 open(p, 'w').write(s)
 
-p = '/tmp/bleed/std/sys/net.blood'
+p = '/tmp/bleed/std/sys/net.bld'
 s = open(p).read()
 rep('        .MacOs | .Windows | .Wasm => 12i32,', '        .MacOs | .Windows | .Wasm | .Bare => 12i32,')
 s = s.replace('                .Wasm => fail std.os.Errno { code: std.os.ENOSYS },',

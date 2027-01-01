@@ -7,7 +7,7 @@
 
 /// External tokens for Blood (matching `compiler/syntax/parse/`):
 /// - `STRING_CONTENT`: plain fragment of `"..."`, stopping at `"`, `\`, or `$`
-///   (newlines are allowed in ordinary strings per `parse/string/scan.blood`).
+///   (newlines are allowed in ordinary strings per `parse/string/scan.bld`).
 ///   External so `//` / `///` extras cannot swallow text inside a string.
 /// - `RAW_STRING`: `r"..."`, `r#"..."#`, ... with matching `#` counts (verbatim,
 ///   no escapes or interpolation, newlines allowed).
@@ -18,20 +18,20 @@
 /// - `NO_NL_CLOSURE_LBRACE`: `{` not preceded by a line break that opens a
 ///   candidate brace-closure header (`{ =>`, `{ x =>`, `{ mut x: T =>`,
 ///   `{ (x) -> R =>`, modeled on `block_find_header_end` in
-///   `parse/closure.blood`). Keeps paren-less trailing-closure calls disjoint
+///   `parse/closure.bld`). Keeps paren-less trailing-closure calls disjoint
 ///   from `construct_expr` (`Foo.Bar { a: 1 }`) and from line-leading `{ ... }`
 ///   blocks without merging type and expression LR states; `grammar.js` stays
 ///   the sole owner of `_block_header` and `_type_nfa`.
 /// - `MEMBER_DOT`: `.` continuing a postfix/path expression, matching
-///   `expr_dot_literal_ahead` (`parse/expr.blood`): rejected after a line break
+///   `expr_dot_literal_ahead` (`parse/expr.bld`): rejected after a line break
 ///   when the next token begins with `[A-Z]` or `{` (implicit variant `.Some` or
 ///   inferred struct `.{ ... }`), and never splitting `..`, `..=`, or `...`.
 /// - `VIEW_EOL`: contextual `view` followed only by horizontal whitespace and a
 ///   line break or `//` line comment, so `view` stays a bare identifier instead
-///   of opening `view T` across a newline (`eat_view_type` in `parse/type.blood`).
+///   of opening `view T` across a newline (`eat_view_type` in `parse/type.bld`).
 /// - `APPLIED_END`: zero-width guard after a standalone `applied_expr`'s
 ///   closing `>`, mirroring `type_scan_close_step`
-///   (`parse/expr/type_args.blood`). Emitted when the next token is `)`, `]`,
+///   (`parse/expr/type_args.bld`). Emitted when the next token is `)`, `]`,
 ///   `}`, `,`, `;`, EOF, or follows a newline without continuing a `MEMBER_DOT`
 ///   chain (so `\n.Variant`, `\n.{`, and `\n..` end the applied value while
 ///   `\n.method` stays a member access). Returns false on `//` so line/doc
@@ -43,7 +43,7 @@
 ///   accepts it for `T<U> { ... }` and `f<T> { x => ... }`.
 /// - `TYPE_ARG_NL`: zero-width newline separator between items inside
 ///   `type_arguments`, mirroring `parse_expr_type_args`
-///   (`parse/closure.blood`). Emitted only after a line break when the next
+///   (`parse/closure.bld`). Emitted only after a line break when the next
 ///   token can start a type argument (not `,`, `>`, `//`, or a type
 ///   continuation such as `.`, `->`, `=>`, `<`, `:`, `from {`, or same-line
 ///   `fails E` / `fails {`).
@@ -53,28 +53,28 @@
 ///   rather than postfixing or tagging the keyword.
 /// - `NO_POSTFIX_BRACE`: never emitted; valid immediately after `fail`, `try`,
 ///   `defer`, `errdefer`, and `let assert` (not bare `assert`, per
-///   `assert_operand_start` in `parse/expr.blood` and `expr_head_forbids_brace`
-///   in `parse/words.blood`) so `{` stays a plain block rather than a
+///   `assert_operand_start` in `parse/expr.bld` and `expr_head_forbids_brace`
+///   in `parse/words.bld`) so `{` stays a plain block rather than a
 ///   paren-less trailing-closure call.
 /// - `NO_DETACHED_DOT`: never emitted; valid immediately after `assert`,
 ///   `fail`, and `try` so same-line whitespace-separated `.Variant` / `.{`
 ///   stays a plain `.` while attached `assert.member` / `fail.member` /
 ///   `try.member` and indented multiline chains stay member accesses
 ///   (`prefix_expr_head_is_name` and `assert_takes_operand` in
-///   `parse/expr.blood`).
+///   `parse/expr.bld`).
 /// - `NO_MEMBER_DOT`: never emitted; valid immediately after `let assert` so
 ///   `.Variant` and `.{` always start the pattern (`let_assert_marker_follows`
-///   in `parse/control.blood`).
+///   in `parse/control.bld`).
 /// - `TAG_OPEN`: zero-width marker emitted immediately before `"` (no
 ///   intervening whitespace or comment) when `NO_POSTFIX_OPEN` is not valid, so
 ///   statement-leading `defer"x"` / `errdefer"x"` parse as `defer_statement`
-///   (`defer_follows` in `parse/control.blood`) while expression-position
+///   (`defer_follows` in `parse/control.bld`) while expression-position
 ///   `defer"x"` and dotted tags remain `tagged_string`.
 /// - `PLAIN_STRING_HOLE`: full `${...}` span inside a `test`/`prop` name (where
 ///   interpolation is disabled, per `item_test_name_decode` in
-///   `parse/item.blood`), scanned as one token so `//` extras cannot slip in
+///   `parse/item.bld`), scanned as one token so `//` extras cannot slip in
 ///   after `${`, skipping nested literals and matching only `{`/`}` like
-///   `string_hole_end_depth` in `parse/string/scan.blood`.
+///   `string_hole_end_depth` in `parse/string/scan.bld`.
 /// - `INVALID_PLAIN_STRING_HOLE`: never emitted; prevents a rejected `${` in a
 ///   `test`/`prop` name from falling back to `string_dollar_raw`.
 /// - `ERROR_SENTINEL`: never emitted; lets the scanner back out cleanly during
@@ -159,7 +159,7 @@ static bool is_ident_cont(int32_t c) {
 }
 
 static bool is_hole_word(int32_t c, enum BalanceMode mode) {
-  // Mirrors `lex_word_byte` in `parse/lex.blood`, where non-ASCII UTF-8 bytes
+  // Mirrors `lex_word_byte` in `parse/lex.bld`, where non-ASCII UTF-8 bytes
   // (including invalid UTF-8 decoded as `TS_DECODE_ERROR` < 0) count as word
   // bytes and prevent a following `b`/`c`/`r` literal prefix.
   return is_ident_cont(c) ||
@@ -356,7 +356,7 @@ static bool skip_string_or_block_string(TSLexer *lexer, size_t *budget,
 /// strings, raw strings, and chars. In `BALANCE_ALL` mode (for `$(...)` quote
 /// splices), tracks `()`, `[]`, and `{}` on a bounded stack and skips `//`
 /// comments. In `BALANCE_STRING_HOLE` mode (mirroring `string_hole_end_depth`
-/// in `parse/string/scan.blood`, capped at `MAX_NEST_DEPTH` = 64 vs. the
+/// in `parse/string/scan.bld`, capped at `MAX_NEST_DEPTH` = 64 vs. the
 /// compiler's `MAX_PARSE_DEPTH` = 128, and `MAX_LOOKAHEAD` = 4096 code points
 /// for `PLAIN_STRING_HOLE`), counts only `{}` and rejects `\` and `//`/`/*`.
 static bool skip_balanced(TSLexer *lexer, size_t *budget, int32_t open,
@@ -474,7 +474,7 @@ static bool skip_brace_list(TSLexer *lexer, size_t *budget) {
 
 /// Returns true when the stream immediately after `{` looks like a candidate
 /// `_block_header` (`=>`, `block_params =>`, or `(block_params?) -> R =>`),
-/// modeled on `block_find_header_end` in `compiler/syntax/parse/closure.blood`.
+/// modeled on `block_find_header_end` in `compiler/syntax/parse/closure.bld`.
 /// Stops immediately on non-type tokens, non-`from`/`fails` `{`, strings,
 /// chars, and digits outside `<...>` or post-`;` `[...]`; `grammar.js` owns
 /// exact `_block_header` and `_type_nfa` validation.

@@ -4,9 +4,9 @@
 
 ## Files
 
-- `bridge_derive.blood`, `crossing.blood` — derive expansion and ABI crossing checks
-- `c_header.blood`, `c_layout.blood`, `c_names.blood`, `c_proto.blood` — C11 layout, naming, prototypes, and header emission
-- `shader_decl.blood`, `type_spell.blood` — shader buffer/struct declarations and type spelling
+- `bridge_derive.bld`, `crossing.bld` — derive expansion and ABI crossing checks
+- `c_header.bld`, `c_layout.bld`, `c_names.bld`, `c_proto.bld` — C11 layout, naming, prototypes, and header emission
+- `shader_decl.bld`, `type_spell.bld` — shader buffer/struct declarations and type spelling
 
 ## Tests
 

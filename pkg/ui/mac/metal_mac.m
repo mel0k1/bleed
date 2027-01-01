@@ -1357,7 +1357,7 @@ bool ui_metal_set_face_features(UiMetal *m, uint32_t face, const uint8_t *spec, 
 }
 
 // Exact size quantization (INTERFACE §1.4): floor(size_pt * 64 + 0.5), clamped to 1..65535,
-// matching ui.engine.size_pt_to_milli in pkg/ui/gpu/abi.blood bit-for-bit for finite sizes. Invalid/non-finite sizes return 0.
+// matching ui.engine.size_pt_to_milli in pkg/ui/gpu/abi.bld bit-for-bit for finite sizes. Invalid/non-finite sizes return 0.
 static uint16_t txb_size_milli(float size_pt) {
     if (!(size_pt > 0.0f) || !isfinite(size_pt)) return 0u;
     if (size_pt >= 1023.984375f) return 65535u;
@@ -1601,7 +1601,7 @@ static inline uint8_t measure_key_face(uint32_t key) {
 /// offset names a UTF-8 grapheme boundary, including the end of the line.
 /// On mixed-direction lines, line ends and run boundaries use the lower-level
 /// (enclosing) run edge so single-caret width, selection, and hit-testing match
-/// `pkg/ui/field_offsets.blood` instead of CoreText's split primary offset.
+/// `pkg/ui/field_offsets.bld` instead of CoreText's split primary offset.
 uint64_t ui_metal_field_offsets(UiMetal *m, const uint8_t *text, uint64_t len, float size,
                                 uint64_t face, const uint64_t *bytes, uint64_t count,
                                 float *out, uint64_t cap) {

@@ -2,13 +2,13 @@
 
 The shared directory walk behind `bgrep`, `bfd`, `bdu`, and `blood-loc`, in pure Blood. For
 streaming serial walks, a caller pulls one `Entry` at a time without a second walker; for parallel
-trees, `par_walk.blood` provides a descriptor-relative work-stealing walker.
+trees, `par_walk.bld` provides a descriptor-relative work-stealing walker.
 
 ## What it does
 
 - **One listing per directory.** `Fs.list` already carries each entry's kind from the kernel's
   `d_type`, so a file, directory or symlink costs no extra `lstat`. Only `-t e` asks for a size.
-- **Darwin lists with one `getattrlistbulk(2)`.** `darwin_bulk.blood` asks the kernel for names,
+- **Darwin lists with one `getattrlistbulk(2)`.** `darwin_bulk.bld` asks the kernel for names,
   kinds, sizes, mtimes and modes in the same syscall that lists a directory, so on macOS a size or
   modification-time filter (`bfd -S`, `--changed-*`), `-t e`/`-t x` and the `-t s|p|b|c` bits read
   the listing instead of one `fstatat` per entry. `RawListConfig.want_meta` turns it on, each
@@ -51,7 +51,7 @@ trees, `par_walk.blood` provides a descriptor-relative work-stealing walker.
 - **Nothing ends the walk.** A directory that cannot be listed, and an ignore file that cannot be
   read (or is not valid UTF-8 when `IgnoreOptions.report_non_utf8` or `ToolIgnore.FdIgnore` is active),
   are recorded in `Walk.all_errors` while the walk continues.
-- **Parallel work stealing (`par_walk.blood`).** Bounded descriptor-relative traversal up to
+- **Parallel work stealing (`par_walk.bld`).** Bounded descriptor-relative traversal up to
   `MAX_WORKERS = 32`, with per-worker FD pin budgeting (`FdPlan`, `compute_fd_plan`,
   `compute_fd_plan_for`), `DirJob` / `ActiveDirJob`, `StealConfig`, `StealShared`, `StealWorker`, and
   `detach_job_pin`. Callers start the workers with `std.tasks.run_workers`.
@@ -77,7 +77,7 @@ trees, `par_walk.blood` provides a descriptor-relative work-stealing walker.
   like `rg --files /dev/null` answers it; do not interleave `next` and `next_raw` on one `Walk`.
 - `RootIgnore` / `DirIgnore` — `is_ignored_entry` and `entry_verdict` (taking `EntryKind`; `Some(true)` ignored,
   `Some(false)` re-included, `None` unmatched) so a `!` whitelist can also un-hide a dot-entry.
-- `par_walk.blood` — `MAX_WORKERS = 32`, `FdPlan`, `compute_fd_plan`, `compute_fd_plan_for`,
+- `par_walk.bld` — `MAX_WORKERS = 32`, `FdPlan`, `compute_fd_plan`, `compute_fd_plan_for`,
   `DirJob`, `ActiveDirJob`, `StealConfig`, `StealShared`, `StealWorker`, `detach_job_pin`; callers
   start the workers with `std.tasks.run_workers<T>(workers, run_one)`.
 - `DigBank` — `DigBank.new`, `DigBank.publish`, `DigBank.take`, `DigBank.release`,
@@ -87,4 +87,4 @@ trees, `par_walk.blood` provides a descriptor-relative work-stealing walker.
   Each handle packs a generation beside its slot, so a stale handle from a finished job can never
   free, read or bump the snapshot that later recycled its slot.
 
-Pure Blood: `package.blood` declares `caps: [.Env, .Fs]` and `test_caps: [.Env, .Fs, .Process, .Scheduler]` (authority follows each function's `needs {}`: `std.sys.Fs`, `std.sys.Env`, `std.os.Libc`, and `DarwinBulkSys`), no C sources, no `unsafe`, and one macOS-only FFI symbol (`getattrlistbulk(2)` via `DarwinBulkSys` in `darwin_bulk.blood`).
+Pure Blood: `package.bld` declares `caps: [.Env, .Fs]` and `test_caps: [.Env, .Fs, .Process, .Scheduler]` (authority follows each function's `needs {}`: `std.sys.Fs`, `std.sys.Env`, `std.os.Libc`, and `DarwinBulkSys`), no C sources, no `unsafe`, and one macOS-only FFI symbol (`getattrlistbulk(2)` via `DarwinBulkSys` in `darwin_bulk.bld`).

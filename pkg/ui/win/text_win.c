@@ -2354,9 +2354,9 @@ float ui_text_measure(
 }
 
 // Conservative superset of UAX #9 R, AL, AN, and explicit bidi format scalars
-// (matching pkg/ui/tokens/bidi.blood). shape_utf16 shapes LTR only, so lines
+// (matching pkg/ui/tokens/bidi.bld). shape_utf16 shapes LTR only, so lines
 // containing any of these return 0 from ui_text_field_offsets to defer to
-// pkg/ui/field/offsets.blood's UAX #9 bidi_offsets layout.
+// pkg/ui/field/offsets.bld's UAX #9 bidi_offsets layout.
 static bool cp_needs_bidi_fallback(uint32_t cp) {
     if (cp < 0x0590u) return false;
     if (cp <= 0x08FFu) return true;

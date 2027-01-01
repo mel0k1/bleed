@@ -4,7 +4,7 @@
     "fd": "fd"
   },
   "divergences": {
-    "dev-full@fd": "bfd exits 2 on stdout ENOSPC (verified in apps/bfd/output_tests.blood); fd exits 1",
+    "dev-full@fd": "bfd exits 2 on stdout ENOSPC (verified in apps/bfd/output_tests.bld); fd exits 1",
     "locale-case-fold-c@fd": "bfd documents ASCII-only -i folding and its regex path does not Unicode-fold É like fd",
     "locale-case-fold-utf8@fd": "bfd documents ASCII-only -i folding and its regex path does not Unicode-fold É like fd"
   },

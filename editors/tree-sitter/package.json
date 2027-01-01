@@ -21,7 +21,7 @@
   ],
   "tree-sitter": [
     {
-      "scope": "source.blood",
+      "scope": "source.bld",
       "file-types": [
         "blood"
       ],

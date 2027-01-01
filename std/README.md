@@ -7,8 +7,8 @@ Blood's standard library (`std`). Run `blood map 'std.path.*' --docs` to list a 
 
 ## Layout
 
-Core types, facades, and single-file modules live at the root of `std/` (such as `vec.blood`,
-`map.blood`, `sort.blood`, `log.blood`, `slot_map.blood`, `soa.blood`, and `worklist.blood`),
+Core types, facades, and single-file modules live at the root of `std/` (such as `vec.bld`,
+`map.bld`, `sort.bld`, `log.bld`, `slot_map.bld`, `soa.bld`, and `worklist.bld`),
 alongside focused subdirectories:
 
 | Area | Subdirectories |
@@ -24,5 +24,5 @@ alongside focused subdirectories:
 
 ```sh
 blood check std/
-blood test std/sort_tests.blood
+blood test std/sort_tests.bld
 ```

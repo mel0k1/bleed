@@ -6185,7 +6185,7 @@ void blood_ui_wait(uint64_t wait_ms) {
 }
 
 // Native DirectWrite caret map for LTR lines; returns 0 on RTL/bidi or over-cap
-// lines so pkg/ui/field/offsets.blood falls back to UAX #9 bidi_offsets.
+// lines so pkg/ui/field/offsets.bld falls back to UAX #9 bidi_offsets.
 uint64_t blood_ui_field_offsets(uint64_t host, const uint8_t *text, uint64_t len, float size,
                                 uint64_t face, const uint64_t *bytes, uint64_t count,
                                 float *out, uint64_t cap) {

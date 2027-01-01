@@ -2,7 +2,7 @@
 
 Opt-in Linux loopback benchmark comparing `io_uring` against `std.sys.Poll` (`epoll`) for `pkg/http` and `pkg/grpc` with zero `std/`, `compiler/`, or `pkg/` edits and zero external load generators.
 
-It lives outside root `workspace.blood` (registered as `status: "planned"` in `bench/manifest.json` until wired into `blood-dev bench-run`). `blood-dev bench-io-uring` (`apps/bdev/bench/io_uring/`) stages `std`, the minimal `pkg/` closure, and `bench/io-uring` (`package.blood` and `src/`) into an isolated workspace and drives the paired benchmark runs.
+It lives outside root `workspace.bld` (registered as `status: "planned"` in `bench/manifest.json` until wired into `blood-dev bench-run`). `blood-dev bench-io-uring` (`apps/bdev/bench/io_uring/`) stages `std`, the minimal `pkg/` closure, and `bench/io-uring` (`package.bld` and `src/`) into an isolated workspace and drives the paired benchmark runs.
 
 ## Workloads
 

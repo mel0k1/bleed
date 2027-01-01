@@ -46,4 +46,4 @@ let w = n.wiggle(2.0, 0.5, 3, 0.5, t_seconds)
   length below `14.7` (reaching `6 * sqrt(2)` and `6 * sqrt(6)` at a lattice corner).
 - **Cost.** All functions are allocation-free (checked by `@budget(max_heap_allocs: 0)`
   test wrappers) and keep every file under 750 lines. Tests live in
-  `pkg/noise/noise_tests.blood` and `pkg/noise/periodic_tests.blood` (for `periodic.blood`).
+  `pkg/noise/noise_tests.bld` and `pkg/noise/periodic_tests.bld` (for `periodic.bld`).

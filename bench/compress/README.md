@@ -47,12 +47,12 @@ directory. Under `--check`, a missing or regressed baseline prints the report an
 | corpus | bytes | why |
 |---|---:|---|
 | BVR frame | 1,214,333 → 4,194,304 | the apples-to-apples zstd fixture (real Huffman + FSE), from `bench/bvr/fixtures` |
-| text | varies (531,279 B for the reference rows) | `README.md`, `AGENTS.md`, `docs/style.md`, three `std/` sources, and `pkg/brotli/brotli.blood`, concatenated (see `corpora.blood`) |
+| text | varies (531,279 B for the reference rows) | `README.md`, `AGENTS.md`, `docs/style.md`, three `std/` sources, and `pkg/brotli/brotli.bld`, concatenated (see `corpora.bld`) |
 | binary | 1 MiB | structured fixed-width records: counters, ids, short names — index/log shaped, not prose |
 | random | 1 MiB | a 32-bit LCG with no matches, for the stored-block fallback |
 | brotli fixture | 58,194 → 188,392 | `corpora/brotli_text.br`, a committed snapshot of an earlier text corpus compressed by `brotli -q 5`; `brotli_text.crc` pins the plaintext CRC-32 |
 
-`corpora.blood` regenerates the synthetic corpora deterministically; nothing is downloaded. The
+`corpora.bld` regenerates the synthetic corpora deterministically; nothing is downloaded. The
 brotli fixture is committed because no system `brotli` binary is assumed at run time.
 
 ## Method
@@ -117,4 +117,4 @@ here, so this harness does not measure the remaining gap to `zstd -3` or its cau
   A run is only comparable to a baseline from the same host class: set `COMPRESS_BENCH_LABEL=linux-x86_64` (or your class) so the file is named by class, never by the machine's private name.
 - A corpus is not a codec. Ratio on one text mix does not predict Silesia or enwik8; those are
   fetched by hand for depth work and never committed.
-- The brotli row currently measures only `brotli.decompress` (`Job.BrotliDecode` in `bench/compress/run.blood`).
+- The brotli row currently measures only `brotli.decompress` (`Job.BrotliDecode` in `bench/compress/run.bld`).

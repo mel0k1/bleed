@@ -1,7 +1,7 @@
 # tools/symbol-ratchet.tsv — pinned per-directory symbol occurrence caps for blood-dev kaizen.
 #
-# Scope: tracked and non-ignored untracked `.blood` files under each row's `dir/`
-# (including `*_tests.blood` so directories fully drain).
+# Scope: tracked and non-ignored untracked `.bld` files under each row's `dir/`
+# (including `*_tests.bld` so directories fully drain).
 # Line comments (`//`), block comments (`/* ... */`), string/raw-string/block-string/char
 # literals, and `quote { ... }` bodies are stripped before counting.
 #

@@ -5,7 +5,7 @@
 
 Test-only, off-the-hot-path Valgrind Memcheck (`ctgrind`) harness and Blood driver for
 `std.crypto` and `pkg/tls` (note: both `std.crypto` and `pkg/tls` are custom pure-Blood implementations not yet
-independently audited). Never listed in the root `workspace.blood` and never linked into `blood`
+independently audited). Never listed in the root `workspace.bld` and never linked into `blood`
 or release archives.
 
 ## Why it exists (and how it complements `tools/binsec/`)
@@ -22,7 +22,7 @@ or release archives.
 
 ## Layout
 
-- `package.blood`, `workspace.blood`, `src/{main,anchors,report,valgrind,report_tests}.blood` — standalone Blood
+- `package.bld`, `workspace.bld`, `src/{main,anchors,report,valgrind,report_tests}.bld` — standalone Blood
   driver and unit tests (zero `ffi`, zero `unsafe`, zero `.copy()`). Stages the checkout's `std/`,
   `pkg/verify/`, `pkg/tls/`, and `harness/` into a private temp workspace, runs `blood lint` and `blood test` on
   the driver, lints and builds the harness with `BLOOD_STD_STORE=0` and `--release --symbols`,
@@ -32,7 +32,7 @@ or release archives.
   non-blocking audit suites (`--include-known-leaks`), runs the fail-closed
   `objdump -d` `div`/`idiv` gate (zero allowlisted instructions), and writes logs plus
   `summary.md` under `--out`.
-- `harness/` (`package.blood`, `main.blood`, `tls.blood`, `extra.blood`, `more.blood`, `edges.blood`) — standalone Blood harness covering:
+- `harness/` (`package.bld`, `main.bld`, `tls.bld`, `extra.bld`, `more.bld`, `edges.bld`) — standalone Blood harness covering:
   - **33 fail-closed suites (`--all`, 0 Memcheck errors required):**
     1. `ct` (`std.crypto.ct_*`)
     2. `ed25519` (`std.crypto.ed25519_*`)
@@ -112,7 +112,7 @@ markers, or any unexpected/new error still fail the run).
 Every Valgrind invocation runs with `--command-line-only=yes` (and stripped `VALGRIND_OPTS`),
 `BLOOD_RT_NOCACHE=1` (routes allocations straight to `malloc`/`free` so Memcheck observes every
 allocation and free directly), and `BLOOD_RT_SCRUB=1` (scrubs freed blocks and arenas with `0xDD`;
-independent of `BLOOD_RT_NOCACHE` in `std/rt/buf.blood` (`sanitize_word_in`, `buf_free_sanitized`, `block_release`), `std/rt/slab.blood`, and `std/rt/arena.blood`, verified with zero false
+independent of `BLOOD_RT_NOCACHE` in `std/rt/buf.bld` (`sanitize_word_in`, `buf_free_sanitized`, `block_release`), `std/rt/slab.bld`, and `std/rt/arena.bld`, verified with zero false
 positives and both negative controls intact).
 
 ## Fail-Closed `objdump -d` `div`/`idiv` and AArch64 `udiv`/`sdiv` Gates
@@ -154,10 +154,10 @@ manifest's compiler flags (no ARM64 sysroot or linker required), disassembles ev
 
 | Suite | Cap (errors / contexts) | Allowed canonical symbol(s) & file(s) | Root cause & promotion trigger |
 |---|---|---|---|
-| `tls-ec-mul` | 3 / 3 | `ecdsa.blood` (`ec_scalar_accepted` inlined into `p256.blood` `ec_p256_mul` / `ec_p256_mul_gen` or `ecdsa.blood` `ec_p384_mul`) | `ec_scalar_accepted` (`requires valid` for `1 <= d < n`). Zero errors in `ec_point_mul`, `ec_mod_inv_scratch`, or `pkg/tls/mont.blood`. Promote once a declassification hook or unchecked internal entrypoint is added. |
-| `tls-ecdsa-sign` | 16 / 16 | `ecdsa.blood` (`ec_scalar_accepted`); `sign.blood` (`SignNonce.next_into`, `SignNonce.next48_into`, `ecdsa_*_sign_inner`, `sign_der_integer`) | Scalar/nonce range checks, RFC 6979 `r == 0 \|\| s == 0` retry branch, and `sign_der_integer` on public signature `(r, s)`. Zero errors in RFC 6979 HMAC, scalar ladder, or modular inversion. Promote once those checks and public `(r, s)` are declassified. |
-| `tls-rsa-pss` | 56 / 46 | `rsa_sign.blood` (`rsa_private_validate` incl. inlined `rsa_ct_is_zero`, `rsa_pss_sign_secret`, `rsa_crt_sign` via `rsa_pss_sign_secret`); `mont.blood` (canonical `mont_n0inv` via `rsa_private_validate`); `rsa.blood` (`rsa_below` / 2-context inline cap via `rsa_pss_sign_secret`; `rsa_bits` un-listed) | **Load-time:** `rsa_private_validate` checks and `mont_n0inv` `requires`. **Sign-time:** cached Montgomery inverse check and Bellcore CRT fault check. `rsa_ct_probable_prime` was made constant-time (removed from baseline; zero errors allowed alongside `rsa_ct_exp_mod`, `rsa_ct_mod_bits`, and CRT blinding). Each site carries its own per-rule context cap. |
-| `tls-record-open` | 1590 / 81 | `record.blood` (`HalfConn.open`); `aes_gcm.blood` (`gcm_open_precomputed`, `gcm_open_hw` via `AeadKey.open`); `chacha20_poly1305.blood` (`chacha20_poly1305_open` via `AeadKey.open`); `types.blood` (`RecordKind.from_code` via `HalfConn.open`); `bytes.blood` (`Bytes.byte` / `Bytes.truncate_zeroize` / `memset` gated by `HalfConn.open` or `copy_open_output` caller); `tls.blood` (`copy_open_output`) | Expected single-bit AEAD tag checks and post-auth padding-index decode/truncation plus post-audit `copy_open_output` reads, across all three TLS 1.3 suites (`Aes128GcmSha256`, `Aes256GcmSha384`, `ChaCha20Poly1305Sha256`; each opens a tampered then a valid record with a poisoned traffic secret, plus a 1,420 B stitched ChaCha20-Poly1305 record). Each successful open adds its own post-auth context set; at `lto=full` the AES tag check and `copy_open_output` split into more contexts per call site and inlined post-auth `RecordKind.from_code` branches (`types.blood`) fold 1-for-1 into `HalfConn.open` (`record.blood`, anchored dynamically to the 4 post-auth lines in `HalfConn.open` and the 4 valid-tag call lines in `audit_tls_record_open` with per-site `(r0 <= 1 && r3 <= 2) || (r0 <= 3 && r3 == 0)` and combined `rules #0+#3 <= 12`), while at `lto=off` (in-process libLLVM; plain `--release` defaulted to `-O1` when these caps were recorded, before the plain `--release` default was raised to `-O3`) post-auth `RecordKind.from_code` emits a jump-table `Use of uninitialised value of size 8` (1 per suite) and `Bytes.truncate_zeroize` keeps its length guard and zeroize branch distinct (2 per suite), so caps are the per-rule maxima across the release `cpu` × `lto` matrix. `rec_last_nonzero` was made constant-time (removed from baseline). Each site carries its own per-rule context cap. |
+| `tls-ec-mul` | 3 / 3 | `ecdsa.bld` (`ec_scalar_accepted` inlined into `p256.bld` `ec_p256_mul` / `ec_p256_mul_gen` or `ecdsa.bld` `ec_p384_mul`) | `ec_scalar_accepted` (`requires valid` for `1 <= d < n`). Zero errors in `ec_point_mul`, `ec_mod_inv_scratch`, or `pkg/tls/mont.bld`. Promote once a declassification hook or unchecked internal entrypoint is added. |
+| `tls-ecdsa-sign` | 16 / 16 | `ecdsa.bld` (`ec_scalar_accepted`); `sign.bld` (`SignNonce.next_into`, `SignNonce.next48_into`, `ecdsa_*_sign_inner`, `sign_der_integer`) | Scalar/nonce range checks, RFC 6979 `r == 0 \|\| s == 0` retry branch, and `sign_der_integer` on public signature `(r, s)`. Zero errors in RFC 6979 HMAC, scalar ladder, or modular inversion. Promote once those checks and public `(r, s)` are declassified. |
+| `tls-rsa-pss` | 56 / 46 | `rsa_sign.bld` (`rsa_private_validate` incl. inlined `rsa_ct_is_zero`, `rsa_pss_sign_secret`, `rsa_crt_sign` via `rsa_pss_sign_secret`); `mont.bld` (canonical `mont_n0inv` via `rsa_private_validate`); `rsa.bld` (`rsa_below` / 2-context inline cap via `rsa_pss_sign_secret`; `rsa_bits` un-listed) | **Load-time:** `rsa_private_validate` checks and `mont_n0inv` `requires`. **Sign-time:** cached Montgomery inverse check and Bellcore CRT fault check. `rsa_ct_probable_prime` was made constant-time (removed from baseline; zero errors allowed alongside `rsa_ct_exp_mod`, `rsa_ct_mod_bits`, and CRT blinding). Each site carries its own per-rule context cap. |
+| `tls-record-open` | 1590 / 81 | `record.bld` (`HalfConn.open`); `aes_gcm.bld` (`gcm_open_precomputed`, `gcm_open_hw` via `AeadKey.open`); `chacha20_poly1305.bld` (`chacha20_poly1305_open` via `AeadKey.open`); `types.bld` (`RecordKind.from_code` via `HalfConn.open`); `bytes.bld` (`Bytes.byte` / `Bytes.truncate_zeroize` / `memset` gated by `HalfConn.open` or `copy_open_output` caller); `tls.bld` (`copy_open_output`) | Expected single-bit AEAD tag checks and post-auth padding-index decode/truncation plus post-audit `copy_open_output` reads, across all three TLS 1.3 suites (`Aes128GcmSha256`, `Aes256GcmSha384`, `ChaCha20Poly1305Sha256`; each opens a tampered then a valid record with a poisoned traffic secret, plus a 1,420 B stitched ChaCha20-Poly1305 record). Each successful open adds its own post-auth context set; at `lto=full` the AES tag check and `copy_open_output` split into more contexts per call site and inlined post-auth `RecordKind.from_code` branches (`types.bld`) fold 1-for-1 into `HalfConn.open` (`record.bld`, anchored dynamically to the 4 post-auth lines in `HalfConn.open` and the 4 valid-tag call lines in `audit_tls_record_open` with per-site `(r0 <= 1 && r3 <= 2) || (r0 <= 3 && r3 == 0)` and combined `rules #0+#3 <= 12`), while at `lto=off` (in-process libLLVM; plain `--release` defaulted to `-O1` when these caps were recorded, before the plain `--release` default was raised to `-O3`) post-auth `RecordKind.from_code` emits a jump-table `Use of uninitialised value of size 8` (1 per suite) and `Bytes.truncate_zeroize` keeps its length guard and zeroize branch distinct (2 per suite), so caps are the per-rule maxima across the release `cpu` × `lto` matrix. `rec_last_nonzero` was made constant-time (removed from baseline). Each site carries its own per-rule context cap. |
 
 - **`KNOWN_ISSUE` never fails CI on its own.** The driver prints `::warning::` for `.Known` and only a
   `.Failed` result (crash, assertion, missing marker, new frame or error kind, suppressions, or a

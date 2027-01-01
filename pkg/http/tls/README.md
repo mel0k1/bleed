@@ -21,7 +21,7 @@ want TLS 1.3 provide `http.tls.Live` alongside the host (or simulated)
 - `std.sys.TlsRoots`
 
 The package declares the `caps` ceiling of its `http` dependency (see
-`package.blood`, with no `provide` sites of its own) and zero FFI: every OS interaction passes through
+`package.bld`, with no `provide` sites of its own) and zero FFI: every OS interaction passes through
 those explicit service requirements.
 
 ## Surface
@@ -82,5 +82,5 @@ package-private helpers.
 ```sh
 blood check pkg/http/tls
 blood lint pkg/http/tls
-blood test pkg/http/tls/native_tls_tests.blood
+blood test pkg/http/tls/native_tls_tests.bld
 ```

@@ -8,14 +8,14 @@ require no capabilities, and malformed or oversized inputs fail closed with type
 
 | Namespace | Files | Scope |
 |---|---|---|
-| `git` | `oid.blood`, `repo.blood` | `Oid` (SHA-1 & SHA-256), `ObjectFormat`, `ObjectKind`, `Error`, `Repo`, `discover`, `open`, `open_bare`, `Repo.object_format` |
-| `git.index` | `index/{format,parse,repo}.blood` | Bounded SIMD `.git/index` v2–v4 reader (SHA-1 & SHA-256, v4 prefix compression, optional OID/`mtime_ns`/`TREE` cache-tree capture, zero extra cost when path-only) |
-| `git.pack` | `pack.blood` | `.idx` v2 + `.pack` v2/v3 reader (`OBJ_OFS_DELTA`, `OBJ_REF_DELTA`), `apply_delta`, bounded depth/cycle checks, sliding read window for large packs, base cache |
-| `git.object` | `object.blood` | Loose + packed `Store`, header probing, blob/tree/commit/tag parsers, abbreviated OID prefix resolution |
-| `git.refs` | `refs.blood` | Loose refs, `packed-refs`, symbolic refs (cycle-bounded), worktree-aware per-worktree vs common refs |
-| `git.rev` | `rev/lib.blood` | `rev_parse` (`@`, 6-rule ref lookup, OID prefix, `~N`, `^N`, `^{type}`, `rev:path`), `Walk` (`CommitDate`, `Topo`, `--first-parent`, `A..B`, `A...B`), `merge_base` |
-| `git.diff` | `diff.blood`, `diff/lfs.blood` | Tree-to-tree (skipping unchanged subtrees), tree-to-index, index-to-worktree (racy-git safe, pure-Blood `filter=lfs` v1 pointer matching), blob diff & unified patch rendering via `pkg/diff` |
-| `git.status` | `status.blood` | Staged, unstaged, unmerged conflicts, untracked (`-uall` / `-unormal`), and `.gitignore` / `.git/info/exclude` via `pkg/walk`'s pure `walk.Ignore` |
+| `git` | `oid.bld`, `repo.bld` | `Oid` (SHA-1 & SHA-256), `ObjectFormat`, `ObjectKind`, `Error`, `Repo`, `discover`, `open`, `open_bare`, `Repo.object_format` |
+| `git.index` | `index/{format,parse,repo}.bld` | Bounded SIMD `.git/index` v2–v4 reader (SHA-1 & SHA-256, v4 prefix compression, optional OID/`mtime_ns`/`TREE` cache-tree capture, zero extra cost when path-only) |
+| `git.pack` | `pack.bld` | `.idx` v2 + `.pack` v2/v3 reader (`OBJ_OFS_DELTA`, `OBJ_REF_DELTA`), `apply_delta`, bounded depth/cycle checks, sliding read window for large packs, base cache |
+| `git.object` | `object.bld` | Loose + packed `Store`, header probing, blob/tree/commit/tag parsers, abbreviated OID prefix resolution |
+| `git.refs` | `refs.bld` | Loose refs, `packed-refs`, symbolic refs (cycle-bounded), worktree-aware per-worktree vs common refs |
+| `git.rev` | `rev/lib.bld` | `rev_parse` (`@`, 6-rule ref lookup, OID prefix, `~N`, `^N`, `^{type}`, `rev:path`), `Walk` (`CommitDate`, `Topo`, `--first-parent`, `A..B`, `A...B`), `merge_base` |
+| `git.diff` | `diff.bld`, `diff/lfs.bld` | Tree-to-tree (skipping unchanged subtrees), tree-to-index, index-to-worktree (racy-git safe, pure-Blood `filter=lfs` v1 pointer matching), blob diff & unified patch rendering via `pkg/diff` |
+| `git.status` | `status.bld` | Staged, unstaged, unmerged conflicts, untracked (`-uall` / `-unormal`), and `.gitignore` / `.git/info/exclude` via `pkg/walk`'s pure `walk.Ignore` |
 
 ## Usage
 
@@ -48,7 +48,7 @@ let entries: Vec<git.status.Entry> = git.status.status(repo, git.status.Options.
 
 ## Limits & non-goals
 
-- Read-only local Git only; no network/transport protocol (a future `pkg/git/transport/package.blood`
+- Read-only local Git only; no network/transport protocol (a future `pkg/git/transport/package.bld`
   can layer transport independently when needed).
 - Index extensions: optional uppercase extensions are skipped (with `TREE` cache-tree decoded on demand when `include_oids: true`); mandatory split-index (`link`) and
   sparse-directory (`sdir`) extensions are refused fail-closed with `git.index.Error.UnsupportedExtension`.

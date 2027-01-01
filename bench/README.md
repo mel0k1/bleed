@@ -6,8 +6,8 @@ Declarative benchmark registry and unified `blood-dev bench-run` runner for Bloo
 
 - `bench/manifest.json` — schema 1 registry of every benchmark suite (`active` and `planned`), its target path, thread policy, rivals, corpus ID, fairness environment, parity mode, regression gates, and metrics.
 - `blood-dev bench-run` (`apps/bdev/bench/run/`) — runner that lists, validates, executes active suites, writes a single schema 1 JSON report, and compares reports against a baseline.
-- `blood-dev bench-validate` (`apps/bdev/bench/validate.blood`) — schema and invariant checker for `bench/manifest.json`.
-- `apps/bdev/bench/**/*_tests.blood` - unit tests for the `blood-dev bench-*` commands (`bench-validate`, `bench-run`, `bench-bsqlite`, `bench-bsqlite-native`, `bench-cli-suite`, `bench-io-uring`, `bench-rebuild`, `bench-scheduler-eval`, and `bench-tui-stack`); `bench/tests/manifest_test.sh` - self-tests for the shell harness `bench/blood-test/run.sh`.
+- `blood-dev bench-validate` (`apps/bdev/bench/validate.bld`) — schema and invariant checker for `bench/manifest.json`.
+- `apps/bdev/bench/**/*_tests.bld` - unit tests for the `blood-dev bench-*` commands (`bench-validate`, `bench-run`, `bench-bsqlite`, `bench-bsqlite-native`, `bench-cli-suite`, `bench-io-uring`, `bench-rebuild`, `bench-scheduler-eval`, and `bench-tui-stack`); `bench/tests/manifest_test.sh` - self-tests for the shell harness `bench/blood-test/run.sh`.
 
 ## Usage
 
@@ -52,7 +52,7 @@ blood-dev bench-run --compare baseline.json candidate.json --fail-on-regression
 - `ui` (`blood-pkg`): builds and runs `bench/ui` (`bench.ui.main`) headless and validates its JSON payload.
 - `blood-test`: delegates to `bench/blood-test/run.sh` (default `--runs 3`) and validates its JSON output.
 - `rebuild` (`rebuild-http-sqlite`): delegates to `blood-dev bench-rebuild` (default `--runs 5`), staging an isolated copy of `bench/everyday/todobackend` (`http` + `sql.sqlite`, excluding `pkg/http/h3` and `pkg/sql/pg`) and checking cache-contract and SHA-256 parity across `cold`, `noop`, `noop_newout`, `edit_main`, `revert_main`, `edit_dep`, and `revert_dep` (plus untimed no-op warmups). `--settle-ms` pauses run before and after the no-op warmups; edit and revert runs start immediately after writing with no settle pause. `bench-run --compare` gates `median_wall_ns` against `max_wall_regression_pct` with a 5 ms noise floor (matching `blood-test`).
-- Opt-in suites outside `workspace.blood` (`1brc`, `jsonbench`, `tasks`, `ingress`, [`io-uring`](io-uring/README.md), `wasm`, `bvr`, [`zoekt`](zoekt/README.md)) and not-yet-wired tool/engine suites remain `status: "planned"` until automated runners are attached.
+- Opt-in suites outside `workspace.bld` (`1brc`, `jsonbench`, `tasks`, `ingress`, [`io-uring`](io-uring/README.md), `wasm`, `bvr`, [`zoekt`](zoekt/README.md)) and not-yet-wired tool/engine suites remain `status: "planned"` until automated runners are attached.
 
 ## CLI suite (`blood-dev bench-cli-suite`)
 
@@ -123,7 +123,7 @@ expected rival flavor (for example GNU coreutils for `wc`, `sort` and `du`) is i
 The corpus is generated on first use into `BENCH_CORPUS`, which defaults to a per-user cache:
 `$XDG_CACHE_HOME/blood/bench-corpus`, else `$HOME/.cache/blood/bench-corpus`, else
 `$TMPDIR/blood-bench-corpus-u<uid>` (`%LOCALAPPDATA%\blood\bench-corpus` on Windows). The
-fixed-seed generators live in `apps/bdev/bench/cli/corpus.blood`. Generation is versioned
+fixed-seed generators live in `apps/bdev/bench/cli/corpus.bld`. Generation is versioned
 (`cli-suite-corpus-v3`); a mismatched or missing `.complete` marker regenerates every artifact, and
 `BENCH_REBUILD=1` forces it. The runner refuses to clear a directory without its ownership
 marker, and refuses symlinked, group- or world-writable, or foreign-owned corpus directories.
@@ -135,7 +135,7 @@ marker, and refuses symlinked, group- or world-writable, or foreign-owned corpus
 | `json15m` | `array15m.json` | the same 100,000 records as one JSON array, ~15 MB |
 | `tsv500k` | `rows500k.tsv` | 500,000 tab-separated rows |
 | `csv500k` | `rows500k.csv` | the same rows as CSV with a header |
-| `tree10k` | `tree/` | 100 directories × 100 files, mixed `.log`/`.txt`/`.blood`/`.json` |
+| `tree10k` | `tree/` | 100 directories × 100 files, mixed `.log`/`.txt`/`.bld`/`.json` |
 | `diff_old50k`, `diff_new50k` | `old50k.txt`, `new50k.txt` | 50,000-line pair with changed, deleted and inserted lines |
 | `nums500k` | `nums500k.txt` | 500,000 unsorted integers in `-50000..50000` with duplicates |
 

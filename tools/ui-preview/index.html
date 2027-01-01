@@ -20,13 +20,13 @@
   :is(#access,#access-overlay) input { position:absolute; top:0; left:0; pointer-events:auto; user-select:text; touch-action:auto;
     background:transparent; border:0; padding:0 10px; font:13px system-ui; color:#efeff1; caret-color:#b9d5ff;
     border-radius:6px; min-width:0; box-sizing:border-box; outline:none }
-  :is(#access,#access-overlay):not(.blood-focus) input:focus-visible, :is(#access,#access-overlay).no-shapes input:focus-visible { outline:1.5px solid #dee2e7; outline-offset:2px }
+  :is(#access,#access-overlay):not(.bld-focus) input:focus-visible, :is(#access,#access-overlay).no-shapes input:focus-visible { outline:1.5px solid #dee2e7; outline-offset:2px }
   :is(#access,#access-overlay).inspect input { box-shadow: inset 0 0 0 1px #8fc4ff }
   @media (forced-colors:active) { :is(#access,#access-overlay) input:focus { outline:2px solid Highlight } }
   :is(#access,#access-overlay) button { background:none; padding:0; border:none; border-radius:6px; color:white }
   :is(#access,#access-overlay) button:focus-visible { outline:1.5px solid #dee2e7; outline-offset:-5px; border-radius:12px }
   @media (forced-colors:none) {
-    :is(#access,#access-overlay).blood-focus:not(.no-shapes) button:focus-visible { outline:none }
+    :is(#access,#access-overlay).bld-focus:not(.no-shapes) button:focus-visible { outline:none }
   }
   /* Programmatic DOM focus can inherit the previous keyboard modality.
      Blood knows whether this focus came from a pointer. */

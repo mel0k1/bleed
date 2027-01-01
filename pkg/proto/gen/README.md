@@ -6,7 +6,7 @@ no file I/O: CLI handling, import loading from disk, and output writes live in
 
 ## What it generates
 
-- **`<stem>.pb.blood`** (`generate/generate.blood`, `generate/types.blood`, `generate/codec.blood`): open
+- **`<stem>.pb.bld`** (`generate/generate.bld`, `generate/types.bld`, `generate/codec.bld`): open
   enums, message structs with `write`/`encode`/`decode`/`merge_reader` calling
   [`pkg/proto`](../README.md), oneof enums, synthetic map-entry structs, and per-service
   method descriptors (`<SERVICE>_SERVICE`, `proto.MethodDesc` constants, `<SERVICE>_METHODS`).
@@ -16,7 +16,7 @@ no file I/O: CLI handling, import loading from disk, and output writes live in
   A declared `UNKNOWN` becomes `Unknown_` and a field or oneof named `unknown` becomes
   `unknown_`, leaving `Unknown(i32)` and `unknown` for unrecognized wire data. Enum and
   oneof variants starting with a digit after conversion take a `V` prefix.
-- **`<stem>.grpc.blood`** (`generate/grpc.blood`): optional typed gRPC sidecars for files declaring
+- **`<stem>.grpc.bld`** (`generate/grpc.bld`): optional typed gRPC sidecars for files declaring
   services (client, call/stream handles, server trait, and `grpc.ServerHandler` dispatcher calling
   [`pkg/grpc`](../../grpc/README.md)). Consuming packages need direct `grpc` and `tls`
   (`Dep { name: "tls", caps: [.Fs] }`) dependencies because emitted client and call/stream methods
@@ -27,19 +27,19 @@ no file I/O: CLI handling, import loading from disk, and output writes live in
 
 ## Main entrypoints
 
-- **`.proto` sources (`api.blood`):** `build_schema`, `build_schema_grpc`, `build_one`,
-  `build_one_grpc`. The `*_grpc` variants include names emitted only by `.grpc.blood` sidecars.
-- **Descriptor sets (`descriptor.blood`):** `build_schema_from_descriptor`,
+- **`.proto` sources (`api.bld`):** `build_schema`, `build_schema_grpc`, `build_one`,
+  `build_one_grpc`. The `*_grpc` variants include names emitted only by `.grpc.bld` sidecars.
+- **Descriptor sets (`descriptor.bld`):** `build_schema_from_descriptor`,
   `build_schema_from_descriptor_grpc` decode binary
   `google.protobuf.FileDescriptorSet` bytes into the same `RawFile` AST as `parse_proto`
-  (`lexer.blood`, `parse.blood`), sharing `build_from_raw` validation (`resolve.blood`,
-  `validate.blood`).
-- **Reverse emission (`emit_proto.blood`, `descriptor_write.blood`):** `emit_proto_with`, `emit_proto_all` (canonical byte-stable `proto3` and `edition = "2024"` text with sorted imports, `reserved`, `deprecated`, and `///` comments), plus `encode_descriptor_set` (binary `FileDescriptorSet` + `SourceCodeInfo` over `proto.Writer`).
-- **Lockfile & breaking checks (`lock.blood`, `breaking.blood`):** `build_lock`, `render_lock`, `parse_lock` (SHA-256-sealed canonical `proto.lock`), and `check_breaking` / `render_breaking` across `WIRE`, `WIRE_JSON`, `PACKAGE`, and `FILE` tiers.
-- **Emission (`generate/generate.blood`, `generate/grpc.blood`):** `generate_content`, `generate_file`,
+  (`lexer.bld`, `parse.bld`), sharing `build_from_raw` validation (`resolve.bld`,
+  `validate.bld`).
+- **Reverse emission (`emit_proto.bld`, `descriptor_write.bld`):** `emit_proto_with`, `emit_proto_all` (canonical byte-stable `proto3` and `edition = "2024"` text with sorted imports, `reserved`, `deprecated`, and `///` comments), plus `encode_descriptor_set` (binary `FileDescriptorSet` + `SourceCodeInfo` over `proto.Writer`).
+- **Lockfile & breaking checks (`lock.bld`, `breaking.bld`):** `build_lock`, `render_lock`, `parse_lock` (SHA-256-sealed canonical `proto.lock`), and `check_breaking` / `render_breaking` across `WIRE`, `WIRE_JSON`, `PACKAGE`, and `FILE` tiers.
+- **Emission (`generate/generate.bld`, `generate/grpc.bld`):** `generate_content`, `generate_file`,
   `generate_all`, `generate_selected`, `render_manifest`; gRPC sidecars use `generate_grpc_content`,
   `generate_grpc_file`, `generate_all_grpc`, `generate_selected_grpc`. `render_diagnostics`
-  (`model.blood`) formats `SchemaResult.diagnostics`.
+  (`model.bld`) formats `SchemaResult.diagnostics`.
 
 ## Limits
 
@@ -50,5 +50,5 @@ A schema holds at most `MAX_SCHEMA_FILES` (8,192) files and nests messages at mo
 
 - CLI flags, exit codes, and path/manifest safety: [`apps/bproto/README.md`](../../../apps/bproto/README.md)
 - Wire codecs and decoding limits: [`pkg/proto/README.md`](../README.md)
-- Tests (`proto_gen_tests.blood`, `generate_grpc_tests.blood`, `descriptor_tests.blood`,
-  `diag_tests.blood`): run `blood test pkg/proto/gen/`.
+- Tests (`proto_gen_tests.bld`, `generate_grpc_tests.bld`, `descriptor_tests.bld`,
+  `diag_tests.bld`): run `blood test pkg/proto/gen/`.

@@ -293,7 +293,7 @@ static jstring jni_new_string_utf8(
     return s;
 }
 
-// Matches `size_pt_to_milli` in `pkg/ui/gpu/abi.blood` (1/64 pt); invalid sizes return `0.0f`.
+// Matches `size_pt_to_milli` in `pkg/ui/gpu/abi.bld` (1/64 pt); invalid sizes return `0.0f`.
 static float size_milli_quantize(float size_pt) {
     if (!(size_pt > 0.0f) || !isfinite(size_pt)) return 0.0f;
     if (size_pt >= 1023.984375f) return 65535.0f / 64.0f;

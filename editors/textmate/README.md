@@ -1,14 +1,14 @@
 # Blood for VS Code
 
-Syntax highlighting (`source.blood`) and bracket/comment editing rules for the Blood programming language, backed by TextMate (`blood.tmLanguage.json`).
+Syntax highlighting (`source.bld`) and bracket/comment editing rules for the Blood programming language, backed by TextMate (`blood.tmLanguage.json`).
 
 Works in VS Code, Cursor, Windsurf, and VSCodium.
 
 ## Features
 
-- TextMate syntax highlighting for `.blood` files (keywords, contextual concurrency expressions, raw identifiers, scalars, nested `${...}` interpolation, line-aligned `"""` block strings, `r"..."`/`r#"..."#` raw strings, `b"..."`/`c"..."` literals, `0b`/`0o`/`0x` integer literals, attributes, and `//`/`///` comments).
+- TextMate syntax highlighting for `.bld` files (keywords, contextual concurrency expressions, raw identifiers, scalars, nested `${...}` interpolation, line-aligned `"""` block strings, `r"..."`/`r#"..."#` raw strings, `b"..."`/`c"..."` literals, `0b`/`0o`/`0x` integer literals, attributes, and `//`/`///` comments).
 - Auto-closing brackets and quotes, `//` line-comment toggling, and brace indentation rules.
-- Breakpoints in `.blood` files, for a debugger extension ([setup](#debug-a-program)).
+- Breakpoints in `.bld` files, for a debugger extension ([setup](#debug-a-program)).
 - No language server yet: the extension doesn't start `blood lsp`, so it shows no errors, hover text or definitions.
 
 ## Install
@@ -39,17 +39,17 @@ Reload the editor window after creating the symlink.
 
 ### Using the grammar elsewhere (Shiki, etc.)
 
-`blood.tmLanguage.json` is a standalone TextMate grammar with scope `source.blood` and can be loaded directly into Shiki or any compatible highlighter. For Sublime Text (which reads XML plist `.tmLanguage` files instead of JSON), see [`editors/sublime/`](../sublime/README.md).
+`blood.tmLanguage.json` is a standalone TextMate grammar with scope `source.bld` and can be loaded directly into Shiki or any compatible highlighter. For Sublime Text (which reads XML plist `.tmLanguage` files instead of JSON), see [`editors/sublime/`](../sublime/README.md).
 
 ## Debug a program
 
-This extension lets you set breakpoints in `.blood` files. To run a program and stop at them in VS Code, also install [CodeLLDB](https://github.com/vadimcn/codelldb):
+This extension lets you set breakpoints in `.bld` files. To run a program and stop at them in VS Code, also install [CodeLLDB](https://github.com/vadimcn/codelldb):
 
 ```sh
 code --install-extension vadimcn.vscode-lldb
 ```
 
-Open the folder that holds your program's `package.blood` and add two files to it. `.vscode/tasks.json` builds the program with its symbols:
+Open the folder that holds your program's `package.bld` and add two files to it. `.vscode/tasks.json` builds the program with its symbols:
 
 ```json
 {

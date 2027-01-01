@@ -7,15 +7,15 @@ Moved from the README when it was rewritten for users. Keep the README's flag ta
 
 ### Key files and checks
 
-- `cli.blood` holds the `BgrepCli` flag struct and value parsers (`parse_encoding_mode`,
-  `sort_value`, `color_value`, `hyperlink_value`, `parse_filesize`). `cli/parse.blood` holds
+- `cli.bld` holds the `BgrepCli` flag struct and value parsers (`parse_encoding_mode`,
+  `sort_value`, `color_value`, `hyperlink_value`, `parse_filesize`). `cli/parse.bld` holds
   argv scanning, config-file expansion, `HELP_TEXT` and `VERSION_TRIPLE` (the one version fact).
-- `fragments.blood` and `fragments/write.blood` are the opt-in `--cache` index.
+- `fragments.bld` and `fragments/write.bld` are the opt-in `--cache` index.
   `open_fragments` lists every option that disables it. The cache only learns files whose
   mtime and ctime are before the current second.
-- `file/decompress.blood`: gzip and zstd decode in process; bzip2, xz, lz4 and `.Z` spawn
+- `file/decompress.bld`: gzip and zstd decode in process; bzip2, xz, lz4 and `.Z` spawn
   `bzip2`, `xz`, `lz4` or `uncompress` (on Windows the tool runs once and its output is replayed).
-- Build: `blood build bgrep.main -o bgrep`. Test one file: `blood test apps/bgrep/<name>_tests.blood`.
+- Build: `blood build bgrep.main -o bgrep`. Test one file: `blood test apps/bgrep/<name>_tests.bld`.
 - Trap when scripting checks: with no path operand, bgrep reads stdin whenever fd 0 is a pipe,
   file or socket. Running a test script through `bash -s` or `ssh host 'bash -s' < script`
   makes `bgrep PAT` search the script itself. Redirect `< /dev/null` or pass a path.
@@ -61,13 +61,13 @@ pinned UCD 16.0.0 tables.
 
 ### More details cut from the README
 
-- `--json` submatches carry an optional `replacement` under `-r` (`output.blood`), and `end`
-  records carry `binary_offset` when a NUL stopped the search (`file.blood`).
+- `--json` submatches carry an optional `replacement` under `-r` (`output.bld`), and `end`
+  records carry `binary_offset` when a NUL stopped the search (`file.bld`).
 - Config file (`BGREP_CONFIG_PATH` / `RIPGREP_CONFIG_PATH`): each line is trimmed of surrounding
   whitespace, a leading UTF-8 BOM is accepted, and the unreadable-file warning names the
-  environment variable (`cli/parse.blood` `parse_config_bytes`).
-- Walked binary files (`walk/seq.blood`, `walk/par.blood`, `file.blood`
-  `reports_walked_binary_prefix`, `file/stream.blood`): for a NUL at `at < READ_BLOCK` (64 KiB)
+  environment variable (`cli/parse.bld` `parse_config_bytes`).
+- Walked binary files (`walk/seq.bld`, `walk/par.bld`, `file.bld`
+  `reports_walked_binary_prefix`, `file/stream.bld`): for a NUL at `at < READ_BLOCK` (64 KiB)
   in a buffered file (not `--mmap` / `MmapMode.Always`), only complete lines inside the initial
   3-byte decoded BOM probe (`BOM_PEEK`, when `peek_len > 0 && at >= peek_len`; a stripped UTF-8
   BOM sets `peek_len == 0`) are eligible. If complete lines exist within `peek_len`, line modes
@@ -85,7 +85,7 @@ pinned UCD 16.0.0 tables.
   (1 KiB, 1 KiB, 8 KiB, then up to `FLUSH_COALESCE_BYTES` = 32 KiB).
 - `--path-separator` rejects bytes at or above `0x80`, `""` resets it, and on Windows it also
   replaces `\`. It never changes `--json` `path.text`.
-- `--hyperlink-format`: `hyperlink_value` (`cli.blood`) accepts only `none`, `default`, `file`,
+- `--hyperlink-format`: `hyperlink_value` (`cli.bld`) accepts only `none`, `default`, `file`,
   `grep+`, `kitty`, `vscode`, `vscode-insiders`, or a `file://` prefix; other values (including
   unknown preset names and non-`file://` templates) fail with `Fault.Usage` (exit 2). Every
   accepted value except `none` maps to `HyperlinkFormat.Default`, so custom `file://` hosts and
@@ -94,9 +94,9 @@ pinned UCD 16.0.0 tables.
   the displayed path stays verbatim) and only appear when colour is on (`push_path_styled` /
   `push_osc8_url_byte`).
 - `--sort created` on Linux reads `stat` (not `statx`), so it always sorts by `st_ctim`
-  (`main.blood` `stat_time`).
+  (`main.bld` `stat_time`).
 - `-z` on Windows: a walked bzip2/xz/lz4/`.Z` file goes through `spawn_tool`, which fails with
-  `ToolRequired`; only explicit paths and stdin run the tool there (`file/decompress.blood`).
+  `ToolRequired`; only explicit paths and stdin run the tool there (`file/decompress.bld`).
   With `-U` or `--null-data`, decompressed output is capped at `ZIP_WHOLE_MAX_BYTES` (128 MiB).
 - Exit code `2` also covers a run with no path operand where filters leave nothing to search
   (`bgrep: No files were searched...`).

@@ -43,7 +43,7 @@ Because neither `PublicKey` nor `Signature` can hold an infinity point, callers 
 
 ## Native dependency setup (`libblst`)
 
-`pkg/bls/package.blood` links `-lblst` (`common: Link { libs: ["blst"] }`) with zero bundled C sources and zero headers required at compile time.
+`pkg/bls/package.bld` links `-lblst` (`common: Link { libs: ["blst"] }`) with zero bundled C sources and zero headers required at compile time.
 
 ### Local / temporary build (no global install)
 
@@ -67,11 +67,11 @@ If your OS package manager provides `libblst` in standard linker search paths (`
 
 ## Trust boundaries
 
-- **Native FFI is trusted code, not a sandbox.** `pkg/bls` declares `ffi: Ffi { ... }` in `package.blood` (`caps: []`, `deps: []`). Any package depending on `bls` must explicitly opt in with `Dep { name: "bls", allow_ffi: true }` and wire `provide { bls.BlstSys }` at an authorized root. Code inside `libblst` executes with the host process's privileges.
-- **Narrow, explicit symbol manifest.** `package.blood` lists the exact 30 `blst_*` symbols used by `BlstSys` (no `blst_*` wildcard glob). All raw extern operations are `priv` on `BlstSys`, so external callers can only reach `libblst` through validated Blood wrappers.
+- **Native FFI is trusted code, not a sandbox.** `pkg/bls` declares `ffi: Ffi { ... }` in `package.bld` (`caps: []`, `deps: []`). Any package depending on `bls` must explicitly opt in with `Dep { name: "bls", allow_ffi: true }` and wire `provide { bls.BlstSys }` at an authorized root. Code inside `libblst` executes with the host process's privileges.
+- **Narrow, explicit symbol manifest.** `package.bld` lists the exact 30 `blst_*` symbols used by `BlstSys` (no `blst_*` wildcard glob). All raw extern operations are `priv` on `BlstSys`, so external callers can only reach `libblst` through validated Blood wrappers.
 - **Zero `std.Unsafe` in Blood code.** All FFI crossings use typed `@repr(C)` structs (`RawP1`, `RawP1Affine`, `RawP2`, `RawP2Affine`, assuming 64-bit `limb_t`), borrowed slices (`[u8]` / `@ptr [u8]` / `@ptr mut [u64]`), and `std.ffi.CSize`. `BlstSys` matches `blst`'s compiled `src/server.c` C ABI (`int` / `i32` and `size_t` / `CSize` rather than `blst.h`'s `bool`) so flag arguments are always defined across full 32-/64-bit registers and Win64 stack slots. The `blst_pairing` context is strictly scoped inside `run_pairing` (shared by single-pair and multi-pairing verification) so `blst_pairing_init`'s borrowed `dst` pointer never escapes the frame.
 - **Proof-of-possession precondition.** `fast_aggregate_verify` and `aggregate_verify(.ProofOfPossession, ...)` assume the caller has already verified a `ProofOfPossession` for every participating `PublicKey`. Without PoP verification, an attacker can mount a rogue-key attack; use `Scheme.Basic` (distinct messages) or `Scheme.MessageAugmentation` when PoPs are unavailable.
-- **Secret memory hygiene.** `SecretKey` stores its scalar in a linear heap-boxed `std.crypto.Secret<[u8; 32]>` and zeroes stack temporaries with `std.mem.volatile_zero` via `defer`; as noted in `std/crypto/secret.blood`, individual backend register/stack spills remain codegen-controlled, and native stack frames inside `libblst` follow `blst`'s own scrubbing.
+- **Secret memory hygiene.** `SecretKey` stores its scalar in a linear heap-boxed `std.crypto.Secret<[u8; 32]>` and zeroes stack temporaries with `std.mem.volatile_zero` via `defer`; as noted in `std/crypto/secret.bld`, individual backend register/stack spills remain codegen-controlled, and native stack frames inside `libblst` follow `blst`'s own scrubbing.
 
 ## Example
 

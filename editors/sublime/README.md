@@ -1,6 +1,6 @@
 # Blood for Sublime Text
 
-Syntax highlighting (`source.blood`) for `.blood` files in Sublime Text (and TextMate), generated from [`editors/textmate/blood.tmLanguage.json`](../textmate/blood.tmLanguage.json) as a legacy `.tmLanguage` XML plist with `fileTypes: ["blood"]`.
+Syntax highlighting (`source.bld`) for `.bld` files in Sublime Text (and TextMate), generated from [`editors/textmate/blood.tmLanguage.json`](../textmate/blood.tmLanguage.json) as a legacy `.tmLanguage` XML plist with `fileTypes: ["blood"]`.
 
 Language server support (`blood lsp`) is planned for a follow-up release; this directory provides syntax highlighting only.
 
@@ -20,11 +20,11 @@ ln -sf "$(pwd)/editors/sublime/blood.tmLanguage" \
   "$HOME/Library/Application Support/Sublime Text/Packages/User/Blood.tmLanguage"
 ```
 
-Open any `.blood` file and Sublime Text selects **Blood** automatically.
+Open any `.bld` file and Sublime Text selects **Blood** automatically.
 
 ## Regenerating
 
-`editors/textmate/blood.tmLanguage.json` is the single authoring copy. Whenever you edit it, regenerate `editors/sublime/blood.tmLanguage` (dropping `$schema` and inserting `fileTypes: ["blood"]` after `scopeName`) and verify with `blood test -k 'editor drift' compiler/syntax/editor_drift_tests.blood` (and `plutil -lint editors/sublime/blood.tmLanguage` on macOS):
+`editors/textmate/blood.tmLanguage.json` is the single authoring copy. Whenever you edit it, regenerate `editors/sublime/blood.tmLanguage` (dropping `$schema` and inserting `fileTypes: ["blood"]` after `scopeName`) and verify with `blood test -k 'editor drift' compiler/syntax/editor_drift_tests.bld` (and `plutil -lint editors/sublime/blood.tmLanguage` on macOS):
 
 ```sh
 python3 -c '

@@ -7,11 +7,11 @@
 
 ## Files
 
-- `package.blood` — `tls_bogo` package (depends on `tls`; POSIX `connect` FFI for IPv6 loopback).
-- `workspace.blood` — opt-in workspace boundary.
-- `main.blood` — BoGo shim driving `pkg/tls` sans-I/O.
-- `expectations.blood` — peer alerts, handshake checks, runner.
-- `tests.blood` — offline unit tests.
+- `package.bld` — `tls_bogo` package (depends on `tls`; POSIX `connect` FFI for IPv6 loopback).
+- `workspace.bld` — opt-in workspace boundary.
+- `main.bld` — BoGo shim driving `pkg/tls` sans-I/O.
+- `expectations.bld` — peer alerts, handshake checks, runner.
+- `tests.bld` — offline unit tests.
 - `config.json` — `ShimConfiguration` (`ErrorMap`, `DisabledTests`) plus `XFailTests`.
 
 The runner lives in `apps/bdev/tls_bogo/` and is invoked as `blood-dev tls-bogo` (disposable build, pinned BoringSSL, strict BoGo, `XFailTests`).
@@ -61,13 +61,13 @@ cp -RP -- std "$WORK/std"
 cp -RP -- pkg/verify "$WORK/pkg/verify"
 cp -RP -- pkg/tls "$WORK/pkg/tls"
 cp -RP -- tools/tls-bogo "$WORK/tools/tls-bogo"
-printf 'Workspace { members: ["std", "pkg/verify", "pkg/tls", "tools/tls-bogo"] }\n' > "$WORK/workspace.blood"
+printf 'Workspace { members: ["std", "pkg/verify", "pkg/tls", "tools/tls-bogo"] }\n' > "$WORK/workspace.bld"
 
 (
   cd -- "$WORK" \
     && BLOOD_STD_STORE=0 blood load --db .db . \
     && BLOOD_STD_STORE=0 blood check --db .db tools/tls-bogo/ \
-    && BLOOD_STD_STORE=0 blood lint --db .db --json tools/tls-bogo/main.blood \
+    && BLOOD_STD_STORE=0 blood lint --db .db --json tools/tls-bogo/main.bld \
     && BLOOD_STD_STORE=0 blood build --db .db --release tls_bogo.main -o tls-bogo
 )
 ```
@@ -77,4 +77,4 @@ printf 'Workspace { members: ["std", "pkg/verify", "pkg/tls", "tools/tls-bogo"] 
 - **`DisabledTests`** in `config.json` lists non-goal/out-of-scope suite areas skipped by BoGo.
 - **`XFailTests`** in `config.json` lists exact expected TLS 1.3 failures evaluated by `blood-dev tls-bogo` (distinct from `DisabledTests` non-goals); see that file for rules and test names.
 
-See `main.blood` and `expectations.blood` for `KeyUpdate` tail retention, record-open behavior, error tokens, exit-`89` flags.
+See `main.bld` and `expectations.bld` for `KeyUpdate` tail retention, record-open behavior, error tokens, exit-`89` flags.

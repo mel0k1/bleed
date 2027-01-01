@@ -71,7 +71,7 @@ jobs:
         with:
           repository: anomalyco/blood-web
           ref: ${{ env.BLOOD_WEB_REV }}
-          path: site/.blood-web
+          path: site/.bld-web
           persist-credentials: false
 
       - name: Install Clang and lld (wasm-ld)
@@ -232,7 +232,7 @@ jobs:
           case "$GITHUB_REF_NAME" in
             dev)
               echo "id=d8e944f537ceef3f06a5bd3aec1d7a53" >> "$GITHUB_OUTPUT"
-              echo "host=dev.blood-lang.org" >> "$GITHUB_OUTPUT"
+              echo "host=dev.bld-lang.org" >> "$GITHUB_OUTPUT"
               ;;
             production)
               echo "id=15d29c8639fd3733b1b5486a2acfd968" >> "$GITHUB_OUTPUT"

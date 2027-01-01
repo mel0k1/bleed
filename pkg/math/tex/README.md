@@ -6,15 +6,15 @@ Appendix G box-and-glue layout engine. Carries `caps: []`, depends only on `colo
 
 | Module | Entry | Does |
 |---|---|---|
-| `math_tex.blood` | `typeset`, `typeset_with`, `typeset_font`, `layout_default` | parse-and-layout convenience entry points |
-| `types.blood` | `MathDoc`, `Node`, `NodeId`, `MathBox`, `PlacedItem`, `Color`, `Tag`, `Limits`, `Macro`, `LayoutOptions`, `StyleState` | flat-arena AST, display primitives, colors, tags, tighten-only limits, macro definitions, style transitions, typed errors, hard caps |
-| `metrics.blood` | `MathMetrics`, `MathMetrics.Axis`, `MathConstants`, `MathFont`, `FallbackMetrics`, `GlyphMetrics` | OpenType `MATH` metric trait (unified vertical/horizontal `MathVariants`), font storage, deterministic normalized fallback |
-| `sfnt.blood` | `parse_font` | bounds-checked SFNT reader (`head`, `hhea`, `maxp`, `hmtx`, `cmap` 4/12, `MATH` v1.0 vertical and horizontal `MathVariants`) |
-| `symbols.blood` | `lookup_symbol`, `lookup_operator`, `lookup_delimiter_*`, `map_math_alnum`, `tex_space_mu` | Greek, operators, delimiters, Unicode Math Alphanumerics, 8x8 TeX spacing |
-| `macros.blood` | `expand_macros` | standalone bounded macro expander (`\newcommand`, `\renewcommand`, caller `Macro` slice) |
-| `lexer.blood` | `lex_next`, `lex_text_group`, `decode_utf8_at` | bounded streaming LaTeX tokenizer, `%` comments, strict UTF-8 decoder |
-| `parser.blood` | `parse`, `parse_bytes` | bounded recursive-descent parser into flat `MathDoc` |
-| `layout.blood` | `layout` | Appendix G / OpenType `MATH` layouter emitting `MathBox` |
+| `math_tex.bld` | `typeset`, `typeset_with`, `typeset_font`, `layout_default` | parse-and-layout convenience entry points |
+| `types.bld` | `MathDoc`, `Node`, `NodeId`, `MathBox`, `PlacedItem`, `Color`, `Tag`, `Limits`, `Macro`, `LayoutOptions`, `StyleState` | flat-arena AST, display primitives, colors, tags, tighten-only limits, macro definitions, style transitions, typed errors, hard caps |
+| `metrics.bld` | `MathMetrics`, `MathMetrics.Axis`, `MathConstants`, `MathFont`, `FallbackMetrics`, `GlyphMetrics` | OpenType `MATH` metric trait (unified vertical/horizontal `MathVariants`), font storage, deterministic normalized fallback |
+| `sfnt.bld` | `parse_font` | bounds-checked SFNT reader (`head`, `hhea`, `maxp`, `hmtx`, `cmap` 4/12, `MATH` v1.0 vertical and horizontal `MathVariants`) |
+| `symbols.bld` | `lookup_symbol`, `lookup_operator`, `lookup_delimiter_*`, `map_math_alnum`, `tex_space_mu` | Greek, operators, delimiters, Unicode Math Alphanumerics, 8x8 TeX spacing |
+| `macros.bld` | `expand_macros` | standalone bounded macro expander (`\newcommand`, `\renewcommand`, caller `Macro` slice) |
+| `lexer.bld` | `lex_next`, `lex_text_group`, `decode_utf8_at` | bounded streaming LaTeX tokenizer, `%` comments, strict UTF-8 decoder |
+| `parser.bld` | `parse`, `parse_bytes` | bounded recursive-descent parser into flat `MathDoc` |
+| `layout.bld` | `layout` | Appendix G / OpenType `MATH` layouter emitting `MathBox` |
 
 ```blood
 let box = math.tex.typeset("x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}", math.tex.LayoutOptions.display(16.0))?

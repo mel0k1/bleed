@@ -111,7 +111,7 @@ root=${2:-$(cd_phys "$here/..")}
 members_file=$here/bootstrap-members.txt
 
 [ -d "$root" ] || die "source root is not a directory: $root"
-[ -f "$root/package.blood" ] && [ ! -L "$root/package.blood" ] || die "missing or symlinked $root/package.blood"
+[ -f "$root/package.bld" ] && [ ! -L "$root/package.bld" ] || die "missing or symlinked $root/package.bld"
 [ -f "$members_file" ] && [ ! -L "$members_file" ] || die "missing or symlinked $members_file"
 
 root_abs=$(cd_phys "$root") || die "cannot resolve source root: $root"
@@ -151,7 +151,7 @@ while IFS= read -r member || [ -n "$member" ]; do
     [ -d "$root/$member" ] && [ ! -L "$root/$member" ] || die "missing or symlinked member directory: $root/$member"
     member_abs=$(cd_phys "$root/$member") || die "cannot resolve member directory: $root/$member"
     [ "$member_abs" = "$root_abs/$member" ] || die "member directory traverses symlink outside layout: $root/$member"
-    [ -f "$root/$member/package.blood" ] && [ ! -L "$root/$member/package.blood" ] || die "missing or symlinked $root/$member/package.blood"
+    [ -f "$root/$member/package.bld" ] && [ ! -L "$root/$member/package.bld" ] || die "missing or symlinked $root/$member/package.bld"
     members="$members$member$nl"
     count=$((count + 1))
 done < "$members_file"
@@ -162,15 +162,15 @@ rm -rf -- "$dst"
 mkdir -p -- "$dst"
 
 # Probe --reflink=auto (GNU/Linux) then -cp (BSD/macOS APFS clonefile) on root
-# package.blood, falling back cleanly to portable cp -Rp without hiding real copy errors
+# package.bld, falling back cleanly to portable cp -Rp without hiding real copy errors
 # on member directories.
 copy_mode=portable
-if cp -a --reflink=auto -- "$root/package.blood" "$dst/package.blood" 2>/dev/null; then
+if cp -a --reflink=auto -- "$root/package.bld" "$dst/package.bld" 2>/dev/null; then
     copy_mode=reflink
-elif cp -cp -- "$root/package.blood" "$dst/package.blood" 2>/dev/null; then
+elif cp -cp -- "$root/package.bld" "$dst/package.bld" 2>/dev/null; then
     copy_mode=clone
 else
-    cp -p -- "$root/package.blood" "$dst/package.blood"
+    cp -p -- "$root/package.bld" "$dst/package.bld"
 fi
 
 # Skip copying a member when a strict path-prefix ancestor is also listed; otherwise cp would
@@ -210,4 +210,4 @@ while IFS= read -r member || [ -n "$member" ]; do
 done <<EOF
 ${members%"$nl"}
 EOF
-printf 'Workspace { members: [%s] }\n' "$ws_members" > "$dst/workspace.blood"
+printf 'Workspace { members: [%s] }\n' "$ws_members" > "$dst/workspace.bld"

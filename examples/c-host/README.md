@@ -14,14 +14,14 @@ It prints:
 ```text
 tidy: the quick brown fox
 letters: 16
-average: 0, trap: division_by_zero in words:words.average at words.blood:31
+average: 0, trap: division_by_zero in words:words.average at words.bld:31
 words counted on 4 threads: 12
 ```
 
 | File | What it shows |
 |---|---|
-| `package.blood` | `symbols` lists the names C can call. `"@indirect"` lets Blood call a function pointer from C |
-| `words.blood` | The library. Its `@export` functions take slices, fill the caller's buffer and call back into C |
+| `package.bld` | `symbols` lists the names C can call. `"@indirect"` lets Blood call a function pointer from C |
+| `words.bld` | The library. Its `@export` functions take slices, fill the caller's buffer and call back into C |
 | `host.c` | The C program. `blood build` writes the `words.h` it includes |
 
 ## Rules for the host

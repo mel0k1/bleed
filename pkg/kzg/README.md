@@ -9,18 +9,18 @@ Protocol-agnostic KZG10 polynomial commitments, single-point and multi-point ope
 
 ## Architecture
 
-- **Pure-Blood algorithms (`scalar.blood`, `poly.blood`, `setup.blood`, `kzg.blood`):**
+- **Pure-Blood algorithms (`scalar.bld`, `poly.bld`, `setup.bld`, `kzg.bld`):**
   - `Scalar` implements canonical BLS12-381 scalar field arithmetic ($\mathbb{F}_r$) in Montgomery form with strict canonical byte decoding (`from_be_bytes` / `from_le_bytes`, rejecting values $\ge r$) and explicit wide modular reduction (`from_be_bytes_mod_order`, `from_le_bytes_mod_order`, `hash_to_scalar`).
   - `Polynomial` implements canonical monomial-basis univariate polynomials over $\mathbb{F}_r[X]$ (Horner evaluation, synthetic Ruffini division `div_linear`, Euclidean `div_rem`, vanishing polynomials, and Lagrange interpolation).
   - Pure-Blood 4-bit windowed Pippenger multi-scalar multiplication (`msm_g1`, `msm_g2`), KZG10 commit/open/verify/batch/multi-point logic, and `BKZG01` SRS validation/serialization.
-- **Direct link-time `libblst` bindings (`sys.blood`):**
+- **Direct link-time `libblst` bindings (`sys.bld`):**
   - Zero bundled C source files, zero `dlopen`/runtime loading, zero `std.Unsafe`, and zero backend handles.
-  - `package.blood` links `-lblst` (`common: Link { libs: ["blst"] }`) with an explicit allowlist of the exact 29 `blst_*` symbols used by `BlstSys` (no `blst_*` wildcards).
+  - `package.bld` links `-lblst` (`common: Link { libs: ["blst"] }`) with an explicit allowlist of the exact 29 `blst_*` symbols used by `BlstSys` (no `blst_*` wildcards).
   - Matches `blst` v0.3.17's compiled `src/server.c` C ABI (`int`/`i32` for `cbit` and predicate returns, `size_t`/`std.ffi.CSize` for `nbits`, 32-bit `BLST_ERROR`, 8-byte-aligned `@repr(C)` structs assuming 64-bit `limb_t`).
 
 ## Native dependency setup (`libblst`)
 
-`pkg/kzg/package.blood` links `-lblst` (`common: Link { libs: ["blst"] }`) with zero bundled C sources and zero headers required at compile time.
+`pkg/kzg/package.bld` links `-lblst` (`common: Link { libs: ["blst"] }`) with zero bundled C sources and zero headers required at compile time.
 
 ### Local / temporary build (no global install)
 
@@ -38,7 +38,7 @@ LIBRARY_PATH="$BLST_DIR" blood --db /tmp/blood-kzg-db test pkg/kzg/
 
 ### Example
 
-Add `Dep { name: "kzg", allow_ffi: true }` in your package's `package.blood` (and `ffi: Ffi {}` on a root). Wire `provide { kzg.BlstSys }` inside `main()` (or a `test`):
+Add `Dep { name: "kzg", allow_ffi: true }` in your package's `package.bld` (and `ffi: Ffi {}` on a root). Wire `provide { kzg.BlstSys }` inside `main()` (or a `test`):
 
 ```blood
 pub fn main() {
@@ -103,15 +103,15 @@ KZG10 security relies on a **Structured Reference String (SRS)** of monomial pow
 
 ## Interoperability Verification
 
-`pkg/kzg/kzg_tests.blood` pins byte-for-byte known-answer vectors against:
+`pkg/kzg/kzg_tests.bld` pins byte-for-byte known-answer vectors against:
 - Zcash / IETF canonical BLS12-381 $\mathbb{G}_1$ and $\mathbb{G}_2$ generators and strict encoding/subgroup rejection rules.
 - Standalone C `supranational/blst` v0.3.17 (`bindings/blst.h`) commitment, single-point opening, and multi-point opening reference vectors.
 - Published Ethereum KZG Ceremony monomial powers ($\mathbb{G}_1, \mathbb{G}_2$) loaded through `Setup.from_compressed(..., FullPairingCheck)` and published Ethereum Consensus-Spec `verify_kzg_proof` known-answer vectors (valid, infinity, invalid, off-curve, cofactor, and malformed lengths) — verifying standard protocol-agnostic KZG10 compatibility without introducing EIP-4844 blob conventions.
 
 ## Trust boundaries
 
-- **Native FFI is trusted code, not a sandbox.** `pkg/kzg` declares `ffi: Ffi { ... }` in `package.blood` (`caps: []`, `test_caps: []`, `deps: []`). Any package depending on `kzg` must explicitly opt in with `Dep { name: "kzg", allow_ffi: true }` and wire `provide { kzg.BlstSys }` at an authorized root. Code inside `libblst` executes with host process privileges.
-- **Narrow, explicit symbol manifest.** `package.blood` lists the exact 29 `blst_*` symbols used by `BlstSys` (no wildcards). All raw extern operations are `priv` on `BlstSys`, so external callers can only reach `libblst` through validated Blood wrappers.
+- **Native FFI is trusted code, not a sandbox.** `pkg/kzg` declares `ffi: Ffi { ... }` in `package.bld` (`caps: []`, `test_caps: []`, `deps: []`). Any package depending on `kzg` must explicitly opt in with `Dep { name: "kzg", allow_ffi: true }` and wire `provide { kzg.BlstSys }` at an authorized root. Code inside `libblst` executes with host process privileges.
+- **Narrow, explicit symbol manifest.** `package.bld` lists the exact 29 `blst_*` symbols used by `BlstSys` (no wildcards). All raw extern operations are `priv` on `BlstSys`, so external callers can only reach `libblst` through validated Blood wrappers.
 - **Zero `std.Unsafe` in Blood code.** All FFI crossings use typed `@repr(C)` structs (`RawP1`, `RawP1Affine`, `RawP2`, `RawP2Affine`, `RawFp12`, assuming 64-bit `limb_t`), borrowed slices (`@ptr [u8]` / `@ptr mut [u8]`), `i32` flags/predicates matching `blst`'s compiled `src/server.c`, and `std.ffi.CSize`.
 - **Thread safety:** `BlstSys` is `shareable`; every bound `blst_*` symbol operates solely on caller-owned buffers with no mutable library globals, and `Setup` is immutable after construction.
 

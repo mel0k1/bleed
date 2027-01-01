@@ -199,7 +199,7 @@ for word in ("needs fails requires ensures where"):gmatch("%S+") do
 end
 
 for path in vim.fs.dir("skills/blood/examples", { depth = 9 }) do
-  if path:find("%.blood$") then
+  if path:find("%.bld$") then
     cases[path] = table.concat(vim.fn.readfile("skills/blood/examples/" .. path), "\n")
   end
 end

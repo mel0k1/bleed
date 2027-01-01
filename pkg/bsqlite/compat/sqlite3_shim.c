@@ -101,9 +101,9 @@ extern void *bs_test_calloc(size_t nmemb, size_t size);
 #define BS_PEND_RESET      2u
 
 #define BS_PBINDS_CAP           2048u
-/* Must match priv const MAX_RETAINED: u64 = 134_217_728 in pkg/bsqlite/query/results.blood:52. */
+/* Must match priv const MAX_RETAINED: u64 = 134_217_728 in pkg/bsqlite/query/results.bld:52. */
 #define BS_MAX_RETAINED         (128u * 1024u * 1024u)
-_Static_assert(BS_MAX_RETAINED == 134217728u, "BS_MAX_RETAINED must match query/results.blood MAX_RETAINED");
+_Static_assert(BS_MAX_RETAINED == 134217728u, "BS_MAX_RETAINED must match query/results.bld MAX_RETAINED");
 _Static_assert(BS_PBINDS_CAP < BS_MAX_RETAINED, "BS_PBINDS_CAP must be smaller than BS_MAX_RETAINED");
 
 #define BS_META_CLEAN           0u

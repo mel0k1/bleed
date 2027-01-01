@@ -5,7 +5,7 @@
     Per-user, zero-UAC Windows uninstaller for Blood.
 
 .DESCRIPTION
-    Removes only files and directories recorded in .blood-install-manifest.json
+    Removes only files and directories recorded in .bld-install-manifest.json
     (plus stale tombstones and empty owned parent directories) and removes the
     Blood bin entry from HKCU\Environment\Path while preserving REG_EXPAND_SZ
     and broadcasting WM_SETTINGCHANGE("Environment").
@@ -738,7 +738,7 @@ function Test-BloodUninstallBloodBinaryTombstoneRelPath {
     .SYNOPSIS
         Returns $true when an install-root-relative path identifies an
         installer/uninstaller tombstone for a Blood compiler executable
-        (bin\.blood[...].old-<utc>[-<hex6>].exe).
+        (bin\.bld[...].old-<utc>[-<hex6>].exe).
     #>
     param([AllowNull()][AllowEmptyString()][string]$RelativePath)
 
@@ -747,7 +747,7 @@ function Test-BloodUninstallBloodBinaryTombstoneRelPath {
     if (-not $rel.StartsWith("bin\", [System.StringComparison]::OrdinalIgnoreCase)) { return $false }
     $leaf = $rel.Substring(4)
     if ($leaf.Contains('\')) { return $false }
-    return ($leaf -imatch ('^\.blood(?:-[^\\/:*?"<>|]+)?\.old-' + $script:BloodTombstoneStampPattern + '\.exe$'))
+    return ($leaf -imatch ('^\.bld(?:-[^\\/:*?"<>|]+)?\.old-' + $script:BloodTombstoneStampPattern + '\.exe$'))
 }
 
 function Test-BloodUninstallBloodBinaryRelPath {
@@ -755,7 +755,7 @@ function Test-BloodUninstallBloodBinaryRelPath {
     .SYNOPSIS
         Returns $true when an install-root-relative path identifies a Blood compiler
         executable (bin\blood.exe or bin\blood-<suffix>.exe) or its installer/uninstaller
-        tombstone (bin\.blood[...].old-<utc>[-<hex6>].exe) that may still read std-store.
+        tombstone (bin\.bld[...].old-<utc>[-<hex6>].exe) that may still read std-store.
     #>
     param([AllowNull()][AllowEmptyString()][string]$RelativePath)
 
@@ -1135,7 +1135,7 @@ function New-BloodUninstallPlan {
 
     $rootNorm = Remove-BloodTrailingSeparators -Path ([System.IO.Path]::GetFullPath($Root))
     $currentPtrRel = "share\blood\std-store.current"
-    $manifestRel = ".blood-install-manifest.json"
+    $manifestRel = ".bld-install-manifest.json"
     $selfRel = "uninstall.ps1"
 
     $activeSlotName = ""
@@ -1437,10 +1437,10 @@ function Invoke-BloodUninstall {
     $resolvedRoot = ""
     if (-not [string]::IsNullOrWhiteSpace($InstallRoot)) {
         $resolvedRoot = Resolve-BloodUninstallFileSystemPath -Path $InstallRoot -ParameterName "InstallRoot"
-    } elseif ($PSScriptRoot -and (Test-Path -LiteralPath (Join-Path $PSScriptRoot ".blood-install-manifest.json"))) {
+    } elseif ($PSScriptRoot -and (Test-Path -LiteralPath (Join-Path $PSScriptRoot ".bld-install-manifest.json"))) {
         $resolvedRoot = [System.IO.Path]::GetFullPath($PSScriptRoot)
     } elseif ($PSScriptRoot -and (Test-Path -LiteralPath (Join-Path $PSScriptRoot "bin\blood.exe"))) {
-        throw "Refusing to uninstall: '$PSScriptRoot' looks like an unpacked portable archive (contains bin\blood.exe without .blood-install-manifest.json). Delete the portable folder manually, or pass -InstallRoot explicitly to target an installed Blood root."
+        throw "Refusing to uninstall: '$PSScriptRoot' looks like an unpacked portable archive (contains bin\blood.exe without .bld-install-manifest.json). Delete the portable folder manually, or pass -InstallRoot explicitly to target an installed Blood root."
     } else {
         $resolvedRoot = Resolve-BloodUninstallFileSystemPath -Path $defaultRoot -ParameterName "InstallRoot"
         $defaultRootFull = Remove-BloodTrailingSeparators -Path $resolvedRoot
@@ -1455,7 +1455,7 @@ function Invoke-BloodUninstall {
     $resolvedRoot = Remove-BloodTrailingSeparators -Path $resolvedRoot
     Assert-BloodSupportedInstallRoot -Root $resolvedRoot
 
-    $manifestPath = Join-Path $resolvedRoot ".blood-install-manifest.json"
+    $manifestPath = Join-Path $resolvedRoot ".bld-install-manifest.json"
     $manifestExt = Get-BloodNormalizedExtendedPath -Path $manifestPath
     $manifestAttrs = Get-BloodAttributesOrNull -Path $manifestExt
     if ($null -eq $manifestAttrs) {
@@ -1771,7 +1771,7 @@ function Invoke-BloodUninstall {
     } elseif ($manifestBackupLeft) {
         Write-Host "Partially uninstalled Blood from: $resolvedRoot (removed uninstall.ps1, but could not remove manifest backup '$($manifestBackup.DisplayPath)'; remove it manually once unlocked)."
     } elseif ($deferredFiles.Count -gt 0) {
-        Write-Host "Partially uninstalled Blood from: $resolvedRoot ($($deferredFiles.Count) locked item(s) deferred; kept uninstall.ps1 and .blood-install-manifest.json; close running blood processes and re-run uninstall.ps1 to finish cleanup)."
+        Write-Host "Partially uninstalled Blood from: $resolvedRoot ($($deferredFiles.Count) locked item(s) deferred; kept uninstall.ps1 and .bld-install-manifest.json; close running blood processes and re-run uninstall.ps1 to finish cleanup)."
     } else {
         $remainingEntries = @(Get-ChildItem -LiteralPath $resolvedRoot -Force -ErrorAction SilentlyContinue)
         if ($remainingEntries.Count -gt 0) {

@@ -4,9 +4,9 @@ on:
   pull_request:
     paths:
       - "apps/bdev/**"
-      - "pkg/binfmt/package.blood"
+      - "pkg/binfmt/package.bld"
       - "pkg/tar/**"
-      - "pkg/verify/package.blood"
+      - "pkg/verify/package.bld"
       - "bench/manifest.json"
       - "bench/tests/manifest_test.sh"
       - ".github/workflows/bench-receipts.yml"
@@ -16,9 +16,9 @@ on:
     branches: [dev]
     paths:
       - "apps/bdev/**"
-      - "pkg/binfmt/package.blood"
+      - "pkg/binfmt/package.bld"
       - "pkg/tar/**"
-      - "pkg/verify/package.blood"
+      - "pkg/verify/package.bld"
       - "bench/manifest.json"
       - "bench/tests/manifest_test.sh"
       - ".github/workflows/bench-receipts.yml"
@@ -76,11 +76,11 @@ jobs:
           cp -R std "$src/"
           cp -R pkg/binfmt pkg/tar pkg/verify "$src/pkg/"
           cp -R apps/bdev "$src/apps/"
-          printf 'Workspace { members: ["std", "pkg/binfmt", "pkg/tar", "pkg/verify", "apps/bdev"] }\n' > "$src/workspace.blood"
+          printf 'Workspace { members: ["std", "pkg/binfmt", "pkg/tar", "pkg/verify", "apps/bdev"] }\n' > "$src/workspace.bld"
           cd "$src"
           blood="$RUNNER_TEMP/seed/blood"
           db="$RUNNER_TEMP/bdev-db"
-          "$blood" --db "$db" test apps/bdev/bench/validate_tests.blood
+          "$blood" --db "$db" test apps/bdev/bench/validate_tests.bld
           "$blood" --db "$db" build --dev bdev.main -o "$RUNNER_TEMP/blood-dev"
       - name: Validate benchmark manifest
         if: github.event.repository.private || github.repository == 'anomalyco/blood'

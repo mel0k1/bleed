@@ -1,6 +1,6 @@
 # bbench
 
-A CLI/systems benchmarking tool in Blood (`0 unsafe`; OS timing/process APIs via manifest-declared FFI symbols in `package.blood`). Build: `blood build bbench.main -o bbench`.
+A CLI/systems benchmarking tool in Blood (`0 unsafe`; OS timing/process APIs via manifest-declared FFI symbols in `package.bld`). Build: `blood build bbench.main -o bbench`.
 
 ## Highlights
 
@@ -29,8 +29,8 @@ bbench -n bgrep './bgrep -c fn compiler' -n ripgrep 'rg -c fn compiler'
 # Unsorted multi-threaded file listing comparison with Markdown + JSON export:
 bbench --verify-sort \
   --markdown bench.md --json bench.json \
-  -n bfd './bfd .blood compiler' \
-  -n fd  'fd .blood compiler'
+  -n bfd './bfd .bld compiler' \
+  -n fd  'fd .bld compiler'
 
 # Shell pipelines (--shell sh):
 bbench --shell sh --no-verify -w 3 -r 15 \

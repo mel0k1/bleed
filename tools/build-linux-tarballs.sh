@@ -9,7 +9,7 @@
 # --channel is the Anomaly Releases channel the tarball is cut for (dev or stable, default
 # stable); its README's verify line names that channel's manifest.
 #
-# Reads the app's entry def from apps/<tool>/package.blood (the same single source the Windows
+# Reads the app's entry def from apps/<tool>/package.bld (the same single source the Windows
 # release workflow reads), builds the three Linux release binaries with <blood-bin> at -O3, strips
 # each, packs a flat 0/0 tarball named <tool>-<version>-<target>.tar.gz, gates all three with
 # blood-dev release-check --strict, and writes <out-dir>/SHA256SUMS-linux.txt. Each tarball's

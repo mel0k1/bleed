@@ -12,13 +12,13 @@ let sample = materials.eval_recipe(spec.recipe, x_m, y_m, 42u32)
 
 ## Catalog (20 materials)
 
-- **Coats & metals** (`metals_coats.blood`): `enamel_rolled_crimson`, `clearcoat_piano_black`,
+- **Coats & metals** (`metals_coats.bld`): `enamel_rolled_crimson`, `clearcoat_piano_black`,
   `cast_iron_painted`, `brass_brushed`, `steel_brushed`
-- **Textiles** (`textiles.blood`): `wool_kilim`, `tweed_herringbone`, `velvet_crimson`,
+- **Textiles** (`textiles.bld`): `wool_kilim`, `tweed_herringbone`, `velvet_crimson`,
   `linen_natural`
-- **Woods & architectural stone** (`woods_stone.blood`): `oak_quartersawn`, `walnut_dark`,
+- **Woods & architectural stone** (`woods_stone.bld`): `oak_quartersawn`, `walnut_dark`,
   `timber_weathered`, `terrazzo_waxed`, `plaster_lime`
-- **Ceramic, marble, glass & organic** (`mineral_organic.blood`): `stoneware_urn`,
+- **Ceramic, marble, glass & organic** (`mineral_organic.bld`): `stoneware_urn`,
   `marble_carrara`, `leather_oxblood`, `glass_clear` (`RecipeId.Flat`), `snow_powder`,
   `rubber_matte`
 
@@ -26,12 +26,12 @@ let sample = materials.eval_recipe(spec.recipe, x_m, y_m, 42u32)
 
 | File | Holds |
 |---|---|
-| `spec.blood` | `Rgb`, `GrainTag`, `RecipeId`, `MatSample`, `MatSpec`, `MatSpec.is_physical`, `eval_recipe`, `catalog`, `find`, `all_slugs` |
-| `textiles.blood` | Woven and pile textile specs and recipes |
-| `metals_coats.blood` | Coated dielectrics, painted cast iron, and brushed conductor specs and recipes |
-| `woods_stone.blood` | Wood grain, waxed terrazzo, and lime plaster specs and recipes |
-| `mineral_organic.blood` | Stoneware, marble, leather, clear glass, snow, and matte rubber specs and recipes |
-| `materials_tests.blood` | Physicality, uniqueness, `find` round-trip, and seamless-wrap tests |
+| `spec.bld` | `Rgb`, `GrainTag`, `RecipeId`, `MatSample`, `MatSpec`, `MatSpec.is_physical`, `eval_recipe`, `catalog`, `find`, `all_slugs` |
+| `textiles.bld` | Woven and pile textile specs and recipes |
+| `metals_coats.bld` | Coated dielectrics, painted cast iron, and brushed conductor specs and recipes |
+| `woods_stone.bld` | Wood grain, waxed terrazzo, and lime plaster specs and recipes |
+| `mineral_organic.bld` | Stoneware, marble, leather, clear glass, snow, and matte rubber specs and recipes |
+| `materials_tests.bld` | Physicality, uniqueness, `find` round-trip, and seamless-wrap tests |
 
 ## Contract
 
@@ -51,6 +51,6 @@ let sample = materials.eval_recipe(spec.recipe, x_m, y_m, 42u32)
 - **Seamless tiling.** Every non-`Flat` recipe repeats strictly modulo `(tile_x_m, tile_y_m)`
   using `noise.periodic_*` primitives with exact integer periods (no 4-corner feathering).
 - **Cost & purity.** `eval_recipe` and every recipe evaluator allocate no heap memory (verified
-  with `@budget(max_heap_allocs: 0)` in `materials_tests.blood`) and are pure functions of
+  with `@budget(max_heap_allocs: 0)` in `materials_tests.bld`) and are pure functions of
   `(recipe, x_m, y_m, seed)`. `MatSpec` uses closed `RecipeId` tags rather
   than closures so specs remain plain data.

@@ -151,7 +151,7 @@ Standalone simulation runner (`tools/bsqlite-trust/dst_pkg/`, package
 `std.sim.SimFs` without touching the host filesystem (except when writing
 sampled crashed disk dumps via `--dump-dir`):
 
-- **DST-2 (`dst_model.blood`)**: randomized multi-epoch crash and fault
+- **DST-2 (`dst_model.bld`)**: randomized multi-epoch crash and fault
   state-machine driven by `std.Tape`, `verify.SwarmMask`, `verify.ReachTracker`
   (22 `sometimes` sites), and `std.tape.ShrinkCursor`. Covers `INSERT`,
   `INSERT OR REPLACE`, `UPDATE`, `DELETE` (including 4.5 KiB overflow payloads),
@@ -169,7 +169,7 @@ sampled crashed disk dumps via `--dump-dir`):
   admission, while the full-table scan checks row parity with model history
   and stock `sqlite3` optionally cross-checks dumps on
   `--dump-dir`).
-- **DST-3 (`dst_linear.blood`)**: multi-connection deterministic concurrency
+- **DST-3 (`dst_linear.bld`)**: multi-connection deterministic concurrency
   suite (2–6 connections sharing one `SimDisk` with OFD byte-range locks,
   including 5+ simultaneous staggered readers to exercise WAL read-mark slot
   sharing on slots 1–4). Interleaves `BEGIN DEFERRED`/`IMMEDIATE`/`EXCLUSIVE`,

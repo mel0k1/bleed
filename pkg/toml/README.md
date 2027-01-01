@@ -62,7 +62,7 @@ Path segments support the same basic and literal quotes, escapes and surrounding
 spaces as dotted keys. Arrays accept canonical unsigned decimal indices (`.0`, `[0]`)
 and negative bracket indices (`[-1]`).
 
-## Comment-preserving editing (`cst.blood`, `edit.blood`)
+## Comment-preserving editing (`cst.bld`, `edit.bld`)
 
 - `toml.set_value(text, path, raw_value)` / `toml.set_value_with(text, path, raw_value, spec)`
   updates an existing key, array element, or inline-table entry in place by replacing only its
@@ -76,7 +76,7 @@ and negative bracket indices (`[-1]`).
 - `toml.edit(text, ops)` / `toml.edit_bytes_with(bytes, ops, spec)` applies a sequence of
   `EditOp`s and re-validates the final output against `spec` so invalid TOML is never emitted.
 
-## Comment-preserving canonical formatting (`fmt.blood`)
+## Comment-preserving canonical formatting (`fmt.bld`)
 
 - `toml.format(text)` / `toml.format_with(text, FmtOptions { indent, sort_keys, spec })` /
   `toml.format_bytes_with(bytes, opts)` canonically formats TOML 1.0 and 1.1 documents while

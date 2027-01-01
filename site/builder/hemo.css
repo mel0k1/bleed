@@ -31,7 +31,7 @@ html[data-hemo-mode="1"] #hemo-cloud-sky {
   position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0;
   pointer-events: none; image-rendering: auto;
 }
-html[data-hemo-mode="1"] .blood-sheet {
+html[data-hemo-mode="1"] .bld-sheet {
   z-index: 1;
   --bs-ground: #1d1730;
   --bs-red: #ff8fb1;
@@ -50,10 +50,10 @@ html[data-hemo-mode="1"] .blood-sheet {
   font-weight: 500;
   font-synthesis: none;
 }
-html[data-hemo-mode="1"] .blood-sheet ::selection { background: #ff8fb1; color: var(--hm-cocoa); }
+html[data-hemo-mode="1"] .bld-sheet ::selection { background: #ff8fb1; color: var(--hm-cocoa); }
 html[data-hemo-mode="1"] .bs-ink-grain { display: none !important; }
-html[data-hemo-mode="1"] .blood-sheet a { transition: color 0.16s ease; }
-html[data-hemo-mode="1"] .blood-sheet :is(.bs-anote, .bs-fn, .bs-foot-left, .tk-c, .nb-note, .bs-chart-meta) { font-style: normal; }
+html[data-hemo-mode="1"] .bld-sheet a { transition: color 0.16s ease; }
+html[data-hemo-mode="1"] .bld-sheet :is(.bs-anote, .bs-fn, .bs-foot-left, .tk-c, .nb-note, .bs-chart-meta) { font-style: normal; }
 
 /* Keep the title and prose in the clear patch beneath the left end of the bow. */
 html[data-hemo-mode="1"] .ink-field { visibility: hidden; }
@@ -325,7 +325,7 @@ html[data-hemo-mode="1"] .bs-full .bs-foot { color: var(--hm-mute); }
 html[data-hemo-mode="1"] .bs-full .bs-foot-link { color: var(--hm-blush) !important; }
 
 /* ── Code: soft midnight-plum terminal cards with pastel syntax ── */
-html[data-hemo-mode="1"] .blood-sheet :is(pre, code) { font-family: var(--hm-mono); }
+html[data-hemo-mode="1"] .bld-sheet :is(pre, code) { font-family: var(--hm-mono); }
 html[data-hemo-mode="1"] .bs-full :is(.nb-wrap, .bs-acode, pre.bg-verify-code, .bs-term, .sd-prose pre) {
   border-radius: 18px !important;
   padding: 1.05em 1.25em !important;
@@ -334,21 +334,21 @@ html[data-hemo-mode="1"] .bs-full :is(.nb-wrap, .bs-acode, pre.bg-verify-code, .
 }
 html[data-hemo-mode="1"] .bs-full .bs-acode { margin-left: 0; }
 html[data-hemo-mode="1"] .bs-full .bg-verify-head { color: var(--hm-mute); }
-html[data-hemo-mode="1"] .blood-sheet .bs-code { color: #f7e6ee; }
-html[data-hemo-mode="1"] .blood-sheet .tk-k { color: #ff8fb1; }
-html[data-hemo-mode="1"] .blood-sheet .tk-t { color: var(--hm-lav); }
-html[data-hemo-mode="1"] .blood-sheet :is(.tk-f, .tk-a) { color: #fff3f6; }
-html[data-hemo-mode="1"] .blood-sheet .tk-s { color: var(--hm-mint); }
-html[data-hemo-mode="1"] .blood-sheet .tk-n { color: var(--hm-peach); }
-html[data-hemo-mode="1"] .blood-sheet .tk-p { color: #c497ad; }
-html[data-hemo-mode="1"] .blood-sheet .tk-c { color: #a4819a; }
+html[data-hemo-mode="1"] .bld-sheet .bs-code { color: #f7e6ee; }
+html[data-hemo-mode="1"] .bld-sheet .tk-k { color: #ff8fb1; }
+html[data-hemo-mode="1"] .bld-sheet .tk-t { color: var(--hm-lav); }
+html[data-hemo-mode="1"] .bld-sheet :is(.tk-f, .tk-a) { color: #fff3f6; }
+html[data-hemo-mode="1"] .bld-sheet .tk-s { color: var(--hm-mint); }
+html[data-hemo-mode="1"] .bld-sheet .tk-n { color: var(--hm-peach); }
+html[data-hemo-mode="1"] .bld-sheet .tk-p { color: #c497ad; }
+html[data-hemo-mode="1"] .bld-sheet .tk-c { color: #a4819a; }
 html[data-hemo-mode="1"] .bs-full .bs-aline > code { color: #f7e6ee; }
 html[data-hemo-mode="1"] .bs-mark, html[data-hemo-mode="1"] .nb-mark {
   border-radius: 7px !important; filter: none !important;
   background: linear-gradient(180deg, #ffb0c6, #ff86a7) !important;
   box-shadow: inset 0 1px 0 rgba(255, 240, 245, 0.7), 0 0 0 1px rgba(110, 42, 68, 0.6);
 }
-html[data-hemo-mode="1"] .blood-sheet :is(.bs-acode, .nb-code) .bs-ref { color: #4a1428 !important; }
+html[data-hemo-mode="1"] .bld-sheet :is(.bs-acode, .nb-code) .bs-ref { color: #4a1428 !important; }
 html[data-hemo-mode="1"] .bs-anote, html[data-hemo-mode="1"] .bs-fn, html[data-hemo-mode="1"] .nb-note { color: var(--hm-mute); }
 html[data-hemo-mode="1"] :is(.bs-anote-ok, .bs-fn-ok, .nb-note-ok, .nb-note-fact) { color: var(--hm-blush); }
 html[data-hemo-mode="1"] :is(.bs-anote-fact, .bs-fn-fact) { color: var(--hm-cream); }
@@ -484,20 +484,20 @@ html[data-hemo-mode="1"] .bs-full .cl-upgrade-cmd:hover { transform: translateY(
 html[data-hemo-mode="1"] .cl-prompt { color: var(--hm-pink); }
 
 /* ── Corner buttons, footer ── */
-html[data-hemo-mode="1"] .blood-sheet .bs-corner-btn {
+html[data-hemo-mode="1"] .bld-sheet .bs-corner-btn {
   padding: 8px; margin: -8px; border-radius: 999px;
   --pin: #f5b8cc; color: var(--hm-cocoa); background: linear-gradient(180deg, #ffffff63, transparent 52%), var(--pin, #ff6e91); box-shadow: inset 0 2px #ffffff9c, inset 0 -3px #69263630, 0 0 0 2px #2a1626, 0 3px 0 2px #130b1c;
   transition: transform 0.38s cubic-bezier(0.22, 1.5, 0.36, 1), color 0.16s;
 }
-html[data-hemo-mode="1"] .blood-sheet .bs-corner-btn:hover { color: #fff !important; transform: translateY(-2px) scale(1.06); }
+html[data-hemo-mode="1"] .bld-sheet .bs-corner-btn:hover { color: #fff !important; transform: translateY(-2px) scale(1.06); }
 html[data-hemo-mode="1"] .bs-corner-btn[data-muted] { color: #8a5d73; }
 html[data-hemo-mode="1"] .bs-corner { gap: 18px; }
 html[data-hemo-mode="1"] .bs-full .bs-footer { padding-top: clamp(42px, 5vw, 76px); }
 html[data-hemo-mode="1"] .bs-full .bs-copyright { padding: 14px 24px; border-radius: 28px; background: #1d1730; box-shadow: 0 3px 0 #130b1c; }
 html[data-hemo-mode="1"] .bs-full .bs-sig-mark { background-color: var(--hm-pink); opacity: 0.85; }
-html[data-hemo-mode="1"] .blood-sheet .bs-colophon, html[data-hemo-mode="1"] .bs-full .bs-copyright { color: var(--hm-mute); font-family: var(--hm-body); }
-html[data-hemo-mode="1"] .blood-sheet .bs-colophon a { color: var(--hm-blush); }
-html[data-hemo-mode="1"] .blood-sheet .bs-colophon::after { content: " ♡"; color: var(--hm-pink); }
+html[data-hemo-mode="1"] .bld-sheet .bs-colophon, html[data-hemo-mode="1"] .bs-full .bs-copyright { color: var(--hm-mute); font-family: var(--hm-body); }
+html[data-hemo-mode="1"] .bld-sheet .bs-colophon a { color: var(--hm-blush); }
+html[data-hemo-mode="1"] .bld-sheet .bs-colophon::after { content: " ♡"; color: var(--hm-pink); }
 
 /* ── Docs prose on the same sheet ── */
 html[data-hemo-mode="1"] .bs-full .sd-prose, html[data-hemo-mode="1"] .bs-full .bs-doc-prose, html[data-hemo-mode="1"] .bs-doc-head p { color: var(--hm-blush); }

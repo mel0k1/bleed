@@ -1,0 +1,10 @@
+/// `docs`: the code in the `blood guide` cards and the ownership spec's examples. A file refused on purpose is unloaded, never built.
+Package {
+    name: "docs"
+    caps: [.Fs, .Stdio]
+    test_caps: [.Fs, .Stdio]
+    ffi: Ffi {}
+    deps: [Dep { name: "abi" }]
+    test_deps: [Dep { name: "verify" }]
+    unloaded: ["docs/features/count-holes/*.bld", "docs/features/examples/*/*refus*", "docs/features/examples/ownership-spec/r1_no.bld", "docs/features/examples/ownership-spec/r2.bld", "docs/features/examples/ownership-spec/r3.bld", "docs/features/examples/ownership-spec/r8.bld", "docs/features/examples/ownership-spec/r9.bld", "docs/features/examples/ownership-spec/r10_no.bld", "docs/features/examples/ownership-spec/r11.bld", "docs/features/examples/ownership-spec/r12_no.bld", "docs/features/examples/ownership-spec/r13_no.bld"]
+}

@@ -1341,7 +1341,7 @@ BLOOD_ANDROID_EXPORT uint64_t blood_ui_font_metrics(
     return written;
 }
 
-// Return 0 so pkg/ui/field/offsets.blood falls back to bidi_offsets over blood_ui_measure_text.
+// Return 0 so pkg/ui/field/offsets.bld falls back to bidi_offsets over blood_ui_measure_text.
 BLOOD_ANDROID_EXPORT uint64_t blood_ui_field_offsets(
     uint64_t host,
     const uint8_t *text_ptr,
@@ -1957,7 +1957,7 @@ static int blood_android_handle_character_key(
 
 static uint32_t blood_android_map_mods(int32_t meta) {
     uint32_t mods = 0u;
-    // Match pkg/ui/window/core.blood (Ctrl -> UI_MOD_CMD, Meta -> UI_MOD_CTRL on non-Apple hosts).
+    // Match pkg/ui/window/core.bld (Ctrl -> UI_MOD_CMD, Meta -> UI_MOD_CTRL on non-Apple hosts).
     if ((meta & AMETA_CTRL_ON) != 0)  mods |= UI_MOD_CMD;
     if ((meta & AMETA_SHIFT_ON) != 0) mods |= UI_MOD_SHIFT;
     if ((meta & AMETA_ALT_ON) != 0)   mods |= UI_MOD_OPT;

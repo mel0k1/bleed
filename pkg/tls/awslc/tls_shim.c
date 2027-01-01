@@ -5,7 +5,7 @@
  *   or provider registry. Never calls SSL_CTX_set_default_verify_paths or
  *   X509_STORE_set_default_paths*.
  * - Creates one SSL_CTX per connection with an explicit X509_STORE populated solely by add_anchor.
- * - Returns opaque heap pointers owned exclusively by live.blood's mutex-guarded SlotMap, which
+ * - Returns opaque heap pointers owned exclusively by live.bld's mutex-guarded SlotMap, which
  *   enforces handle generations, single-caller exclusion per connection, deferred close, and
  *   context teardown only after every connection and in-flight open finishes.
  * - Never retains borrowed caller slice pointers past return, never prints, and never aborts/exits.

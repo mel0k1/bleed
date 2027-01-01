@@ -2,7 +2,7 @@
 
 A `cat` clone with wings, written in Blood: syntax highlighting for 24 languages, git change marks in
 the gutter, line ranges and a pager, behind `bat 0.26.1`'s command line (`0` `unsafe`,
-no C files; declares `setenv` and `unsetenv` via FFI in `package.blood` for tests).
+no C files; declares `setenv` and `unsetenv` via FFI in `package.bld` for tests).
 
 ## Install
 
@@ -16,9 +16,9 @@ blood build bbat.main -o bbat
 ## Run
 
 ```sh
-bbat main.blood             # highlight one file
+bbat main.bld             # highlight one file
 bbat -n -r 40:80 big.log    # lines 40 through 80, numbered
-bbat -d --diff-context 3 src/main.blood  # only the lines git changed, with three lines of context
+bbat -d --diff-context 3 src/main.bld  # only the lines git changed, with three lines of context
 git diff | bbat -l diff     # highlight a diff from standard input
 bbat --list-languages
 ```

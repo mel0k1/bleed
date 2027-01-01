@@ -6,15 +6,15 @@ copyright notice, and the license that applies.
 
 ## Unicode License V3
 
-Unicode character data and property tables used by `std/unicode.blood`, `std/unicode_tests.blood`,
-`std/url/idna/data.blood`, and `pkg/regex/` are Copyright © 1991-2026 Unicode, Inc.
+Unicode character data and property tables used by `std/unicode.bld`, `std/unicode_tests.bld`,
+`std/url/idna/data.bld`, and `pkg/regex/` are Copyright © 1991-2026 Unicode, Inc.
 Licensed under the Unicode License V3; the full text is in [UNICODE-LICENSE.txt](UNICODE-LICENSE.txt)
 (copied into each packaged tool release archive).
-This notice also covers the normalization tables in `std/text/norm_data.blood`.
+This notice also covers the normalization tables in `std/text/norm_data.bld`.
 
 ## notcurses — Apache License 2.0
 
-The octant lookup table in `pkg/terminal/subcell.blood` is derived from notcurses' `octtrans`.
+The octant lookup table in `pkg/terminal/subcell.bld` is derived from notcurses' `octtrans`.
 
 - Copyright (c) Nick Black and notcurses contributors
 - Licensed under the Apache License, Version 2.0 (text below)
@@ -22,9 +22,9 @@ The octant lookup table in `pkg/terminal/subcell.blood` is derived from notcurse
 
 ## Project Wycheproof — Apache License 2.0
 
-The cryptographic test vectors in `pkg/tls/` (`aead_tests.blood`, `ecdsa_tests.blood`,
-`hkdf_tests.blood`, and `rsa_tests.blood`) and `std/crypto/` (`ed25519_tests.blood`,
-`x25519_tests.blood`, and `chacha20_poly1305_tests.blood`) that cite Wycheproof are taken from
+The cryptographic test vectors in `pkg/tls/` (`aead_tests.bld`, `ecdsa_tests.bld`,
+`hkdf_tests.bld`, and `rsa_tests.bld`) and `std/crypto/` (`ed25519_tests.bld`,
+`x25519_tests.bld`, and `chacha20_poly1305_tests.bld`) that cite Wycheproof are taken from
 Project Wycheproof.
 
 - Copyright (c) Google LLC and Project Wycheproof contributors
@@ -33,8 +33,8 @@ Project Wycheproof.
 
 ## Zstandard — BSD License
 
-The 4 KiB backward-DP match planner in `std/compress/deflate/encode/dp.blood` (`plan_longest`) and
-`std/compress/deflate/encode/dispatch.blood` (`deflate_planned`) is re-implemented in Blood from
+The 4 KiB backward-DP match planner in `std/compress/deflate/encode/dp.bld` (`plan_longest`) and
+`std/compress/deflate/encode/dispatch.bld` (`deflate_planned`) is re-implemented in Blood from
 Meta's Zstandard optimal parser.
 
 - Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
@@ -43,7 +43,7 @@ Meta's Zstandard optimal parser.
 
 ## libdeflate — MIT License
 
-The dual-link lazy match search in `std/compress/deflate/encode/mid.blood` (`lazy_probe` and its surrounding
+The dual-link lazy match search in `std/compress/deflate/encode/mid.bld` (`lazy_probe` and its surrounding
 probe, scoring, and two-byte skip logic) is re-implemented in Blood from libdeflate's
 `deflate_compress.c`.
 
@@ -56,14 +56,14 @@ probe, scoring, and two-byte skip logic) is re-implemented in Blood from libdefl
 
 The following tables and vectors are derived from Ghostty / `libghostty-vt` (MIT License):
 
-- `pkg/terminal/subcell.blood`: octant lookup table (also derived from Ghostty v1.3.1).
-- `pkg/terminal/host_modes_tests.blood`: Dvorak key-encoding vectors from Ghostty's encoder.
-- `pkg/vt/protocol/dcs.blood`: 273-entry `XTGETTCAP` capability table matching `libghostty-vt`
+- `pkg/terminal/subcell.bld`: octant lookup table (also derived from Ghostty v1.3.1).
+- `pkg/terminal/host_modes_tests.bld`: Dvorak key-encoding vectors from Ghostty's encoder.
+- `pkg/vt/protocol/dcs.bld`: 273-entry `XTGETTCAP` capability table matching `libghostty-vt`
   1.1.0 (270 terminfo entries from `terminfo/ghostty.zig` plus 3 synthetic entries `TN`, `Co`,
   `RGB` from `terminfo/Source.zig`).
-- `pkg/vt/protocol/osc_ext.blood`: 782-entry X11 named color table and color parsing matching
+- `pkg/vt/protocol/osc_ext.bld`: 782-entry X11 named color table and color parsing matching
   `terminal/color.zig` and `terminal/x11_color.zig`.
-- `pkg/ui/tokens/kitty.blood`: 297-entry Kitty graphics protocol Unicode placeholder diacritic
+- `pkg/ui/tokens/kitty.bld`: 297-entry Kitty graphics protocol Unicode placeholder diacritic
   table, sourced from MIT-licensed `libghostty-vt` 1.1.0 (`terminal/kitty/graphics_unicode.zig`).
 
 - Copyright (c) Mitchell Hashimoto and Ghostty contributors
@@ -72,7 +72,7 @@ The following tables and vectors are derived from Ghostty / `libghostty-vt` (MIT
 
 ## musl — MIT License
 
-The wasm binary32/binary64 fma and remainder algorithms in `compiler/llvm/runtime/wasm_math.blood`
+The wasm binary32/binary64 fma and remainder algorithms in `compiler/llvm/runtime/wasm_math.bld`
 are derived from musl's `fmaf.c` and `fmod.c`.
 
 - Copyright © 2005-2020 Rich Felker, et al.
@@ -83,14 +83,14 @@ are derived from musl's `fmaf.c` and `fmod.c`.
 
 Portions of the following standard-library math files derive from Sun Microsystems' FDLIBM:
 
-- `std/math/special.blood`: `erf` and `erfc` piecewise rational approximation coefficients
+- `std/math/special.bld`: `erf` and `erfc` piecewise rational approximation coefficients
   (`s_erf.c`).
-- `std/math/exp.blood`: `expm1` range-reduction and kernel constants (`s_expm1.c`), plus `log2` and
+- `std/math/exp.bld`: `expm1` range-reduction and kernel constants (`s_expm1.c`), plus `log2` and
   `log10` split constants carried through `musl`.
-- `std/math/trig.blood`: `kernel_tan64` degree-27 minimax polynomial coefficients, `pi/4`
+- `std/math/trig.bld`: `kernel_tan64` degree-27 minimax polynomial coefficients, `pi/4`
   reflection, and reciprocal split (`k_tan.c`), plus the `2/pi` reduction-table bits matching
   `e_rem_pio2.c` in `two_over_pi_times32` and `TWO_OVER_PI64`.
-- `std/math/atan.blood`: 4-interval reduction, `(hi, lo)` anchor splits, and polynomial
+- `std/math/atan.bld`: 4-interval reduction, `(hi, lo)` anchor splits, and polynomial
   coefficients shared by `atan` and `atan2` (`s_atan.c`), plus the `asin_rational64` rational
   approximation coefficients shared by `asin` and `acos` (`e_asin.c`, `e_acos.c`).
 
@@ -132,8 +132,8 @@ is preserved.
 
 ## Brotli - MIT License
 
-The RFC 7932 static dictionary in `pkg/brotli/brotli/tables.blood` and the ten raw/compressed
-test-vector pairs in `pkg/brotli/google_testdata_tests.blood` are taken from `google/brotli`.
+The RFC 7932 static dictionary in `pkg/brotli/brotli/tables.bld` and the ten raw/compressed
+test-vector pairs in `pkg/brotli/google_testdata_tests.bld` are taken from `google/brotli`.
 The vectors are `10x10y`, `64x`, `cp1251-utf16le`, `cp852-utf8`, `empty`, `monkey`, `quickfox`,
 `ukkonooa`, `x`, and `xyzzy` under `tests/testdata/`, along with their `*.compressed` files.
 
@@ -153,7 +153,7 @@ repository.
 
 ## tree-sitter-javascript — MIT License
 
-The JavaScript external scanner in `pkg/tree_sitter/scanner.blood` is ported from
+The JavaScript external scanner in `pkg/tree_sitter/scanner.bld` is ported from
 `tree-sitter-javascript`'s `src/scanner.c`.
 
 - Copyright (c) 2014 Max Brunsfeld
@@ -162,7 +162,7 @@ The JavaScript external scanner in `pkg/tree_sitter/scanner.blood` is ported fro
 
 ## jsdiff — BSD 3-Clause License
 
-The line-diff tie-breaking, diagonal-window pruning, and patch-header layout in `pkg/diff/jsdiff.blood`
+The line-diff tie-breaking, diagonal-window pruning, and patch-header layout in `pkg/diff/jsdiff.bld`
 follow `jsdiff` 8.0.4.
 
 - Copyright (c) 2009-2015, Kevin Decker <kpdecker@gmail.com>
@@ -171,7 +171,7 @@ follow `jsdiff` 8.0.4.
 
 ## OpenCode — MIT License
 
-The text-matching fallback passes in `pkg/diff/edit_match.blood` follow OpenCode's `edit.ts`
+The text-matching fallback passes in `pkg/diff/edit_match.bld` follow OpenCode's `edit.ts`
 replacement matcher.
 
 - Copyright (c) 2025 opencode
@@ -180,7 +180,7 @@ replacement matcher.
 
 ## OpenTUI — MIT License
 
-The conformance test vectors in `pkg/terminal/opentui_conformance_tests.blood` are ported from
+The conformance test vectors in `pkg/terminal/opentui_conformance_tests.bld` are ported from
 OpenTUI.
 
 - Copyright (c) 2025 opentui
@@ -190,7 +190,7 @@ OpenTUI.
 ## Żmij — MIT License
 
 The shortest round-trip IEEE-754 decimal formatting algorithm and power-of-ten table layout in
-`std/text/f32.blood` and `std/text/f64.blood` follow Victor Zverovich's Żmij.
+`std/text/f32.bld` and `std/text/f64.bld` follow Victor Zverovich's Żmij.
 
 - Copyright (c) 2025 Victor Zverovich
 - Licensed under the MIT License (text below)
@@ -199,7 +199,7 @@ The shortest round-trip IEEE-754 decimal formatting algorithm and power-of-ten t
 ## Dragonbox — Apache License 2.0 with LLVM Exceptions or Boost Software License 1.0
 
 The shorter-interval check for exact powers of two and register layout conventions in
-`std/text/f32.blood` and `std/text/f64.blood` follow Dragonbox.
+`std/text/f32.bld` and `std/text/f64.bld` follow Dragonbox.
 
 - Copyright 2020-2025 Junekey Jeon
 - Dual-licensed under the Apache License, Version 2.0 with LLVM Exceptions or the Boost Software
@@ -218,7 +218,7 @@ The 413 weather station names and mean temperatures in `bench/1brc/gen_1brc.c` a
 
 ## Zoekt — Apache License 2.0
 
-The behavioral parity tests in `bench/zoekt/blood/parity_tests.blood` are adapted from upstream Go
+The behavioral parity tests in `bench/zoekt/blood/parity_tests.bld` are adapted from upstream Go
 tests in `sourcegraph/zoekt/index/*_test.go` using fresh synthetic data.
 
 - Copyright 2016 Google Inc. and Zoekt contributors

@@ -37,23 +37,23 @@ on:
       - .github/release/seed.sh
       - .github/workflows/compiler-release.yml
       - .github/workflows/windows.yml
-      - apps/bdev/package.blood
+      - apps/bdev/package.bld
       - apps/bdev/release/**
-      - "!apps/bdev/**/*_tests.blood"
-      - "!apps/bdev/**/*_test.blood"
-      - "!apps/bdev/**/*_spec.blood"
-      - "!apps/bdev/**/tests.blood"
+      - "!apps/bdev/**/*_tests.bld"
+      - "!apps/bdev/**/*_test.bld"
+      - "!apps/bdev/**/*_spec.bld"
+      - "!apps/bdev/**/tests.bld"
       - "!apps/bdev/**/*.md"
-      - compiler/drive_core/link_policy.blood
-      - compiler/ir/version.blood
+      - compiler/drive_core/link_policy.bld
+      - compiler/ir/version.bld
       - compiler/llvm/crypto/**
-      - "!compiler/llvm/crypto/**/*_tests.blood"
+      - "!compiler/llvm/crypto/**/*_tests.bld"
       - pkg/binfmt/**
       - pkg/tar/**
-      - "!pkg/**/*_tests.blood"
-      - "!pkg/**/*_test.blood"
-      - "!pkg/**/*_spec.blood"
-      - "!pkg/**/tests.blood"
+      - "!pkg/**/*_tests.bld"
+      - "!pkg/**/*_test.bld"
+      - "!pkg/**/*_spec.bld"
+      - "!pkg/**/tests.bld"
       - "!pkg/**/*.md"
       - releases/pending/**
       - tools/bootstrap-members.txt
@@ -664,7 +664,7 @@ jobs:
           # Watch every file and directory executed or compiled into the shipping Linux compiler,
           # its pre-digest release checks, or the BINSEC/Rel harness.
           watched_files=(
-            ":package.blood"
+            ":package.bld"
             ".github/workflows:compiler-release.yml"
             "tools:bootstrap-members.txt"
             "tools:stage-bootstrap-ws.sh"
@@ -1251,7 +1251,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(uname -sm)" = "Darwin arm64"
-          test -f apps/bdev/package.blood
+          test -f apps/bdev/package.bld
           unset BLOOD_LTO BLOOD_NO_LTO BLOOD_PGO_GENERATE BLOOD_PGO_USE LLVM_PROFILE_FILE
           xcrun --find llvm-profdata >/dev/null
           xcrun llvm-profdata --version | head -n 1
@@ -1308,7 +1308,7 @@ jobs:
           cp -R std "$bdev_src/std"
           cp -R pkg/binfmt pkg/tar "$bdev_src/pkg/"
           cp -R apps/bdev "$bdev_src/apps/bdev"
-          printf 'Workspace { members: ["std", "pkg/binfmt", "pkg/tar", "apps/bdev"] }\n' > "$bdev_src/workspace.blood"
+          printf 'Workspace { members: ["std", "pkg/binfmt", "pkg/tar", "apps/bdev"] }\n' > "$bdev_src/workspace.bld"
           (cd "$bdev_src" && BLOOD_STD_STORE=0 BLOOD_CACHE_DIR="$bdev_db" "$stage/blood" build bdev.main -o "$stage/blood-dev")
           chmod 0755 "$stage/blood-dev"
           strip -x "$stage/blood-dev"
@@ -1950,8 +1950,8 @@ jobs:
       - name: Check out pinned C2SP/wycheproof vectors
         run: |
           set -eu
-          grep -Eq "^pub const WYCHEPROOF_REV: str = \"${WYCHEPROOF_REV}\"$" tools/wycheproof/src/manifest.blood || {
-            echo "::error::WYCHEPROOF_REV (${WYCHEPROOF_REV}) does not match tools/wycheproof/src/manifest.blood"
+          grep -Eq "^pub const WYCHEPROOF_REV: str = \"${WYCHEPROOF_REV}\"$" tools/wycheproof/src/manifest.bld || {
+            echo "::error::WYCHEPROOF_REV (${WYCHEPROOF_REV}) does not match tools/wycheproof/src/manifest.bld"
             exit 1
           }
           rm -rf "$RUNNER_TEMP/wycheproof-vectors"
@@ -1975,7 +1975,7 @@ jobs:
           cp -R pkg/verify "$WORK/pkg/verify"
           cp -R pkg/tls "$WORK/pkg/tls"
           cp -R tools/wycheproof "$WORK/tools/wycheproof"
-          printf 'Workspace { members: ["std", "pkg/verify", "pkg/tls", "tools/wycheproof"] }\n' > "$WORK/workspace.blood"
+          printf 'Workspace { members: ["std", "pkg/verify", "pkg/tls", "tools/wycheproof"] }\n' > "$WORK/workspace.bld"
           (
             cd "$WORK"
             export BLOOD_STD_STORE=0
@@ -2045,12 +2045,12 @@ jobs:
       - name: Fetch and verify pinned C2SP/x509-limbo corpus
         run: |
           set -eu
-          grep -Eq "^pub const LIMBO_REV: str = \"${LIMBO_REV}\"$" tools/tls-limbo/main.blood || {
-            echo "::error::LIMBO_REV (${LIMBO_REV}) does not match tools/tls-limbo/main.blood"
+          grep -Eq "^pub const LIMBO_REV: str = \"${LIMBO_REV}\"$" tools/tls-limbo/main.bld || {
+            echo "::error::LIMBO_REV (${LIMBO_REV}) does not match tools/tls-limbo/main.bld"
             exit 1
           }
-          grep -Eq "^pub const LIMBO_SHA256: str = \"${LIMBO_SHA256}\"$" tools/tls-limbo/main.blood || {
-            echo "::error::LIMBO_SHA256 (${LIMBO_SHA256}) does not match tools/tls-limbo/main.blood"
+          grep -Eq "^pub const LIMBO_SHA256: str = \"${LIMBO_SHA256}\"$" tools/tls-limbo/main.bld || {
+            echo "::error::LIMBO_SHA256 (${LIMBO_SHA256}) does not match tools/tls-limbo/main.bld"
             exit 1
           }
           grep -Eq "^LIMBO_REV=\"${LIMBO_REV}\"$" tools/tls-limbo/run.sh || {
@@ -2080,7 +2080,7 @@ jobs:
           cp -R pkg/verify "$WORK/pkg/verify"
           cp -R pkg/tls "$WORK/pkg/tls"
           cp -R tools/tls-limbo "$WORK/tools/tls-limbo"
-          printf 'Workspace { members: ["std", "pkg/verify", "pkg/tls", "tools/tls-limbo"] }\n' > "$WORK/workspace.blood"
+          printf 'Workspace { members: ["std", "pkg/verify", "pkg/tls", "tools/tls-limbo"] }\n' > "$WORK/workspace.bld"
           (
             cd "$WORK"
             export BLOOD_STD_STORE=0

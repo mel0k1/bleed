@@ -6,7 +6,7 @@ callers provide `http.Client`, `std.sys.Clock`, and (for `with_worker`) `std.tas
 
 ## Capabilities
 
-`package.blood` declares `caps: [.Clock, .Env, .Fs, .Net, .Process, .Random, .Scheduler, .Stdio]`.
+`package.bld` declares `caps: [.Clock, .Env, .Fs, .Net, .Process, .Random, .Scheduler, .Stdio]`.
 `otel.http` itself uses `.Clock`, `.Env`, and `.Scheduler` (for `std.tasks.Tasks`); the remaining
 capabilities are declared for its `otel`, `http`, `log`, and `schedule` dependencies (`proto`
 with no capabilities and `tls` with `caps: [.Fs]` are test-only dependencies).

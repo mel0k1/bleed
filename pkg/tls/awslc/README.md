@@ -1,7 +1,7 @@
 # tls.awslc
 
 AWS-LC TLS 1.3 client and server backend (`namespace tls.awslc`) implementing
-[`tls.Tls`](../service.blood) via `tls.awslc.Sys` and `tls.awslc.Live` over a minimal C11
+[`tls.Tls`](../service.bld) via `tls.awslc.Sys` and `tls.awslc.Live` over a minimal C11
 memory-BIO shim (`tls_shim.c`).
 
 ## Platform and native dependency
@@ -106,5 +106,5 @@ provide { tls.awslc.Sys, tls.awslc.Live } {
 ```sh
 blood check pkg/tls/awslc/
 blood lint pkg/tls/awslc/
-blood test pkg/tls/awslc/awslc_tests.blood
+blood test pkg/tls/awslc/awslc_tests.bld
 ```

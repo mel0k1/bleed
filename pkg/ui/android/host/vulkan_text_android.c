@@ -764,7 +764,7 @@ BLOOD_VK_INTERNAL void blood_vk_text_commit_submit(BloodVkText *vt, bool had_upl
     }
 }
 
-// Matches size_pt_to_milli in pkg/ui/gpu/abi.blood so layout measures the same
+// Matches size_pt_to_milli in pkg/ui/gpu/abi.bld so layout measures the same
 // 1/64 pt size that TextRun encodes and expand_frame_runs_with checks.
 static float vt_quantize_pt(float pt) {
     if (!isfinite(pt) || !(pt > 0.0f)) return pt;

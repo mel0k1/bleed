@@ -11,8 +11,8 @@ bdev_members='std pkg/binfmt pkg/tar apps/bdev'
 
 check_members() {
     for m in $bdev_members; do
-        if [ ! -f "$1/$m/package.blood" ]; then
-            printf '%s: %s/package.blood is missing\n' "$0" "$m" >&2
+        if [ ! -f "$1/$m/package.bld" ]; then
+            printf '%s: %s/package.bld is missing\n' "$0" "$m" >&2
             exit 2
         fi
     done
@@ -48,7 +48,7 @@ for m in $bdev_members; do
     cp -R "$root/$m" "$src/$m"
     ws_list="${ws_list:+$ws_list, }\"$m\""
 done
-printf 'Workspace { members: [%s] }\n' "$ws_list" > "$src/workspace.blood"
+printf 'Workspace { members: [%s] }\n' "$ws_list" > "$src/workspace.bld"
 (
     cd "$src"
     env -u BLOOD_CPU -u BLOOD_NO_RELR -u BLOOD_NATIVE_TARGET BLOOD_STD_STORE=0 \

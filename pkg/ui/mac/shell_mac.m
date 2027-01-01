@@ -17,7 +17,7 @@
 // G5 landed, but an @export takes scalars only and cannot reach the Blood host it steps (ui.md G9),
 // so the Blood-owned poll loop drains this inbox; NSWindow/NSView callbacks will call
 // blood_ui_step(host) once G9 lands. HostEvent, QuadInst, ImageInst and TextRun keep the layouts
-// ui_types.h derives from pkg/ui/gpu_abi.blood.
+// ui_types.h derives from pkg/ui/gpu_abi.bld.
 #if !__has_feature(objc_arc)
 #error "pkg/ui/mac requires -fobjc-arc"
 #endif
@@ -2943,7 +2943,7 @@ static bool event_matches_edit_char(NSEvent *e, unichar lower, bool has_cmd) {
 
 // Matches one of the six nil-target Edit items Blood handles itself (ui_edit_action_key) and writes
 // its canonical (mods, ch) chord so remapped equivalents and non-Latin layouts deliver the chord
-// edit_core.blood expects while other Edit items (Emoji & Symbols, Dictation, custom) still run.
+// edit_core.bld expects while other Edit items (Emoji & Symbols, Dictation, custom) still run.
 static bool match_blood_edit_key(NSEvent *e, uint32_t *mods_out, int32_t *ch_out) {
     NSMenu *bar = [NSApp mainMenu];
     if (!bar || !e || e.type != NSEventTypeKeyDown) return false;
@@ -3478,7 +3478,7 @@ static uint32_t pack_wheel_mods(
         | (precise ? UI_WHEEL_PRECISE : UI_WHEEL_NOTCH);
 }
 
-// The HostEvent key code of a named key (pkg/ui/shell_core.blood's mac_key reads the same table):
+// The HostEvent key code of a named key (pkg/ui/shell_core.bld's mac_key reads the same table):
 // Tab 9, Enter 13, Escape 27, Backspace 127, Space 32, arrows 0xF700..0xF703, function keys F1..F12
 // 0xF704..0xF70F, and navigation/edit keys 0xF728..0xF72D; 0 for any other key (arrives as text).
 static int32_t named_key_code(unsigned short kc) {

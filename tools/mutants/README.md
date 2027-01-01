@@ -1,7 +1,7 @@
 # `tools/mutants`
 
 Standalone, pure-Blood curated semantic mutation-testing runner, intended for scheduled nightly or
-manual runs (not wired into PR CI). It has its own `workspace.blood` outside the root workspace so
+manual runs (not wired into PR CI). It has its own `workspace.bld` outside the root workspace so
 PR builds and loads pay zero cost.
 
 ## Catalog format
@@ -13,12 +13,12 @@ id	file	old	new	test
 ```
 
 - `id`: unique lowercase identifier matching `[a-z0-9][a-z0-9_-]*`.
-- `file`: normalized repo-relative `.blood` source file (no `..`, no symlinks; must differ from
+- `file`: normalized repo-relative `.bld` source file (no `..`, no symlinks; must differ from
   `test`). The standalone runner does not mirror the driver's test/manifest path classifier, so
   keeping entries on production modules relies on catalog review.
 - `old`: single-line snippet that must occur **exactly once** in `file` (overlapping matches count).
 - `new`: non-empty, single-line, compile-valid replacement differing from `old`.
-- `test`: repo-relative `.blood` test file or directory (trailing `/`) passed to `blood test`.
+- `test`: repo-relative `.bld` test file or directory (trailing `/`) passed to `blood test`.
 
 ## Usage
 

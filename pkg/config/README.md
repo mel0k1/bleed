@@ -19,11 +19,11 @@ Build a layered loader by chaining consuming `with_*` methods, for example `Load
 
 ## Files
 
-- `dotenv/lib.blood`, `toml_source.blood` - `.env` and TOML source loaders
-- `loader.blood`, `snapshot.blood` — layered merge and immutable snapshots
-- `origin.blood`, `error.blood` — provenance tracking and error reporting
-- `derive_config.blood` — `@derive(config.Config)`, `ConfigAttrs`, `Config`, and `Value` decoders
-- `internal/derive.blood` — runtime helpers used by derived code (`new_err`, `req`, `opt`, `opt_if_present`, `finish_err`, `unwrap_req`, `apply_opt`)
+- `dotenv/lib.bld`, `toml_source.bld` - `.env` and TOML source loaders
+- `loader.bld`, `snapshot.bld` — layered merge and immutable snapshots
+- `origin.bld`, `error.bld` — provenance tracking and error reporting
+- `derive_config.bld` — `@derive(config.Config)`, `ConfigAttrs`, `Config`, and `Value` decoders
+- `internal/derive.bld` — runtime helpers used by derived code (`new_err`, `req`, `opt`, `opt_if_present`, `finish_err`, `unwrap_req`, `apply_opt`)
 
 ## Tests
 

@@ -1,13 +1,13 @@
 /**
  * Tree-sitter grammar for the Blood language.
  *
- * Mirrors the compiler's canonical syntax (compiler/syntax/parse_token_kinds.blood
- * and compiler/syntax/parse_*.blood).
+ * Mirrors the compiler's canonical syntax (compiler/syntax/parse_token_kinds.bld
+ * and compiler/syntax/parse_*.bld).
  *
  * Blood treats newlines as statement separators; whitespace (including newlines)
  * stays in `extras`, while `src/scanner.c` enforces the compiler's line-break
  * guards for postfix `[`, `(`, closure-header `{`, and `.Variant`/`.{`
- * (matching `parse/expr.blood`). Other line-leading `-`, `|`, and `{` remain lenient.
+ * (matching `parse/expr.bld`). Other line-leading `-`, `|`, and `{` remain lenient.
  *
  * Comments are `//` (line) and `///` (doc) to end of line; block comments do not exist.
  */
@@ -34,7 +34,7 @@ const PREC = {
   POSTFIX: 18,
 };
 
-// 12 WIRE_SCALARS (compiler/codec/codec_type_derive.blood) plus prelude `str`.
+// 12 WIRE_SCALARS (compiler/codec/codec_type_derive.bld) plus prelude `str`.
 // TypeHead builtins (`simd`, `buf`) are matched in queries/highlights.scm.
 const SCALARS = [
   'bool', 'str',
@@ -44,7 +44,7 @@ const SCALARS = [
 ];
 
 // Contextual words excluded from starting a `view T` operand (`view_type_start`
-// in `compiler/syntax/parse/expr/type_args.blood`).
+// in `compiler/syntax/parse/expr/type_args.bld`).
 const VIEW_EXCLUDED_WORDS = [
   'is', 'as', 'in', 'where', 'from', 'needs', 'fails', 'catch',
 ];
@@ -459,7 +459,7 @@ module.exports = grammar({
 
     self_type: _ => 'Self',
 
-    // Mirrors `parse/type.blood:190-255`: `view <atom> -> B` binds as
+    // Mirrors `parse/type.bld:190-255`: `view <atom> -> B` binds as
     // `(view <atom>) -> B`, while explicit callable heads (`view fn(A) -> B`,
     // `view |A| -> B`, `view ||`, `view (mut A) -> B`) stay inside `view`.
     // The `*_nfa` variants suppress unenclosed trailing `=>` in brace-closure
@@ -481,7 +481,7 @@ module.exports = grammar({
 
     // Same as `_type_non_tuple_atom`, except the leading unescaped segment of a
     // `type_path` excludes the 8 clause words rejected by `view_type_start`
-    // (`compiler/syntax/parse/expr/type_args.blood`).
+    // (`compiler/syntax/parse/expr/type_args.bld`).
     _view_non_tuple_atom: $ => choice(
       alias($._view_type_path, $.type_path),
       $.scalar_type,
@@ -806,7 +806,7 @@ module.exports = grammar({
     // not create a postfix cycle.
     // Paren-less calls (`x.with { b => ... }`, `Mod<T>.run { ... }`,
     // `xs.map<T> { ... }`, `f { ... }`, `f<T> { ... }`) require a same-line
-    // `{` opening a brace-closure header (matching `parse/expr.blood`).
+    // `{` opening a brace-closure header (matching `parse/expr.bld`).
     // Negative dynamic precedence keeps enclosing header/contextual-head blocks
     // ahead of paren-less calls, and prefers `member_expr` (-1) over `path` (-2)
     // so dotted calls keep the same callee shape as `x.with() { ... }`.
@@ -870,7 +870,7 @@ module.exports = grammar({
       $.dollar_hole,
     ),
 
-    // Matches `expr_strong` in `compiler/syntax/parse/expr.blood`: plain,
+    // Matches `expr_strong` in `compiler/syntax/parse/expr.bld`: plain,
     // raw, contextual, and prelude scalar name paths may tag an immediately
     // adjacent string (operand heads like `assert`/`fail`/`try`/`return` win
     // via their own rules). Separates trailing `b`/`c`/`r` (`_tag_open_path`)
@@ -915,7 +915,7 @@ module.exports = grammar({
     )),
 
     // Only the trailing segment takes type arguments (`parse_type_atom` in
-    // `compiler/syntax/parse/type.blood`), so `|v| -> view Option<u64> .None`
+    // `compiler/syntax/parse/type.bld`), so `|v| -> view Option<u64> .None`
     // keeps `.None` as the closure body instead of a dotted type segment.
     type_path: $ => prec.right(seq(
       repeat(seq(alias($._bare_type_segment, $.type_segment), '.')),
@@ -946,7 +946,7 @@ module.exports = grammar({
     // containing `k` nested `type_arguments` sums to `k + 1` and strictly beats
     // a `binary_expr` fork containing `k` `applied_expr` children (`k`).
     // Items require a comma or newline separator (`parse_expr_type_args` in
-    // `compiler/syntax/parse/closure.blood`) so same-line expressions such as
+    // `compiler/syntax/parse/closure.bld`) so same-line expressions such as
     // `foo(x < f<T>(), g<U>(), y > (z))` cannot merge into one type-arg list.
     type_arguments: $ => prec.dynamic(1, seq(
       '<',
@@ -1016,7 +1016,7 @@ module.exports = grammar({
 
     // Standalone generic-applied value (e.g. `Option.None<u64>`, `worker<u64>`).
     // Kept out of `_postfix`. `_applied_end` mirrors `type_scan_close_step`
-    // (`compiler/syntax/parse/expr/type_args.blood`), inheriting `+1` from
+    // (`compiler/syntax/parse/expr/type_args.bld`), inheriting `+1` from
     // `type_arguments` (so `k` nested generics score `k + 1` vs `k`) before
     // `)`, `]`, `}`, `,`, `;`, EOF, or a non-member newline. The
     // `prec.dynamic(-2)` branch (net `k - 1`) is guarded by `_applied_lbrace`
@@ -1089,7 +1089,7 @@ module.exports = grammar({
     // Canonical `let`: a binding is mutable until borrowed.
     // `let assert <pat> = <expr>` traps on mismatch and cannot carry `else`;
     // `let assert = ...` and `let assert: T = ...` stay local bindings named
-    // `assert` (`let_assert_marker_follows` in `compiler/syntax/parse/control.blood`).
+    // `assert` (`let_assert_marker_follows` in `compiler/syntax/parse/control.bld`).
     let_statement: $ => choice(
       seq(
         'let',
@@ -1192,7 +1192,7 @@ module.exports = grammar({
 
     _provide_list: $ => seq('{', repeat(seq(optional(choice('mut', 'move')), $._expr, optional(','))), '}'),
 
-    // Contextual concurrency expression heads (compiler/syntax/parse_expr.blood).
+    // Contextual concurrency expression heads (compiler/syntax/parse_expr.bld).
     // `scope`, `fork`, `all`, `race`, `race_ok`, and `with_timeout` remain valid identifiers elsewhere via `_ident`.
     scope_expr: $ => prec.dynamic(1, seq(
       'scope',
@@ -1258,7 +1258,7 @@ module.exports = grammar({
     ),
 
     // Trailing pipe closure after an explicit call (`f(a) |x: T| ...`).
-    // Mirrors `trailing_closure_follows` (`compiler/syntax/parse/closure.blood`):
+    // Mirrors `trailing_closure_follows` (`compiler/syntax/parse/closure.bld`):
     // the first parameter must carry a type annotation so `f(a) | x | y` stays
     // bitwise OR. Like other line-leading `|` forms, newlines before `|` remain
     // lenient, and `if`/`while`/`for`/`match` headers are not restricted to
@@ -1315,7 +1315,7 @@ module.exports = grammar({
     // Lexical
     // =====================================================================
 
-    // Contextual words accepted as plain identifiers (compiler/syntax/parse_words.blood).
+    // Contextual words accepted as plain identifiers (compiler/syntax/parse_words.bld).
     // Most stay at prec(-1) so the keyword form wins without a GLR fork when followed
     // by its construct; words still used as variables before `{`, `(`, or uncomma'd
     // match arms stay at default precedence with explicit `conflicts:` entries above.
@@ -1370,7 +1370,7 @@ module.exports = grammar({
     ),
 
     // `test` and `prop` names disable `$` interpolation (`item_test_name_decode`
-    // in `compiler/syntax/parse/item.blood`), while still framing `${...}` in one
+    // in `compiler/syntax/parse/item.bld`), while still framing `${...}` in one
     // external token so `//` extras cannot be skipped after `${`. The fallback
     // `token(/\$\{/)` beats `string_dollar_raw` and stalls on the never-emitted
     // `_invalid_plain_string_hole` sentinel when a hole is malformed or unclosed.

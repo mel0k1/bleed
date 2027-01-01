@@ -39,11 +39,11 @@ printf 'ok    %s --version: %s\n' "$tool" "$ver"
 # 2. It does one real job of its own.
 case $tool in
 bgrep)
-    "$exe" -q "fn main" apps/bgrep/main.blood || fail "bgrep -q found no 'fn main'"
+    "$exe" -q "fn main" apps/bgrep/main.bld || fail "bgrep -q found no 'fn main'"
     ;;
 bfd)
     found=$("$exe" -e blood . apps/bgrep --max-results 3) || fail "bfd search exited $?"
-    [ -n "$found" ] || fail "bfd found no .blood file"
+    [ -n "$found" ] || fail "bfd found no .bld file"
     ;;
 bjq)
     got=$(printf '{"a":1}\n' | "$exe" .a) || fail "bjq .a exited $?"
@@ -107,8 +107,8 @@ bmd)
     printf '# Hi\n' | "$exe" --html | grep -q '<h1' || fail "bmd --html printed no <h1>"
     ;;
 bbat)
-    printf 'fn main() {\n}\n' > "$tmp/b.blood"
-    got=$("$exe" --color=never --paging=never "$tmp/b.blood") || fail "bbat render exited $?"
+    printf 'fn main() {\n}\n' > "$tmp/b.bld"
+    got=$("$exe" --color=never --paging=never "$tmp/b.bld") || fail "bbat render exited $?"
     case $got in
         *'fn main()'*) ;;
         *) fail "bbat rendered '$got', expected the file's text" ;;
@@ -125,7 +125,7 @@ bproto)
     fi
     "$exe" generate --proto-path "$bp_proto" --out "$bp_out" "sub/ping.proto" \
         || fail "bproto generate exited $?"
-    [ -f "$tmp/out dir/nested/sub/ping.pb.blood" ] || fail "bproto wrote no ping.pb.blood"
+    [ -f "$tmp/out dir/nested/sub/ping.pb.bld" ] || fail "bproto wrote no ping.pb.bld"
     [ -f "$tmp/out dir/nested/bproto.manifest" ] || fail "bproto wrote no bproto.manifest"
     "$exe" check --proto-path "$bp_proto" --out "$bp_out" "sub/ping.proto" \
         || fail "bproto check exited $?"

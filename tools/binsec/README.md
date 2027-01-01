@@ -19,7 +19,7 @@ taint analysis, chosen-value sampling, and relational SMT queries (Bitwuzla):
   outside memory-erasure tracking).
 
 Verification is **bounded** to the fixed public input lengths, buffer addresses, and
-secret/public partitions in `harness/main.blood`, `targets.tsv`, and `scripts/*.ini` (for example,
+secret/public partitions in `harness/main.bld`, `targets.tsv`, and `scripts/*.ini` (for example,
 `ct_eq` and `ct_eq_fixed` mark `a` public and `b` secret while `ct_eq_both_secret` and
 `ct_eq_fixed_both_secret` mark both secret; `ct_select`
 marks `bit` and `a` secret with `b` public; `ct_copy_if` marks `bit` and `dst` secret with `src`
@@ -81,17 +81,17 @@ CI pins the official Docker Hub image `binsec/binsec:0.11.2` by digest
 (`sha256:09b9e4387d108777ded752dbb6ba3887dff2126656563c03db8c464e55bcd819`, Ubuntu 24.04.4 LTS,
 commit `dfe4739`), which bundles `unisim_archisec` and the native Bitwuzla C binding
 (`-smt-solver bitwuzla:native`) with zero OCaml compilation on CI runners. `check-spec` enforces
-exact digest parity across `src/spec.blood`, `.github/workflows/crypto-binsec.yml`, and
+exact digest parity across `src/spec.bld`, `.github/workflows/crypto-binsec.yml`, and
 `.github/workflows/compiler-release.yml`. `blood-binsec` also works with native `binsec`.
 
 ## Layout
 
-- `package.blood`, `workspace.blood` — standalone pure-Blood tool package (`blood_binsec`, kept
+- `package.bld`, `workspace.bld` — standalone pure-Blood tool package (`blood_binsec`, kept
   outside the compiler's bootstrap workspace; zero `unsafe`, zero FFI).
-- `src/` — modular driver (`main.blood`, `spec.blood`, `spec_scan.blood`, `build.blood`,
-  `elf_model.blood`, `verdict.blood`, `runner.blood`, `text_util.blood`, `binsec_tests.blood`,
-  `spec_validator_tests.blood`).
-- `harness/package.blood`, `harness/main.blood`, and sibling wrapper modules under `harness/` — pure-Blood package (zero C files) exposing
+- `src/` — modular driver (`main.bld`, `spec.bld`, `spec_scan.bld`, `build.bld`,
+  `elf_model.bld`, `verdict.bld`, `runner.bld`, `text_util.bld`, `binsec_tests.bld`,
+  `spec_validator_tests.bld`).
+- `harness/package.bld`, `harness/main.bld`, and sibling wrapper modules under `harness/` — pure-Blood package (zero C files) exposing
   `@export("ct_*")` wrappers anchored and smoke-tested from `main()`.
 - `targets.tsv` — target catalog (expected verdict, leak kind, erasure flag, required secret tags,
   depth, timeout).

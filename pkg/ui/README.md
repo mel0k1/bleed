@@ -45,7 +45,7 @@ To try a larger app from a clone of the Blood repository:
 blood run ui.checklist.main
 ```
 
-The [examples](examples/) folder has that checklist, a [showcase](examples/smoke.blood) of text, canvas drawing, images and icons, and a motion lab.
+The [examples](examples/) folder has that checklist, a [showcase](examples/smoke.bld) of text, canvas drawing, images and icons, and a motion lab.
 
 ## Add it to a project
 
@@ -220,7 +220,7 @@ Set `scale` on a style to scale the whole group after layout. The anchor is a fr
 
 Set `animate: true` or `transition: .Curve(spring)` with a `motion.Spring` on a style to animate its changes. `fade_enter` and `fade_exit` fade nodes in and out. `v.spring_size()` animates changes to a fixed width or height. Call it right after a leaf such as `v.rect`, first inside a container, or immediately after a container closes. `v.spring(name, target, token)` returns a number that springs toward `target`, for use in `draw`.
 To name `motion.*` types or tokens directly (such as `motion.Spring` or `motion.SETTLE`), add
-`Dep { name: "motion", source: .Blood }` to your `package.blood`.
+`Dep { name: "motion", source: .Blood }` to your `package.bld`.
 
 ## Test without a window
 

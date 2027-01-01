@@ -1,6 +1,6 @@
 # Writing Blood
 
-Every program is `.blood` files backed by a store directory (`--db DIR`). `blood map --sig std/FILE.blood`
+Every program is `.bld` files backed by a store directory (`--db DIR`). `blood map --sig std/FILE.bld`
 prints the public signatures in any `std` file, `std/` is their source, and `skills/blood/examples/` holds
 programs that `check-examples` keeps passing.
 
@@ -85,7 +85,7 @@ Every form in the left column checks on `dev`:
 | `Vec`, `Option`, `Result`, `Map`, `Set`, `Ordering`, `Shared`, `Mutex`, `Atomic` | `std.Vec`, `std.Option`, `std.Result`, `std.Ordering`, `std.sync.Shared` | `@prelude` items resolve bare |
 | `pub fn`, `pub struct` for exports (`priv` for hidden items until bare flips) | leaving a new local helper bare | [Visibility](#visibility) covers the planned visibility rule and migration |
 | `@derive(Copy)` / `@derive(Copy, Eq)` | `copy struct`, `copy enum` | Bitwise-copy types derive `Copy` |
-| `let i: u64 = 0` | `let mut i: u64 = 0` | `let` is mutable by default until borrowed; `let mut` and `let assert mut` are rejected with `Code.OldSyntax` (`parse_brace_rest` / `let_mut_marker_follows` in `compiler/syntax/parse/control.blood`); `mut` is for params & call sites |
+| `let i: u64 = 0` | `let mut i: u64 = 0` | `let` is mutable by default until borrowed; `let mut` and `let assert mut` are rejected with `Code.OldSyntax` (`parse_brace_rest` / `let_mut_marker_follows` in `compiler/syntax/parse/control.bld`); `mut` is for params & call sites |
 | `continue(i + 1, acc)` | `recur(i + 1, acc)` | Passes a stateful `loop` its next state |
 | `provide { std.mem.Arena } { .. }` | `region { .. }` | Arena-allocated slices live inside the block |
 | `s.len()`, `xs.len()`, `v.len()` | `s.len` | The field form still works on text, slices and arrays |
@@ -147,7 +147,7 @@ bytes inline. Heap storage has one owner; a deep clone makes independent storage
   `?Discard` fails `type_argument`, `<T: Discard>` opts in; never pair `?Discard` with
   `Discard`/`Clone`/`Copy`). Failure types (`fails { E }`) need `Discard` (`invalid_error_type`).
 - `@interior_mut` (one bare marker on a non-`Copy` struct) is restricted to the `std` and
-  compiler realms (`nominal_attrs` in `compiler/resolve/items.blood`); application code uses `std.sync` types
+  compiler realms (`nominal_attrs` in `compiler/resolve/items.bld`); application code uses `std.sync` types
   instead.
 
 ## Types
@@ -171,7 +171,7 @@ let q: Option<u64> = .Some(42)
 
 A struct cannot contain itself inline (`unsupported_type`). Break the cycle with storage
 such as `Vec` or `Box`; wrapping the field in `Option` alone is not enough.
-`Box<T>` (`std/mem/box.blood`) holds one heap value (`new`/`view`/`into_inner` allow `?Discard`):
+`Box<T>` (`std/mem/box.bld`) holds one heap value (`new`/`view`/`into_inner` allow `?Discard`):
 `Box.new(x)`, `.get()` (`Clone`), `.view()`, `.into_inner()`, `.set(x)`, `.take()`.
 `where` refines a type (`type Percent = u64 where self <= 100`) and traps at the
 constructor when broken. Over an integer base the checker proves the rule for a literal or a value
@@ -273,15 +273,15 @@ swaps in its own layer.
 
 **Forwarding layers:** write `layer S.Wrap: S needs { S } { fn op(...) { ... } .. }` (extra needs may sit
 beside `S`) to override a subset of ops. Trailing `..` delegates every omitted non-`priv` op (even
-with a default body) to the outer `S`, never `priv` ops (`sn_layer_routes`, `compiler/check/sig/node/layer.blood`).
+with a default body) to the outer `S`, never `priv` ops (`sn_layer_routes`, `compiler/check/sig/node/layer.bld`).
 The target must be one nonempty, non-foreign Blood service also in `needs`: with `..`,
-`sn_forward_need` (`compiler/check/sig/node/layer.blood`) rejects an `extern service` target earlier during
+`sn_forward_need` (`compiler/check/sig/node/layer.bld`) rejects an `extern service` target earlier during
 signing with `layer_service_mismatch` because `Sig.takes_evidence` excludes foreign (and empty)
-services, while `layer_collect_service_ops` (`compiler/check/service/ops.blood`) rejects `extern service`
+services, while `layer_collect_service_ops` (`compiler/check/service/ops.bld`) rejects `extern service`
 targets even without `..`. With `..`, multiple targets fail `layer_service_mismatch` during signing
-(`sn_forward_need`, `compiler/check/sig/node/layer.blood`) regardless of operation names. Without `..`,
+(`sn_forward_need`, `compiler/check/sig/node/layer.bld`) regardless of operation names. Without `..`,
 bridging distinct services needs explicit method bodies, and distinct targets sharing an operation
-name fail `duplicate_definition` (`layer_ops_subject`, `compiler/check/service/ops.blood`). Explicit
+name fail `duplicate_definition` (`layer_ops_subject`, `compiler/check/service/ops.bld`). Explicit
 bodies can call a foreign dependency only from a layer targeting a Blood service.
 
 **Stateful layers:** a layer may take `view` or `move` constructor params (`mut` is refused as
@@ -444,7 +444,7 @@ fail instead; `wrapping_add` wraps on purpose. `@overflow(wrap)` wraps integer a
 subtraction, multiplication and negation and masks shift counts; division and remainder stay checked. Compound assignment (`+=`, `-=`, `*=`, `/=`, `%=`,
 `|=`, `&=`, `^=`, `<<=`, `>>=`) works on locals and `mut` places.
 
-Integer-to-integer `to_*()` conversions (`std/num.blood`, between distinct signed or unsigned 8-,
+Integer-to-integer `to_*()` conversions (`std/num.bld`, between distinct signed or unsigned 8-,
 16-, 32-, and 64-bit integer types) keep the low bits when narrowing, preserve the bit pattern at
 equal width, and widen according to the **source** signedness: signed sources sign-extend and
 unsigned sources zero-extend. They are unchecked and never trap when the mathematical value does not
@@ -453,20 +453,20 @@ zero-extends it. `>>` is arithmetic on signed integers and logical on unsigned i
 signed field in the low `bits` of a `u32` (`1 <= bits <= 32`), write `let sh: u32 = 32 - bits` then
 `(x << sh).to_i32() >> sh.to_i32()`.
 
-`f32` and `f64` `to_*()` conversions to `i8`–`i64` and `u8`–`u64` (`std/num.blood`, no `needs` or
+`f32` and `f64` `to_*()` conversions to `i8`–`i64` and `u8`–`u64` (`std/num.bld`, no `needs` or
 `fails`) truncate toward zero and saturate to the destination range without trapping: any NaN
 yields `0`, and infinities (or out-of-range values) clamp to the nearest endpoint (including `0` for
 negative values converted to unsigned). `to_i32_sat()` and `to_u32_sat()` (defined on `f32` and
 `f64` only) call `to_i32()` and `to_u32()` directly to make saturation explicit at the call site.
 If a format requires a conversion error, check `is_nan()` and range before casting.
 
-`x.rotate_left(n)` and `x.rotate_right(n)` (`std/bits.blood`) accept signed and unsigned 8-, 16-,
+`x.rotate_left(n)` and `x.rotate_right(n)` (`std/bits.bld`) accept signed and unsigned 8-, 16-,
 32-, and 64-bit integers, with `n` of the same type as `x`. Counts are reduced modulo the bit width
 without trapping, even under default checked arithmetic: `0` and a full-width count return `x`, and
 a negative signed `n` rotates in the opposite direction. No explicit count mask or `@overflow(wrap)`
 is needed.
 
-`x.reverse_bits()` (`std/bits.blood`) reverses all bits across the operand's width for signed and
+`x.reverse_bits()` (`std/bits.bld`) reverses all bits across the operand's width for signed and
 unsigned 8-, 16-, 32-, and 64-bit integers (signed widths reverse the raw two's-complement bit
 pattern) without trapping; for example, `std.u8.reverse_bits(0x12u8) == 0x48u8`. `x.swap_bytes()`
 is provided on unsigned 8-, 16-, 32-, and 64-bit integers only (`u8`, `u16`, `u32`, `u64`; not
@@ -503,7 +503,7 @@ list which failed with concrete value diffs (e.g. `"one" != "two"`, truncated wh
 - **Layout, SIMD, FFI & derives:** `std.mem.size_of<T>()`, `std.mem.align_of<T>()`, `@align(N)`, `std.sync.CachePadded<T>`, `@repr(C|transparent|uN|iN)` and `@repr(C, uN|iN)`, `f16`, `std.simd`, WASM32 `--target`, `--emit cdylib`/`--emit staticlib` with `--emit-header` (`blood guide ffi`), and `@derive(Copy, Eq, Ord, Hash, Show, Default, std.SoA, std.Draw, bind.Pack, cli.Command, abi.C, abi.Metal)` (`std.SoA` emits `{T}.SoA` with `priv std.Vec<F>` columns sealed to `T`'s home namespace, `{T}.SoA.View` via `view_of`/`view_of_mut`, `{T}.SoA.Ref` via `get_view`, `{T}.SoA.Iter` via `iter`/`next`, `push(move v)`, `pop() -> Option<T>`, `swap_remove(i) -> T fails { NotFound }`, `set(i, move v) fails { NotFound }`, `new`/`with_capacity`/`len`/`is_empty`/`reserve`/`clear`/`truncate`, and `Default`). Use `abi.C` for C FFI declarations/headers and `abi.Metal` for raw 3D or custom shaders (desktop/iOS UIs use `pkg/ui`).
 - **WASM32:** single-threaded (`Tasks.width() == 1`; `PoolTasks` runs inline with no OS threads). `--target wasm32-unknown-unknown` (`wasm32`) is freestanding; `wasm32-wasip1` (`wasm32-wasi`, `wasi`, `wasip1`) supports `std.sys.Stdio` I/O. SIMD128 defaults on (`BLOOD_CPU=-mno-simd128` disables). Linker: `wasm-ld` (`$BLOOD_WASM_LD`); `ld_flags`: `blood guide ffi`.
 - **Native UI:** `pkg/ui/app` (`ui.app.run`, `ui.app.Runner`) for desktop, `ui.App<Msg>` via `ui.ios.Surface<Msg>` / `ui.web.Surface<Msg>` for iOS/Wasm, and shared `pkg/ui` (`ui.Scene.step`, `ui.Window`, `ui.FakeShell`, `ui.kit.*` in `pkg/ui/kit/`); `pkg/tui` over slab-free `pkg/terminal` (`terminal.Screen`, `pkg/ui/tokens`). UI and TUI call sites use scoped builders; manual `open_*`/`begin_*`/`end` calls belong only inside primitive builders -> `blood guide ui`.
-- **Generic derives, concurrency & verification:** generic `Eq`/`Show` derives (`skills/blood/examples/tour.blood`); `scope`/`all`/`race`/`race_ok`/`fork`, `PoolTasks` (threads; inline on `wasm32`) & `Tasks.Deterministic` (`par_map`, `par_for`, `par_for_chunks_mut`, `par_map_dynamic`), linear `Task<T, E>`, `CancelToken`, `std.sync.{Shared, Mutex, WaitFlag}`; `std.Tape` + `@derive(std.Draw)`, `pkg/verify`, typed holes `?N: Type`, `blood test --trace` / `--fuzz`.
+- **Generic derives, concurrency & verification:** generic `Eq`/`Show` derives (`skills/blood/examples/tour.bld`); `scope`/`all`/`race`/`race_ok`/`fork`, `PoolTasks` (threads; inline on `wasm32`) & `Tasks.Deterministic` (`par_map`, `par_for`, `par_for_chunks_mut`, `par_map_dynamic`), linear `Task<T, E>`, `CancelToken`, `std.sync.{Shared, Mutex, WaitFlag}`; `std.Tape` + `@derive(std.Draw)`, `pkg/verify`, typed holes `?N: Type`, `blood test --trace` / `--fuzz`.
 
 ## Etiquette
 

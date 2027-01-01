@@ -1,6 +1,6 @@
 # Blood for Neovim
 
-Filetype detection (`.blood` -> `blood`), indentation and comment settings for Neovim 0.10+, and setup
+Filetype detection (`.bld` -> `blood`), indentation and comment settings for Neovim 0.10+, and setup
 instructions for Tree-sitter highlighting and folds and for the `blood lsp` language server (both need
 Neovim 0.11+).
 
@@ -64,7 +64,7 @@ Register `https://github.com/anomalyco/tree-sitter-blood` with `nvim-treesitter`
 vim.api.nvim_create_autocmd("User", {
   pattern = "TSUpdate",
   callback = function()
-    require("nvim-treesitter.parsers").blood = {
+    require("nvim-treesitter.parsers").bld = {
       install_info = { url = "https://github.com/anomalyco/tree-sitter-blood" },
     }
   end,
@@ -75,7 +75,7 @@ vim.api.nvim_create_autocmd("User", {
 
 ```lua
 local parser_config = require("nvim-treesitter.parsers").get_parser_configs()
-parser_config.blood = {
+parser_config.bld = {
   install_info = {
     url = "https://github.com/anomalyco/tree-sitter-blood",
     branch = "main",
@@ -117,8 +117,8 @@ vim.lsp.config("blood", {
   filetypes = { "blood" },
   root_dir = function(bufnr, on_dir)
     local name = vim.api.nvim_buf_get_name(bufnr)
-    local root = vim.fs.root(name, "workspace.blood")
-      or vim.fs.root(name, "package.blood")
+    local root = vim.fs.root(name, "workspace.bld")
+      or vim.fs.root(name, "package.bld")
       or vim.fs.root(name, ".git")
     if root then
       on_dir(root)
@@ -128,7 +128,7 @@ vim.lsp.config("blood", {
 vim.lsp.enable("blood")
 ```
 
-Checking `workspace.blood` before `package.blood` attaches workspace members at the workspace root.
+Checking `workspace.bld` before `package.bld` attaches workspace members at the workspace root.
 
 The server publishes diagnostics and advertises document sync (open, close, save, full-text change),
 hover, go-to-definition, document symbols, workspace symbols, and folding ranges. It is read-only

@@ -10,7 +10,7 @@ html[data-rqfx-break][data-rqfx-encore-dark] [data-rqfx-root] :is(.hm-ch-img,.hm
 html[data-rqfx-break][data-rqfx-encore-dark] [data-rqfx-root] :is(.bs-stamp,.bs-install-link,[role=tab])::after{animation-play-state:paused}
 html[data-rqfx-break=flight][data-rqfx-encore-dark] [data-rqfx-layer=dark]{opacity:.66}
 html[data-rqfx-break=flight][data-rqfx-encore-dark] [data-rqfx-layer=vignette]{opacity:.52!important}
-html[data-rqfx] .blood-root,html[data-rqfx] [data-rqfx-root]{overflow:clip}
+html[data-rqfx] .bld-root,html[data-rqfx] [data-rqfx-root]{overflow:clip}
 html[data-rqfx-glow] [data-rqfx-root] :is(h1,h2,h3):not(:is(pre,code,.bs-command,.bs-install-inline,[data-rqfx-sacred]) *){color:#f4ede4}
 html[data-rqfx-inv] [data-rqfx-root] .bs-stamp{color:#dc1f3a!important}
 html[data-rqfx-inv] [data-rqfx-root] .bs-stamp::before{background:#0a0a0a!important;box-shadow:inset 0 0 0 2px #dc1f3a}

@@ -397,8 +397,8 @@ if [ -n "$profdata_out" ]; then
 fi
 
 root=$(CDPATH='' cd "$(dirname "$0")/.." && pwd) || die "cannot locate the repository root"
-version_file=$root/compiler/ir/version.blood
-for f in compiler/ir/version.blood apps/bdev/package.blood pkg/binfmt/package.blood pkg/tar/package.blood tools/smoke-linux-compiler-release.sh tools/linux-glibc228-compat.c; do
+version_file=$root/compiler/ir/version.bld
+for f in compiler/ir/version.bld apps/bdev/package.bld pkg/binfmt/package.bld pkg/tar/package.bld tools/smoke-linux-compiler-release.sh tools/linux-glibc228-compat.c; do
     [ -f "$root/$f" ] || die "missing $f"
 done
 for f in tools/bootstrap-members.txt tools/stage-bootstrap-ws.sh tools/stage-compiler-share.sh tools/release-tarball-lib.sh; do
@@ -418,9 +418,9 @@ version_part() { # MAJOR|MINOR|PATCH
         END { exit found == 1 ? 0 : 1 }
     ' "$version_file"
 }
-major=$(version_part MAJOR) || die "compiler/ir/version.blood must declare one BLOOD_VERSION_MAJOR"
-minor=$(version_part MINOR) || die "compiler/ir/version.blood must declare one BLOOD_VERSION_MINOR"
-patch=$(version_part PATCH) || die "compiler/ir/version.blood must declare one BLOOD_VERSION_PATCH"
+major=$(version_part MAJOR) || die "compiler/ir/version.bld must declare one BLOOD_VERSION_MAJOR"
+minor=$(version_part MINOR) || die "compiler/ir/version.bld must declare one BLOOD_VERSION_MINOR"
+patch=$(version_part PATCH) || die "compiler/ir/version.bld must declare one BLOOD_VERSION_PATCH"
 for part in "$major" "$minor" "$patch"; do
     case $part in
         '' | *[!0-9]*) die "compiler version part is not decimal digits: '$part'" ;;
@@ -970,7 +970,7 @@ pgo_exec_step() { # <id> <db> <home> <tmp> <log>
         show-expanded) exec "$_gen" --db "$2" --frozen show --expanded blood.cfg.Cfg >/dev/null 2>>"$5" ;;
         map)           exec "$_gen" --db "$2" --frozen map --sig --deps --hotspots compiler/cfg/ >/dev/null 2>>"$5" ;;
         lint)          exec "$_gen" --db "$2" --frozen lint compiler/cfg/ >/dev/null 2>>"$5" ;;
-        test)          exec "$_gen" --db "$2" --frozen test compiler/cfg/array_eq_tests.blood >>"$5" 2>&1 ;;
+        test)          exec "$_gen" --db "$2" --frozen test compiler/cfg/array_eq_tests.bld >>"$5" 2>&1 ;;
         # `blood lsp` does not accept --frozen; redirect stdin after fork (async default is /dev/null).
         lsp)           exec timeout 60 "$_gen" --db "$2" lsp --stdio <"$work/tmp/pgo-train-lsp.in" >/dev/null 2>>"$5" ;;
         *)             printf 'unknown PGO training step: %s\n' "$1" >&2; exit 2 ;;
@@ -1131,7 +1131,7 @@ if [ "$release_pgo" = 1 ]; then
     if [ -n "$profdata_out" ]; then
         [ ! -L "$profdata_out" ] || die "BLOOD_RELEASE_PROFDATA_OUT must not be a symlink: '$profdata_out'"
         [ ! -e "$profdata_out" ] || [ -f "$profdata_out" ] || die "BLOOD_RELEASE_PROFDATA_OUT must be a regular file path: '$profdata_out'"
-        _ptmp=$(mktemp -- "$(dirname -- "$profdata_out")/.blood-profdata.XXXXXX") || die "cannot create temp file for BLOOD_RELEASE_PROFDATA_OUT"
+        _ptmp=$(mktemp -- "$(dirname -- "$profdata_out")/.bld-profdata.XXXXXX") || die "cannot create temp file for BLOOD_RELEASE_PROFDATA_OUT"
         if ! cp -- "$work/blood.profdata" "$_ptmp" || ! chmod 0644 -- "$_ptmp" || ! mv -f -- "$_ptmp" "$profdata_out"; then
             rm -f -- "$_ptmp"
             die "cannot save the profile to $profdata_out"
@@ -1219,7 +1219,7 @@ if ! run_target "$stage/blood" build --std-store "$stage/std-store" > "$work/log
     die "blood build --std-store failed (log: $work/logs/std-store.log)"
 fi
 [ -s "$stage/std-store/sysroot.k2" ] || die "std-store build produced no K2 manifest"
-if find "$stage/std-store" \( -name '.blood-tmp-*' -o -name '*.pdb' \) -print | grep -q .; then
+if find "$stage/std-store" \( -name '.bld-tmp-*' -o -name '*.pdb' \) -print | grep -q .; then
     die "std-store contains a temporary or debug-symbol file"
 fi
 store_files=$(find "$stage/std-store" -type f | wc -l | tr -d ' ')
@@ -1230,7 +1230,7 @@ mkdir -p "$bdev_src/pkg" "$bdev_src/apps" || die "cannot create blood-dev stagin
 cp -R "$root/std" "$bdev_src/std" || die "cannot stage std for blood-dev"
 cp -R "$root/pkg/binfmt" "$root/pkg/tar" "$bdev_src/pkg/" || die "cannot stage blood-dev dependencies"
 cp -R "$root/apps/bdev" "$bdev_src/apps/bdev" || die "cannot stage apps/bdev"
-printf 'Workspace { members: ["std", "pkg/binfmt", "pkg/tar", "apps/bdev"] }\n' > "$bdev_src/workspace.blood"
+printf 'Workspace { members: ["std", "pkg/binfmt", "pkg/tar", "apps/bdev"] }\n' > "$bdev_src/workspace.bld"
 phase blood-dev 'new compiler builds Release bdev.main'
 if [ "$cross" = 1 ] && [ -n "$host_blood" ]; then
     if ! (cd "$bdev_src" && "$host_blood" --db "$work/bdev-db" build --target "$target_triple" bdev.main -o "$work/bin/blood-dev") > "$work/logs/bdev-build.log" 2>&1; then

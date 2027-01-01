@@ -144,7 +144,7 @@ chmod +x "$fake_blood"
 
 fake_pkg=$tmp/fake-pkg
 mkdir -p "$fake_pkg"
-printf 'Package { name: "fake" src: "." }\n' > "$fake_pkg/package.blood"
+printf 'Package { name: "fake" src: "." }\n' > "$fake_pkg/package.bld"
 
 patched=$tmp/smoke-real-pkg-patched.sh
 sed "s|/usr/bin/time|$stub_time|g" "$script" > "$patched"
@@ -189,8 +189,8 @@ ok: 0 lint findings
 EOF
 
 expect_lint "lint advice-only lines (with and without span/symbol)" 0 <<'EOF'
-cst.blood:807:1: advice lint[bool_param_flag] (toml.build_cst_validated): function `toml.build_cst_validated` takes 2 `bool` parameters | fix: group flags
-parse/value.blood:12: advice lint[needless_clone] (toml.test (case 1)): copy passed to read param
+cst.bld:807:1: advice lint[bool_param_flag] (toml.build_cst_validated): function `toml.build_cst_validated` takes 2 `bool` parameters | fix: group flags
+parse/value.bld:12: advice lint[needless_clone] (toml.test (case 1)): copy passed to read param
 toml.helper: advice lint[too_many_params]: takes 12 parameters
 EOF
 
@@ -217,30 +217,30 @@ unexpected output
 EOF
 
 expect_lint "lint warning fails closed" 1 <<'EOF'
-cst.blood:1:1: warning lint[unused_local] (toml.f): unused local `x`
+cst.bld:1:1: warning lint[unused_local] (toml.f): unused local `x`
 EOF
 
 expect_lint "lint error fails closed" 1 <<'EOF'
-cst.blood:1:1: error check[type_mismatch] (toml.f): expected u64
+cst.bld:1:1: error check[type_mismatch] (toml.f): expected u64
 EOF
 
 expect_lint "lint warning mentioning advice fails closed" 1 <<'EOF'
-cst.blood:1:1: warning lint[unused_local] (toml.f): advice lint[bool_param_flag]: spoof
+cst.bld:1:1: warning lint[unused_local] (toml.f): advice lint[bool_param_flag]: spoof
 EOF
 
 expect_lint "lint advice plus warning fails closed" 1 <<'EOF'
-cst.blood:1:1: advice lint[bool_param_flag] (toml.f): two bools
-cst.blood:2:1: warning lint[unused_local] (toml.f): unused local `x`
+cst.bld:1:1: advice lint[bool_param_flag] (toml.f): two bools
+cst.bld:2:1: warning lint[unused_local] (toml.f): unused local `x`
 EOF
 
 expect_lint "lint advice plus trailing garbage fails closed" 1 <<'EOF'
-cst.blood:1:1: advice lint[bool_param_flag] (toml.f): two bools
+cst.bld:1:1: advice lint[bool_param_flag] (toml.f): two bools
 stderr noise
 EOF
 
 expect_lint "lint ok line plus extra line fails closed" 1 <<'EOF'
 ok: 0 lint findings
-cst.blood:1:1: advice lint[bool_param_flag] (toml.f): two bools
+cst.bld:1:1: advice lint[bool_param_flag] (toml.f): two bools
 EOF
 
 expect_lint "lint duplicate ok line fails closed" 1 <<'EOF'
@@ -292,12 +292,12 @@ case "\$*" in
         if [ "\$mode" = ok ]; then
             printf 'ok: 0 lint findings\n'
         elif [ "\$mode" = same ]; then
-            printf 'a.blood:1:1: advice lint[bool_param_flag] (toml.f): two bools\n'
+            printf 'a.bld:1:1: advice lint[bool_param_flag] (toml.f): two bools\n'
         elif [ ! -f "\$state" ]; then
             : > "\$state"
-            printf 'a.blood:1:1: advice lint[bool_param_flag] (toml.f): two bools\n'
+            printf 'a.bld:1:1: advice lint[bool_param_flag] (toml.f): two bools\n'
         else
-            printf 'a.blood:2:1: advice lint[bool_param_flag] (toml.g): two bools\n'
+            printf 'a.bld:2:1: advice lint[bool_param_flag] (toml.g): two bools\n'
         fi
         ;;
     *" --json test") cat "$jf" ;;

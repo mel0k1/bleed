@@ -1,7 +1,7 @@
 # Traps, Gotchas and Current Gaps
 
 ## CLI and refusals
-- `blood --json check` prints a JSON report (`ok`, `diagnostics`, ...). Outside a `package.blood`/`workspace.blood` tree, `check`/`test`/`build` exit 2 (JSON: `no_project`).
+- `blood --json check` prints a JSON report (`ok`, `diagnostics`, ...). Outside a `package.bld`/`workspace.bld` tree, `check`/`test`/`build` exit 2 (JSON: `no_project`).
 - `--read-only-store needs an accepted head`: run `blood check` first.
 
 | Refusal | Fix |

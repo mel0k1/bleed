@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # compiler-plan.sh: validates compiler release inputs, release scripts and seed.json, reads
-# BLOOD_VERSION from compiler/ir/version.blood, and fails fast if a publish run names the wrong
+# BLOOD_VERSION from compiler/ir/version.bld, and fails fast if a publish run names the wrong
 # tag, runs outside refs/heads/dev or refs/heads/production, or targets an existing tag or release.
 . "$(dirname "$0")/lib.sh"
 
@@ -147,9 +147,9 @@ if [ "$publish" = true ]; then
     die "Publishing is only allowed from refs/heads/dev or refs/heads/production (got '$ref')."
   verify_workflows_match_main "$repo" "$target_sha"
   [ -n "$input_tag" ] ||
-    die "Set the 'tag' input to '$expected_tag' when publish=true (must match v<BLOOD_VERSION> in compiler/ir/version.blood)."
+    die "Set the 'tag' input to '$expected_tag' when publish=true (must match v<BLOOD_VERSION> in compiler/ir/version.bld)."
   [ "$input_tag" = "$expected_tag" ] ||
-    die "Input tag '$input_tag' does not match v<BLOOD_VERSION> ('$expected_tag' from compiler/ir/version.blood)."
+    die "Input tag '$input_tag' does not match v<BLOOD_VERSION> ('$expected_tag' from compiler/ir/version.bld)."
   check_tag_and_release_absent "$repo" "$expected_tag"
 
   load_pending_file() {

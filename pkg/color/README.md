@@ -2,21 +2,21 @@
 
 Pure-Blood, zero-FFI color science (`caps: []`, no `unsafe`, no dependencies outside `std`). All
 per-pixel operations allocate no heap memory (verified with `@budget(max_heap_allocs: 0)` in
-`color_tests.blood`), evaluate curves and matrices in `f64`, preserve negative and HDR excursions,
+`color_tests.bld`), evaluate curves and matrices in `f64`, preserve negative and HDR excursions,
 and map non-finite input channels to `0.0`.
 
 ## Layout
 
 | File | Provides |
 |---|---|
-| `color.blood` | `Rgb`, `Rgba` (`r`, `g`, `b`, `a` matching `ui.Color`), `Transfer` (`Linear`, `Srgb`, `Rec709`, `Gamma22`, `Gamma24`, `Pq`, `Hlg`), `from_srgb_u8`, `to_srgb_u8`, `from_rgba_u32`, `to_rgba_u32` (packed gamma-encoded sRGB `0xRRGGBBAA`, matching `shader.color_bits`), `Rgba.premultiply` / `unpremultiply`, `Rgb.relative_luminance`, `contrast_ratio` |
-| `primaries.blood` | `Primaries` (`Rec709`, `Srgb`, `DisplayP3`, `Rec2020`, `AcesAP0`, `AcesAP1`), `ColorSpace` (`LinearRec709`, `LinearSrgb`, `LinearDisplayP3`, `LinearRec2020`, `Aces2065_1`, `AcesCg`), `ColorSpace.primaries`, `convert_space`, `ColorMatrix`, `ColorMatrix.to_linear_srgb`, `Primaries.to_xyz`, `Primaries.conversion` (Bradford D65 ↔ ACES adaptation), `white_balance` (linear Rec.709, Planckian fit anchored at 6500 K) |
-| `correction.blood` | `exposure`, `LiftGammaGain`, `Levels`, and `Perceptual` (Oklab hue, saturation, lightness, vibrance on linear Rec.709) |
-| `curve.blood` | `Knot`, `Curve`, `CurveError`, `CurveIssue` — shape-preserving Fritsch–Butland piecewise cubic Hermite curves with `O(log n)` zero-alloc sampling |
-| `cube.blood` | `CubeLut`, `Interpolation` (`Trilinear`, `Tetrahedral`), `CubeError`, `CubeIssue` — strict 1D/3D Adobe `.cube` parsing (`parse`, bounded `parse_3d`) and `O(1)` zero-alloc sampling |
-| `parse.blood` | `parse_hex`, `parse_rgb`, `parse_rgb_strict`, `parse_oklch`, `lookup_named` — zero-alloc `[u8]` CSS/SVG/OKLCH color parsing, plus `to_srgb_u8_f64` |
-| `color_tests.blood` | Hermetic unit tests (`tests` batch, `marks: [.Leaf]`) |
-| `parse_tests.blood` | Hermetic unit tests for `parse.blood` (including a `@budget(max_heap_allocs: 0)` check) |
+| `color.bld` | `Rgb`, `Rgba` (`r`, `g`, `b`, `a` matching `ui.Color`), `Transfer` (`Linear`, `Srgb`, `Rec709`, `Gamma22`, `Gamma24`, `Pq`, `Hlg`), `from_srgb_u8`, `to_srgb_u8`, `from_rgba_u32`, `to_rgba_u32` (packed gamma-encoded sRGB `0xRRGGBBAA`, matching `shader.color_bits`), `Rgba.premultiply` / `unpremultiply`, `Rgb.relative_luminance`, `contrast_ratio` |
+| `primaries.bld` | `Primaries` (`Rec709`, `Srgb`, `DisplayP3`, `Rec2020`, `AcesAP0`, `AcesAP1`), `ColorSpace` (`LinearRec709`, `LinearSrgb`, `LinearDisplayP3`, `LinearRec2020`, `Aces2065_1`, `AcesCg`), `ColorSpace.primaries`, `convert_space`, `ColorMatrix`, `ColorMatrix.to_linear_srgb`, `Primaries.to_xyz`, `Primaries.conversion` (Bradford D65 ↔ ACES adaptation), `white_balance` (linear Rec.709, Planckian fit anchored at 6500 K) |
+| `correction.bld` | `exposure`, `LiftGammaGain`, `Levels`, and `Perceptual` (Oklab hue, saturation, lightness, vibrance on linear Rec.709) |
+| `curve.bld` | `Knot`, `Curve`, `CurveError`, `CurveIssue` — shape-preserving Fritsch–Butland piecewise cubic Hermite curves with `O(log n)` zero-alloc sampling |
+| `cube.bld` | `CubeLut`, `Interpolation` (`Trilinear`, `Tetrahedral`), `CubeError`, `CubeIssue` — strict 1D/3D Adobe `.cube` parsing (`parse`, bounded `parse_3d`) and `O(1)` zero-alloc sampling |
+| `parse.bld` | `parse_hex`, `parse_rgb`, `parse_rgb_strict`, `parse_oklch`, `lookup_named` — zero-alloc `[u8]` CSS/SVG/OKLCH color parsing, plus `to_srgb_u8_f64` |
+| `color_tests.bld` | Hermetic unit tests (`tests` batch, `marks: [.Leaf]`) |
+| `parse_tests.bld` | Hermetic unit tests for `parse.bld` (including a `@budget(max_heap_allocs: 0)` check) |
 
 ## Quick example
 

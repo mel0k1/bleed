@@ -16,7 +16,7 @@ mkdir -p "$WORK/pkg" "$WORK/tools"
 cp -R "$ROOT/std" "$WORK/std"
 cp -R "$ROOT/pkg/abi" "$WORK/pkg/abi"
 cp -R "$ROOT/tools/blood-swift" "$WORK/tools/blood-swift"
-printf 'Workspace { members: ["std", "pkg/abi", "tools/blood-swift"] }\n' > "$WORK/workspace.blood"
+printf 'Workspace { members: ["std", "pkg/abi", "tools/blood-swift"] }\n' > "$WORK/workspace.bld"
 
 BLOOD=/path/to/blood
 (
@@ -33,7 +33,7 @@ A sealed std store (`blood build --std-store DIR`) can be passed later with
 
 ```
 schema.binding       you write: the Swift surface and wire roles (one fact per line)
-c_api.blood          you write: @export shims implementing the documented wire convention
+c_api.bld          you write: @export shims implementing the documented wire convention
 compiler header      compiler writes: blood build … --cdylib|--staticlib --emit-header
 blood_swift          checks every schema fact against that header, then emits:
   Sources/C<Module>/<Module>.h        the compiler header, byte for byte
@@ -82,7 +82,7 @@ byte-for-byte intact.
 
 ## Apple destination matrix
 
-One table (`src/apple.blood`) is the only place these facts live; the deriver, packager,
+One table (`src/apple.bld`) is the only place these facts live; the deriver, packager,
 Package.swift emitter and `targets` all read it. Only 64-bit arm64 user-space app families are
 listed; no arm64_32, arm64e, kernel or DriverKit target is accepted.
 
@@ -244,7 +244,7 @@ an `…Async` twin colliding with another function, handle members reserving `cl
 `raw`/`init`/`deinit`, error cases colliding with generated cases, and enum raw values outside the
 declared repr.
 
-## Wire convention (the c_api.blood side)
+## Wire convention (the c_api.bld side)
 
 - Fallible export: `int32_t symbol(inputs…, outputs…, uint8_t *err, size_t err_cap)`.
   `0` is success and a positive schema tag is failure; the err buffer holds a NUL-terminated UTF-8

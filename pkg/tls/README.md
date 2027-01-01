@@ -8,7 +8,7 @@ Sans-I/O TLS 1.3 and X.509 path validation in Blood.
 
 Caller supplies incoming bytes, verification time and 32 fresh random bytes per handshake.
 `step` consumes complete records from `rx` and appends outgoing records to `tx`. Pure Blood over
-`std`, with no foreign symbols or package C sources. `pkg/tls/package.blood` currently declares
+`std`, with no foreign symbols or package C sources. `pkg/tls/package.bld` currently declares
 `caps: [.Fs]` solely because `TrustStore.system()` requests `std.sys.TlsRoots` (which currently
 widens from `.Fs` because manifests have no dedicated `.TlsRoots` word; the manifest therefore
 permits `.Fs`, though no non-test function in `pkg/tls` requests `std.sys.Fs` or any other host
@@ -140,7 +140,7 @@ not `pkg/tls`-only):
   `tls-record-open` suite below), 2 negative
   controls (branch and address taint), and a fail-closed zero-`div`/`idiv` `objdump` gate on Linux
   `x86-64` (plus `udiv`/`sdiv` on `aarch64-unknown-linux-gnu` via `--arm64-div`, and
-  `// ctgrind:allow(...)` anchor resolution for `rsa_sign.blood`). Push and PR runs execute
+  `// ctgrind:allow(...)` anchor resolution for `rsa_sign.bld`). Push and PR runs execute
   `x86-64-v3` with `BLOOD_LTO=off` (`generic` and `thin`/`full` LTO are manual `workflow_dispatch`
   only); automated `generic` coverage and `BLOOD_LTO=thin`/`full` run in the release workflow's
   `x86-64-v3`/`generic` × `off`/`thin`/`full` matrix. `tools/ctgrind` does not latch `__blood_cpuid_*`,

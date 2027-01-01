@@ -14,19 +14,19 @@ public APIs of `pkg/crypto`, `pkg/mcp`, `pkg/mcp/client`, and `pkg/jsonrpc`.
   method/notification/header constants, SEP-3415 error codes (`-32023` through `-32027`),
   `is_stream_rejected`, `server_capability`, `client_capability`, `server_supports`, and
   `name_header_mappings`.
-- **Client helpers (`client.blood`, `codec.blood`):** `list_page`, `poll`, `open_stream`,
+- **Client helpers (`client.bld`, `codec.bld`):** `list_page`, `poll`, `open_stream`,
   `subscribe`, `unsubscribe`, plus `decode_list`, `decode_poll`, `decode_subscribe`, and
   `decode_notification`. For `x-mcp-header` annotations on `EventType.input_schema`, call
   `mcp.client.validate_mcp_headers` and `mcp.client.extract_mcp_headers` directly; per SEP-3415,
   Streamable HTTP clients MUST exclude event types whose `input_schema` fails
   `validate_mcp_headers` (non-HTTP transports may ignore the annotation).
-- **Server helpers (`server.blood`):** `Catalog` (validated with `std.BTreeSet<str>`),
+- **Server helpers (`server.bld`):** `Catalog` (validated with `std.BTreeSet<str>`),
   `parse_request` (returns `.None` for non-`events/*` methods for chaining), `reply_list`,
   `reply_poll`, `reply_subscribe`, `reply_unsubscribe`, `reply_stream_end`, and `emit_stream`
   (delegates to `mcp.Session.notify_call` so `Session.Config` outbound bounds apply automatically).
-- **Liveness and policy (`policy.blood`):** `StreamPolicy`, `HeartbeatTracker`,
+- **Liveness and policy (`policy.bld`):** `StreamPolicy`, `HeartbeatTracker`,
   `clamp_poll_interval`, and bounded FIFO `EventDeduper`.
-- **Webhooks (`webhook.blood`):** `validate_webhook_secret`, `is_valid_webhook_id`, `sign_webhook`,
+- **Webhooks (`webhook.bld`):** `validate_webhook_secret`, `is_valid_webhook_id`, `sign_webhook`,
   `WebhookHeaders`, `verify_webhook` (Standard Webhooks `v1,` HMAC-SHA256 with built-in timestamp
   freshness check before hashing, single-pass HMAC, at most 16 space-delimited tokens, and `v1a,`
   tolerance), `verify_webhook_timestamp`, `verify_challenge`,

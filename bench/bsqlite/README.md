@@ -67,10 +67,10 @@ Every run must pass all four checks before any timing table or `parity.ok: true`
 ## Native Blood benchmarks and profiling (`bench/bsqlite/native/`)
 
 `bench/bsqlite/native/` is a standalone Blood package (`bsqlite_bench`) kept out of the root
-`workspace.blood`. It seeds a deterministic 1,000-row, 100-group in-memory table
+`workspace.bld`. It seeds a deterministic 1,000-row, 100-group in-memory table
 `t(id INTEGER PRIMARY KEY, grp INTEGER, v INTEGER, tag TEXT)` (with `idx_t_grp ON t(grp, v)`)
 under `std.sys.MemFs` and exposes nine `pub fn bench_*(mut b: std.perf.Bencher) -> u64`
-benchmarks in `bench.blood`:
+benchmarks in `bench.bld`:
 
 - `bench_point_pk_select`
 - `bench_range_scan_1k`
@@ -85,7 +85,7 @@ benchmarks in `bench.blood`:
 This native harness is `bsqlite`-only (for profiling and relative `-O3` comparisons; it asserts
 non-empty results and calibration-independent checksums, while cross-engine digest parity against
 `libsqlite3` lives in `bench_v2` above). Use `blood-dev bench-bsqlite-native` to stage it alongside
-`std`, `pkg/bsqlite`, and `pkg/verify` without editing root `workspace.blood`. Wrapper flags
+`std`, `pkg/bsqlite`, and `pkg/verify` without editing root `workspace.bld`. Wrapper flags
 (`--repo`, `-o`/`--out`) must precede `--`; pass extra arguments forwarded to `blood` after `--`.
 Set `BLOOD` to choose the compiler path or command name (default `blood`; empty is treated as unset).
 The runner forces `BLOOD_STD_STORE=0` and `LC_ALL=C` and unsets `CDPATH` in the child environment.
@@ -97,7 +97,7 @@ stamped; remove any older unmarked non-empty directory created by the previous s
 that path).
 `profile` passes `--release` by default unless `--release`, `--prove`, `--profdata`, or `--static`
 is supplied (`build` likewise omits `--release` when `--dev` is supplied). Bare `--save`/`--compare`
-tags live under `STAGE_DIR/ws/.blood/` (so pass `STAGE_DIR` to persist tags); pass absolute paths
+tags live under `STAGE_DIR/ws/.bld/` (so pass `STAGE_DIR` to persist tags); pass absolute paths
 inside `--against CMD` or `--pgo` options.
 
 ```sh

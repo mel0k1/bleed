@@ -7,13 +7,13 @@ runners need a capability, `std.sys.Clock`, so the package declares `caps: [.Clo
 
 ## Files
 
-- `schedule.blood` — schedule AST and combinators
-- `driver.blood`, `run.blood` — epoch-stamped execution driver and runner helpers (`retry`,
+- `schedule.bld` — schedule AST and combinators
+- `driver.bld`, `run.bld` — epoch-stamped execution driver and runner helpers (`retry`,
   `retry_if`, `retry_with_hint`, `retry_with`, `retry_with_budget`, `repeat`, `repeat_while`);
   `retry_with_budget` charges budget tokens only for `Step.Continue` retries, never the terminal
   `Step.Done` failure
-- `budget.blood` — zero-allocation inline-atomic `RetryBudget` token bucket borrowed directly by `retry_with_budget`; wrap it in `Shared.new(budget)` when escaping ownership is needed
-- `cron.blood`, `cron/parse.blood`, `cron/search.blood`, `math.blood` — cron schedules and saturating nanosecond math
+- `budget.bld` — zero-allocation inline-atomic `RetryBudget` token bucket borrowed directly by `retry_with_budget`; wrap it in `Shared.new(budget)` when escaping ownership is needed
+- `cron.bld`, `cron/parse.bld`, `cron/search.bld`, `math.bld` — cron schedules and saturating nanosecond math
 
 ## Tests
 

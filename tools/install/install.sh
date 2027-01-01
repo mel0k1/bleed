@@ -1,7 +1,7 @@
 #!/bin/sh
 # POSIX installer for Blood compiler toolchains.
 #
-# Layout under $HOME/.blood (or --root DIR):
+# Layout under $HOME/.bld (or --root DIR):
 #   default -> toolchains/v<ver>
 #   bin/blood -> ../default/blood
 #   bin/blood-dev -> ../default/blood-dev   (when present in the archive)
@@ -35,7 +35,7 @@ usage() {
 usage: install.sh [options]
   --version VER      Install exact X.Y.Z version (or "latest"; default: BLOOD_VERSION or latest)
   --repo OWNER/REPO  GitHub release repository (default: BLOOD_TOOLCHAIN_REPO, BLOOD_RELEASE_REPO, or anomalyco/blood)
-  --root DIR         Toolchain root directory (default: BLOOD_HOME or $HOME/.blood; note: `blood` auto-dispatch reads $HOME/.blood)
+  --root DIR         Toolchain root directory (default: BLOOD_HOME or $HOME/.bld; note: `blood` auto-dispatch reads $HOME/.bld)
   --archive FILE     Install from a local .tar.gz archive instead of downloading (max 512 MiB)
   --checksums FILE   Local SHA256SUMS.txt to verify --archive against (max 1 MiB)
   --no-default       Install into toolchains/v<ver> without updating default/bin symlinks
@@ -414,7 +414,7 @@ main() {
 
   if [ -z "$root" ]; then
     [ -n "${HOME:-}" ] || die "HOME is unset; pass --root DIR"
-    root="$HOME/.blood"
+    root="$HOME/.bld"
   fi
   case "$root" in
     *'
@@ -673,9 +673,9 @@ main() {
     chmod 0755 "$stage_payload"
 
     # Serialize install.sh publication per version using an atomic POSIX mkdir lock.
-    # Uses a distinct .lock.d directory so it does not collide with manage.blood's
+    # Uses a distinct .lock.d directory so it does not collide with manage.bld's
     # persistent flock file at .install-<ver>.lock; this serializes install.sh
-    # instances only (not manage.blood), so the nested-mv recovery below cleans up
+    # instances only (not manage.bld), so the nested-mv recovery below cleans up
     # any concurrent publish race with `blood update` / `blood toolchain install`.
     want_lock="$root/toolchains/.install-$ver.lock.d"
     tries=0
@@ -758,7 +758,7 @@ main() {
         say "API diff: $target_dir/share/migrations/api-diff.txt"
       fi
       if [ "$set_default" -eq 1 ]; then
-        for mig in "$target_dir/share/migrations"/to-*.blood; do
+        for mig in "$target_dir/share/migrations"/to-*.bld; do
           if [ -f "$mig" ] && [ ! -L "$mig" ]; then
             say "Upgrading a project? Run 'BLOOD_TOOLCHAIN=local blood rewrite --to $ver' (see 'BLOOD_TOOLCHAIN=local blood guide upgrading')."
             break

@@ -1,4 +1,4 @@
-# Compiler bootstrap closure: std, compiler, and compiler/package.blood's
+# Compiler bootstrap closure: std, compiler, and compiler/package.bld's
 # transitive pkg/* dependencies. Keep std first, compiler second, and pkg/*
 # sorted; blood-dev kaizen verifies this matches the package manifests.
 std

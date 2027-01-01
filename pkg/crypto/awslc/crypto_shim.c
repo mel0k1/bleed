@@ -7,7 +7,7 @@
  *   and no `OSSL_LIB_CTX` / config-file loading.
  * - Clears the thread-local AWS-LC error queue (`ERR_clear_error()`) on entry and exit.
  * - Zeroizes temporary secret material and output buffers on error via `OPENSSL_cleanse`.
- * - Public API validation lives in `live.blood`; this file keeps matching C-ABI safety guards.
+ * - Public API validation lives in `live.bld`; this file keeps matching C-ABI safety guards.
  */
 
 #include <limits.h>

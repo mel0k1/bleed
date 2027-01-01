@@ -5,7 +5,7 @@
 	<key>name</key>
 	<string>Blood</string>
 	<key>scopeName</key>
-	<string>source.blood</string>
+	<string>source.bld</string>
 	<key>fileTypes</key>
 	<array>
 		<string>blood</string>
@@ -140,14 +140,14 @@
 			<key>match</key>
 			<string>\A#!.*</string>
 			<key>name</key>
-			<string>comment.line.number-sign.blood</string>
+			<string>comment.line.number-sign.bld</string>
 		</dict>
 		<key>doc-comment</key>
 		<dict>
 			<key>match</key>
 			<string>///.*</string>
 			<key>name</key>
-			<string>comment.line.documentation.blood</string>
+			<string>comment.line.documentation.bld</string>
 		</dict>
 		<key>line-comment</key>
 		<dict>
@@ -156,7 +156,7 @@
 			<key>match</key>
 			<string>//.*</string>
 			<key>name</key>
-			<string>comment.line.double-slash.blood</string>
+			<string>comment.line.double-slash.bld</string>
 		</dict>
 		<key>attribute</key>
 		<dict>
@@ -167,17 +167,17 @@
 				<key>1</key>
 				<dict>
 					<key>name</key>
-					<string>punctuation.definition.annotation.blood</string>
+					<string>punctuation.definition.annotation.bld</string>
 				</dict>
 				<key>2</key>
 				<dict>
 					<key>name</key>
-					<string>punctuation.definition.annotation.blood</string>
+					<string>punctuation.definition.annotation.bld</string>
 				</dict>
 				<key>3</key>
 				<dict>
 					<key>name</key>
-					<string>entity.name.attribute.blood</string>
+					<string>entity.name.attribute.bld</string>
 				</dict>
 			</dict>
 			<key>end</key>
@@ -190,7 +190,7 @@
 					<key>end</key>
 					<string>\)</string>
 					<key>name</key>
-					<string>meta.annotation.arguments.blood</string>
+					<string>meta.annotation.arguments.bld</string>
 					<key>patterns</key>
 					<array>
 						<dict>
@@ -228,18 +228,18 @@
 		<key>string-escape</key>
 		<dict>
 			<key>comment</key>
-			<string>Valid escapes per compiler/syntax/parse_string_scan.blood (`\$` is refused; write `$$`).</string>
+			<string>Valid escapes per compiler/syntax/parse_string_scan.bld (`\$` is refused; write `$$`).</string>
 			<key>match</key>
 			<string>\\(["'\\nrt0]|x[0-9a-fA-F]{2}|u\{\+?[0-9a-fA-F]+\})</string>
 			<key>name</key>
-			<string>constant.character.escape.blood</string>
+			<string>constant.character.escape.bld</string>
 		</dict>
 		<key>string-dollar</key>
 		<dict>
 			<key>match</key>
 			<string>\$\$</string>
 			<key>name</key>
-			<string>constant.character.escape.blood</string>
+			<string>constant.character.escape.bld</string>
 		</dict>
 		<key>raw-string</key>
 		<dict>
@@ -252,13 +252,13 @@
 				<key>1</key>
 				<dict>
 					<key>name</key>
-					<string>storage.type.string.blood</string>
+					<string>storage.type.string.bld</string>
 				</dict>
 			</dict>
 			<key>end</key>
 			<string>"\2</string>
 			<key>name</key>
-			<string>string.quoted.double.raw.blood</string>
+			<string>string.quoted.double.raw.bld</string>
 		</dict>
 		<key>block-string</key>
 		<dict>
@@ -269,7 +269,7 @@
 			<key>end</key>
 			<string>^[ \t]*"""(?!")</string>
 			<key>name</key>
-			<string>string.quoted.triple.blood</string>
+			<string>string.quoted.triple.bld</string>
 			<key>patterns</key>
 			<array>
 				<dict>
@@ -299,13 +299,13 @@
 				<key>1</key>
 				<dict>
 					<key>name</key>
-					<string>storage.type.string.blood</string>
+					<string>storage.type.string.bld</string>
 				</dict>
 			</dict>
 			<key>end</key>
 			<string>"</string>
 			<key>name</key>
-			<string>string.quoted.double.blood</string>
+			<string>string.quoted.double.bld</string>
 			<key>patterns</key>
 			<array>
 				<dict>
@@ -321,7 +321,7 @@
 			<key>end</key>
 			<string>"</string>
 			<key>name</key>
-			<string>string.quoted.double.blood</string>
+			<string>string.quoted.double.bld</string>
 			<key>patterns</key>
 			<array>
 				<dict>
@@ -347,7 +347,7 @@
 			<key>match</key>
 			<string>'(\\(?:["'\\nrt0]|x[0-9a-fA-F]{2}|u\{\+?[0-9a-fA-F]+\})|[^\\'\n\r])'</string>
 			<key>name</key>
-			<string>constant.character.blood</string>
+			<string>constant.character.bld</string>
 		</dict>
 		<key>raw-identifier</key>
 		<dict>
@@ -356,7 +356,7 @@
 			<key>match</key>
 			<string>\br#[A-Za-z_][A-Za-z0-9_]*</string>
 			<key>name</key>
-			<string>variable.other.blood</string>
+			<string>variable.other.bld</string>
 		</dict>
 		<key>brace-group</key>
 		<dict>
@@ -387,7 +387,7 @@
 				<key>0</key>
 				<dict>
 					<key>name</key>
-					<string>punctuation.section.embedded.begin.blood</string>
+					<string>punctuation.section.embedded.begin.bld</string>
 				</dict>
 			</dict>
 			<key>end</key>
@@ -397,11 +397,11 @@
 				<key>0</key>
 				<dict>
 					<key>name</key>
-					<string>punctuation.section.embedded.end.blood</string>
+					<string>punctuation.section.embedded.end.bld</string>
 				</dict>
 			</dict>
 			<key>name</key>
-			<string>meta.embedded.line.blood</string>
+			<string>meta.embedded.line.bld</string>
 			<key>patterns</key>
 			<array>
 				<dict>
@@ -419,7 +419,7 @@
 			<key>match</key>
 			<string>\$[A-Za-z_][A-Za-z0-9_]*</string>
 			<key>name</key>
-			<string>variable.interpolation.blood</string>
+			<string>variable.interpolation.bld</string>
 		</dict>
 		<key>hole</key>
 		<dict>
@@ -435,7 +435,7 @@
 					<key>match</key>
 					<string>\$\([A-Za-z_][A-Za-z0-9_]*\)</string>
 					<key>name</key>
-					<string>variable.interpolation.blood</string>
+					<string>variable.interpolation.bld</string>
 				</dict>
 				<dict>
 					<key>include</key>
@@ -448,14 +448,14 @@
 			<key>match</key>
 			<string>\b(fn|struct|enum|trait|impl|service|layer|bundle|type|test|prop|namespace)\b</string>
 			<key>name</key>
-			<string>storage.type.blood</string>
+			<string>storage.type.bld</string>
 		</dict>
 		<key>storage-modifier</key>
 		<dict>
 			<key>match</key>
 			<string>\b(pub|priv|mut|move|view|linear|shareable|extern|default|dyn)\b</string>
 			<key>name</key>
-			<string>storage.modifier.blood</string>
+			<string>storage.modifier.bld</string>
 		</dict>
 		<key>condition-head</key>
 		<dict>
@@ -468,12 +468,12 @@
 				<key>1</key>
 				<dict>
 					<key>name</key>
-					<string>keyword.control.blood</string>
+					<string>keyword.control.bld</string>
 				</dict>
 				<key>2</key>
 				<dict>
 					<key>name</key>
-					<string>keyword.other.blood</string>
+					<string>keyword.other.bld</string>
 				</dict>
 			</dict>
 			<key>end</key>
@@ -551,44 +551,44 @@
 			<key>match</key>
 			<string>\b(if|else|match|loop|while|for|in|continue|return|break|try|catch|defer|errdefer|provide)\b</string>
 			<key>name</key>
-			<string>keyword.control.blood</string>
+			<string>keyword.control.bld</string>
 		</dict>
 		<key>keyword-concurrency</key>
 		<dict>
 			<key>match</key>
 			<string>(?&lt;![.#$])\b(?:(scope)(?=\s*(?:\{|\(\s*max_concurrency\s*=))|(with_timeout)(?=\s*\()|(fork|all|race_ok|race)(?=\s*\{))</string>
 			<key>name</key>
-			<string>keyword.control.blood</string>
+			<string>keyword.control.bld</string>
 		</dict>
 		<key>keyword-other</key>
 		<dict>
 			<key>match</key>
 			<string>\b(let|const|requires|ensures|needs|fails|where|from|is|assert|fail|quote)\b</string>
 			<key>name</key>
-			<string>keyword.other.blood</string>
+			<string>keyword.other.bld</string>
 		</dict>
 		<key>constant-language</key>
 		<dict>
 			<key>match</key>
 			<string>\b(true|false)\b</string>
 			<key>name</key>
-			<string>constant.language.blood</string>
+			<string>constant.language.bld</string>
 		</dict>
 		<key>self</key>
 		<dict>
 			<key>match</key>
 			<string>\b(self|Self)\b</string>
 			<key>name</key>
-			<string>variable.language.blood</string>
+			<string>variable.language.bld</string>
 		</dict>
 		<key>number</key>
 		<dict>
 			<key>comment</key>
-			<string>Hex (0x/0X), octal (0o/0O), binary (0b/0B), and decimal literals matching blood.codec.integer_radix and compiler/syntax/parse_lex.blood (f16 literal suffix is refused).</string>
+			<string>Hex (0x/0X), octal (0o/0O), binary (0b/0B), and decimal literals matching blood.codec.integer_radix and compiler/syntax/parse_lex.bld (f16 literal suffix is refused).</string>
 			<key>match</key>
 			<string>\b0[xX][0-9a-fA-F](?:[0-9a-fA-F_]*[0-9a-fA-F])?(?:u8|u16|u32|u64|i8|i16|i32|i64)?\b|\b0[oO][0-7](?:[0-7_]*[0-7])?(?:u8|u16|u32|u64|i8|i16|i32|i64)?\b|\b0[bB][01](?:[01_]*[01])?(?:u8|u16|u32|u64|i8|i16|i32|i64)?\b|\b[0-9](?:[0-9_]*[0-9])?(?:\.[0-9](?:[0-9_]*[0-9])?)?(?:[eE][+-]?[0-9](?:[0-9_]*[0-9])?)?_?(?:f32|f64)\b|\b[0-9](?:[0-9_]*[0-9])?(?:\.[0-9](?:[0-9_]*[0-9])?(?:[eE][+-]?[0-9](?:[0-9_]*[0-9])?)?|[eE][+-]?[0-9](?:[0-9_]*[0-9])?|u8|u16|u32|u64|i8|i16|i32|i64)?\b</string>
 			<key>name</key>
-			<string>constant.numeric.blood</string>
+			<string>constant.numeric.bld</string>
 		</dict>
 		<key>scalar-type</key>
 		<dict>
@@ -597,7 +597,7 @@
 			<key>match</key>
 			<string>(?&lt;!\.)\b(bool|str|u8|u16|u32|u64|i8|i16|i32|i64|f16|f32|f64)\b|\b(simd|buf)(?=\s*&lt;)</string>
 			<key>name</key>
-			<string>support.type.primitive.blood</string>
+			<string>support.type.primitive.bld</string>
 		</dict>
 		<key>function-call</key>
 		<dict>
@@ -608,7 +608,7 @@
 				<key>1</key>
 				<dict>
 					<key>name</key>
-					<string>entity.name.function.blood</string>
+					<string>entity.name.function.bld</string>
 				</dict>
 			</dict>
 		</dict>
@@ -617,21 +617,21 @@
 			<key>match</key>
 			<string>\.[A-Z][A-Za-z0-9_]*</string>
 			<key>name</key>
-			<string>variable.other.enummember.blood</string>
+			<string>variable.other.enummember.bld</string>
 		</dict>
 		<key>type-name</key>
 		<dict>
 			<key>match</key>
 			<string>\b[A-Z][A-Za-z0-9_]*\b</string>
 			<key>name</key>
-			<string>entity.name.type.blood</string>
+			<string>entity.name.type.bld</string>
 		</dict>
 		<key>operator</key>
 		<dict>
 			<key>match</key>
 			<string>-&gt;|=&gt;|==|!=|&lt;=|&gt;=|&lt;&lt;=|&gt;&gt;=|&lt;&lt;|&gt;&gt;|&amp;&amp;|\|\||\?\?|\.\.=|\.\.\.|\.\.|[+\-*/%&amp;|^]=|[+\-*/%&amp;|^!~=&lt;&gt;.?]</string>
 			<key>name</key>
-			<string>keyword.operator.blood</string>
+			<string>keyword.operator.bld</string>
 		</dict>
 	</dict>
 </dict>

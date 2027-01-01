@@ -6,16 +6,16 @@ Zero bespoke cryptography and zero `std.Unsafe` in Blood code: TLS 1.3 handshake
 
 ## Layered architecture
 
-1. **Pure RFC 9000 wire primitives (`varint.blood`, `packet.blood`, `types.blood`, no capabilities):**
+1. **Pure RFC 9000 wire primitives (`varint.bld`, `packet.bld`, `types.bld`, no capabilities):**
    - `encode_varint` / `decode_varint` / `varint_len` (RFC 9000 §16, shared directly with HTTP/3 RFC 9114 framing and QPACK).
    - `parse_packet_header` (RFC 9000 §17 long/short header parser with RFC 9287 `fixed_bit` preservation for DCID routing and Version Negotiation).
    - `StreamId` (62-bit validated ID with RFC 9000 §2.1 initiator/direction helpers), `ConnectionId` (0..=20 bytes), `TransportConfig`, `ClientConfig`, `ServerConfig`, `Error`, `Event`, and RFC 9000 §20.1 transport error constants.
-2. **Capability-free sans-I/O engine (`conn.blood`, `needs { quic.Native }` only):**
+2. **Capability-free sans-I/O engine (`conn.bld`, `needs { quic.Native }` only):**
    - Linear `ClientTlsCtx`, `ServerTlsCtx`, and `Connection` handles with zero sockets or clocks.
    - `read_packet`, `write_packet`, `write_packets_batch`, `next_expiry_ns`, `handle_expiry`, `close`, `initiate_key_update`, `write_version_negotiation`.
    - Full stream API: `open_bidi_stream`, `open_uni_stream`, `stream_write`, `stream_finish`, `stream_read`, `stream_reset` (`RESET_STREAM`), `stream_stop_sending` (`STOP_SENDING`), `stream_state`, automatic `MAX_STREAMS` replenishment once a closed remote stream is drained, discarded, or reset by the peer, and coalesced FIFO `next_event`.
    - Unreliable datagrams (RFC 9221): `send_datagram`, `recv_datagram`, `max_datagram_size`.
-3. **Live UDP endpoints (`endpoint.blood`, `needs { quic.Native, std.sys.Net, std.sys.Clock, std.sys.Poll }`):**
+3. **Live UDP endpoints (`endpoint.bld`, `needs { quic.Native, std.sys.Net, std.sys.Clock, std.sys.Poll }`):**
    - Linear `Client` (`Client.connect`, `stream_write_all`, `stream_read_to_end`, `drive_once`, `flush`, `close`) and multi-connection `Server` (`Server.bind`, DCID demultiplexing across IPv4/IPv6, automatic `< 1200B` Initial filtering, automatic Version Negotiation, `drive_once`, `flush_all`, `close`).
    - Uses batched UDP syscalls (`sendmsg_x` / `recvmsg_x` on macOS, `sendmmsg` / `recvmmsg` on Linux) when backed by `std.sys.Net.Live` with standard MTU (`<= 2048B`), falling back transparently to `std.sys.Net.send_to` / `recv_from` on non-native layers or jumbo payloads.
 
@@ -43,7 +43,7 @@ Zero bespoke cryptography and zero `std.Unsafe` in Blood code: TLS 1.3 handshake
 
 ## Native dependency setup
 
-`pkg/quic/package.blood` compiles `quic_shim.c` (`-std=c11 -Wall -Wextra -O2`) and links:
+`pkg/quic/package.bld` compiles `quic_shim.c` (`-std=c11 -Wall -Wextra -O2`) and links:
 
 - `libngtcp2` (`>= 1.16`, tested on `1.25.0`)
 - `libngtcp2_crypto_ossl`
@@ -61,7 +61,7 @@ BLOOD_JOBS=2 blood --db /tmp/blood-quic-db test --release pkg/quic/
 
 ## Trust boundaries & limitations
 
-- **Trusted native FFI (`allow_ffi: true`):** `quic_shim.c`, `libngtcp2`, `libngtcp2_crypto_ossl`, and OpenSSL run as native C code with host process privileges; Blood does not sandbox foreign C libraries. `package.blood` explicitly enumerates all 36 `blood_quic_*` symbols (no wildcards), all `Native` extern ops are `priv`, and Blood code uses zero `std.Unsafe`.
+- **Trusted native FFI (`allow_ffi: true`):** `quic_shim.c`, `libngtcp2`, `libngtcp2_crypto_ossl`, and OpenSSL run as native C code with host process privileges; Blood does not sandbox foreign C libraries. `package.bld` explicitly enumerates all 36 `blood_quic_*` symbols (no wildcards), all `Native` extern ops are `priv`, and Blood code uses zero `std.Unsafe`.
 - **Safe defaults:** `ClientConfig.verify` defaults to `VerifyMode.VerifyPeer` and refuses empty `server_name`. `VerifyMode.InsecureSkipVerify` is an explicit opt-in for local test harnesses only. `ServerConfig.max_connections` defaults to `1024` (must be `>= 1`), `Server` advertises `disable_active_migration`, and unread server events drop oldest once `65_536` are queued.
 - **Current scope & limitations:**
   - Targets QUIC v1 (`0x00000001`) over macOS and Linux (Windows `Link` block and Wasm are not supported).

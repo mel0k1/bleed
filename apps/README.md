@@ -3,7 +3,7 @@
 Command-line tools and workspace utilities written in Blood.
 
 Build any app from the repository root with `blood build <entry> -o <name>` (see each app's
-`package.blood` for its entry point, or its `README.md` for usage).
+`package.bld` for its entry point, or its `README.md` for usage).
 
 | App | What it is |
 |---|---|
@@ -24,7 +24,7 @@ Build any app from the repository root with `blood build <entry> -o <name>` (see
 | [`blood-tools`](blood-tools/) | Adoption switcher for the Blood CLI suite |
 | [`bmd`](bmd/) | Markdown renderer for terminal ANSI or semantic HTML5 |
 | [`bpm`](bpm/) | Process list viewer |
-| [`bproto`](bproto/) | Protobuf v3 schema binding generator (`.pb.blood`) |
+| [`bproto`](bproto/) | Protobuf v3 schema binding generator (`.pb.bld`) |
 | [`bsed`](bsed/) | POSIX and GNU `sed` stream editor |
 | [`bsort`](bsort/) | C-locale text and binary record sorter |
 | [`bsqlite`](bsqlite/) | SQL script runner for SQLite `.db` files (with `-wal`) |

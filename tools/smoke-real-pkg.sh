@@ -73,7 +73,7 @@ case $min_passed in '' | *[!0-9]*) die "--min-passed must be a number: $min_pass
 blood=$1
 pkg_src=$2
 [ -f "$blood" ] && [ -x "$blood" ] || die "not an executable: $blood"
-[ -f "$pkg_src/package.blood" ] || die "no package.blood in $pkg_src"
+[ -f "$pkg_src/package.bld" ] || die "no package.bld in $pkg_src"
 blood=$(CDPATH='' cd "$(dirname "$blood")" && pwd)/$(basename "$blood") || die "cannot resolve $blood"
 
 if [ "$(uname -s)" = Darwin ]; then

@@ -2,7 +2,7 @@
 
 Pass a short name or an LLVM triple to `--target` on `blood build`, `blood run` or `blood profile`.
 The compiler reads every target from `TARGET_PROFILES` in
-[`compiler/codegen/target_profile.blood`](../compiler/codegen/target_profile.blood).
+[`compiler/codegen/target_profile.bld`](../compiler/codegen/target_profile.bld).
 
 ## Supported targets
 

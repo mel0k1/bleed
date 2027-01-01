@@ -23,7 +23,7 @@ blood load --stage-only .
 
    ```sh
    blood test --list std.bytes.next_line            # the tests that reach a definition
-   blood test -k 'name' path/to/file_tests.blood
+   blood test -k 'name' path/to/file_tests.bld
    ```
 
 2. Run `blood check PATH` and `blood lint PATH` on what you changed. `blood lint --fix --dry-run`
@@ -40,7 +40,7 @@ blood load --stage-only .
 | You changed | Run |
 |---|---|
 | The body of one definition | `check FILE`, then `test FILE` |
-| A whole area, or you added a test file | `check FILE`, then `test compiler/AREA/*_tests.blood` |
+| A whole area, or you added a test file | `check FILE`, then `test compiler/AREA/*_tests.bld` |
 | A type or ownership rule | `check` on the smallest example, then that area's tests |
 | A program | `build ENTRY -o OUT`, then run it |
 
@@ -127,8 +127,8 @@ the checkout).
 `BLOOD_PKG_CACHE` overrides, and rebuildable caches in the active store. `--max-gb 0` clears all
 eligible entries; `--dry-run` only reports.
 
-To clear a store now, delete its `<key>/` folder (or `v1/ws/`); `rm -rf .blood` no longer does it,
-and old `.blood/store*` folders are unused. List stores on Linux/macOS:
+To clear a store now, delete its `<key>/` folder (or `v1/ws/`); `rm -rf .bld` no longer does it,
+and old `.bld/store*` folders are unused. List stores on Linux/macOS:
 
 ```sh
 grep -oH '"physical_path":"[^"]*"' ~/.cache/blood/v1/ws/*/origin

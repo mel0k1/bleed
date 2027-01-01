@@ -4,9 +4,9 @@ Generic, bounded, linear-safe resource pools (`Pool` and `KeyedPool`) with LIFO 
 
 ## Files
 
-- `pool.blood` — single-key `Pool`
-- `keyed.blood` — multi-key `KeyedPool`
-- `types.blood` — shared configuration and ticket types
+- `pool.bld` — single-key `Pool`
+- `keyed.bld` — multi-key `KeyedPool`
+- `types.bld` — shared configuration and ticket types
 
 ## Tests
 

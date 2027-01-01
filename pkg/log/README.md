@@ -16,10 +16,10 @@ The optional async-batched OTLP/HTTP exporter (Protobuf for logs and metrics; Pr
 
 ## Files
 
-- `record.blood`, `format.blood` — structured log records and formatting
-- `ring.blood`, `stderr.blood`, `file.blood` — in-memory ring, stderr, and JSONL file sinks
-- `filter.blood`, `with.blood` — filtering and contextual field combinators
-- `span.blood` - active-span tracking and process-unique span/trace ID generation
+- `record.bld`, `format.bld` — structured log records and formatting
+- `ring.bld`, `stderr.bld`, `file.bld` — in-memory ring, stderr, and JSONL file sinks
+- `filter.bld`, `with.bld` — filtering and contextual field combinators
+- `span.bld` - active-span tracking and process-unique span/trace ID generation
 
 ## Tests
 

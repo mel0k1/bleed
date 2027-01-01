@@ -4,7 +4,7 @@ Whole-cell integer retained-frame TUI toolkit (`tui`, `tui.kit`, and low-level `
 
 ## First program
 
-In a project (`blood new app` makes one), run `blood pkg add tui`. It changes nothing yet, and prints what you need to approve: paste the `Dep { ... }` into a `deps` list and the `Grant { ... }` into a `grants` list in `package.blood` (in a workspace, `grants` go in `workspace.blood`). Add `ffi: Ffi {}` too, because `main` talks to the terminal through C calls. Then run `blood pkg lock`. The manifest now looks like this:
+In a project (`blood new app` makes one), run `blood pkg add tui`. It changes nothing yet, and prints what you need to approve: paste the `Dep { ... }` into a `deps` list and the `Grant { ... }` into a `grants` list in `package.bld` (in a workspace, `grants` go in `workspace.bld`). Add `ffi: Ffi {}` too, because `main` talks to the terminal through C calls. Then run `blood pkg lock`. The manifest now looks like this:
 
 ```blood
 Package {
@@ -17,7 +17,7 @@ Package {
 }
 ```
 
-This `main.blood` is a counter with one button. Start it with `blood run`, in a terminal on macOS or Linux:
+This `main.bld` is a counter with one button. Start it with `blood run`, in a terminal on macOS or Linux:
 
 ```blood
 namespace app
@@ -87,30 +87,30 @@ test "the button adds one" {
 
 ## Key files
 
-- `color.blood`, `id.blood` — `to_term_style` (over `ui.tokens.PackedColor`) and SplitMix64 hierarchical `Id` (`NO_ID`, `ROOT_ID`)
-- `style.blood`, `theme.blood` — typed whole-cell `Sizing`, `Align`, `Justify`, `Anchor`, `Axis`, `Border`, `Insets`, `Style`, `Box`, `Scroll`, `Overlay`, leaf `*Options`, and pre-resolved non-`Copy` `Theme` (`InkPen`)
-- `view.blood`, `leaves.blood` — declarative `View<Msg>` builder with `defer`-scoped trailing-brace containers (transparent unkeyed `box`, `row`, `col`, explicit `box_keyed`, `row_keyed`, `col_keyed`, `scroll`, `overlay`, `rich`, `keyed`, `indexed`, `with_theme`), flat labeled options with full domain field names (`width`, `height`, `foreground`, `background`, `padding`, `border_color`), linear `Group`/`IdScope`, `RichGroup`, and `()`-returning leaves (including `canvas` and `input_box`; read `v.last_id()` when needed)
-- `canvas.blood` - public visible-rect queries and clipped canvas paint helpers
-- `runtime.blood` — headless and hosted `Runtime<Msg>`, getters/setters, and retained-frame query helpers
-- `commands.blood` — `KeyChord` matching and command-palette fuzzy filtering
-- `input.blood` — `ui.doc`-backed `TextInputState`, `TextInputOptions`, `text_input`, and `text_input_themed`
-- `vlist.blood` — Fenwick-tree virtualized variable-height list (`VList`, `Seek`, `VisibleRange`)
-- `harness.blood` — headless test driver (`TestApp<Msg>`) and layout/frame/focus audits
+- `color.bld`, `id.bld` — `to_term_style` (over `ui.tokens.PackedColor`) and SplitMix64 hierarchical `Id` (`NO_ID`, `ROOT_ID`)
+- `style.bld`, `theme.bld` — typed whole-cell `Sizing`, `Align`, `Justify`, `Anchor`, `Axis`, `Border`, `Insets`, `Style`, `Box`, `Scroll`, `Overlay`, leaf `*Options`, and pre-resolved non-`Copy` `Theme` (`InkPen`)
+- `view.bld`, `leaves.bld` — declarative `View<Msg>` builder with `defer`-scoped trailing-brace containers (transparent unkeyed `box`, `row`, `col`, explicit `box_keyed`, `row_keyed`, `col_keyed`, `scroll`, `overlay`, `rich`, `keyed`, `indexed`, `with_theme`), flat labeled options with full domain field names (`width`, `height`, `foreground`, `background`, `padding`, `border_color`), linear `Group`/`IdScope`, `RichGroup`, and `()`-returning leaves (including `canvas` and `input_box`; read `v.last_id()` when needed)
+- `canvas.bld` - public visible-rect queries and clipped canvas paint helpers
+- `runtime.bld` — headless and hosted `Runtime<Msg>`, getters/setters, and retained-frame query helpers
+- `commands.bld` — `KeyChord` matching and command-palette fuzzy filtering
+- `input.bld` — `ui.doc`-backed `TextInputState`, `TextInputOptions`, `text_input`, and `text_input_themed`
+- `vlist.bld` — Fenwick-tree virtualized variable-height list (`VList`, `Seek`, `VisibleRange`)
+- `harness.bld` — headless test driver (`TestApp<Msg>`) and layout/frame/focus audits
 - `kit/` (`namespace tui.kit`) — reusable themed widgets:
-  - `chrome.blood` — `KeyHint`, `TabItem`, `panel`, `card`, `status_bar`, `key_hints`, `tabs`
-  - `dialog.blood` — `ConfirmOptions` (`modal` takes `tui.Overlay` directly), `modal`, `confirm_dialog`
-  - `feedback.blood` — `ToastKind`, `SpinnerStyle`, `spinner_glyph`, `toast`
-  - `table.blood` — `TableCol`, `TableSort`, `TableState`, width resolution, `table_header`, `table_row`, `table_cell`
+  - `chrome.bld` — `KeyHint`, `TabItem`, `panel`, `card`, `status_bar`, `key_hints`, `tabs`
+  - `dialog.bld` — `ConfirmOptions` (`modal` takes `tui.Overlay` directly), `modal`, `confirm_dialog`
+  - `feedback.bld` — `ToastKind`, `SpinnerStyle`, `spinner_glyph`, `toast`
+  - `table.bld` — `TableCol`, `TableSort`, `TableState`, width resolution, `table_header`, `table_row`, `table_cell`
 - `engine/` (`namespace tui.engine`, plus `namespace tui` `Runtime` host/settle methods):
-  - `packed.blood`, `slab.blood` — 16-byte packed `TuiStyle`, SoA `Decl` (`aux_color`, `slot`, `pad_sides`), `Laid`, `NodeKind`, `RichSpan`, `Hit`, and slot tables
-  - `metrics.blood`, `measure.blood`, `flex.blood`, `place.blood`, `hit.blood` — whole-cell integer layout and overlay-aware hit testing
-  - `scratch.blood`, `text.blood`, `widgets.blood`, `raster.blood`, `surface.blood` -
+  - `packed.bld`, `slab.bld` — 16-byte packed `TuiStyle`, SoA `Decl` (`aux_color`, `slot`, `pad_sides`), `Laid`, `NodeKind`, `RichSpan`, `Hit`, and slot tables
+  - `metrics.bld`, `measure.bld`, `flex.bld`, `place.bld`, `hit.bld` — whole-cell integer layout and overlay-aware hit testing
+  - `scratch.bld`, `text.bld`, `widgets.bld`, `raster.bld`, `surface.bld` -
     `terminal.Grid` rasterizer (allocation-free on warm frames with reused `PaintScratch`)
-  - `focus.blood` — `FocusState`, traversal, collapsed-focus sync, and overlay focus traps
-  - `host.blood` — terminal host open, flush state machine, rx decode, and resize/ground probes
-  - `settle.blood` — focus/hover settlement, render loop, canvas layering, event routing, and `run`
+  - `focus.bld` — `FocusState`, traversal, collapsed-focus sync, and overlay focus traps
+  - `host.bld` — terminal host open, flush state machine, rx decode, and resize/ground probes
+  - `settle.bld` — focus/hover settlement, render loop, canvas layering, event routing, and `run`
 - [`INTERFACE.md`](INTERFACE.md) — package interface contract
-- `*_tests.blood` — package test suites
+- `*_tests.bld` — package test suites
 
 ## Conventions & caveats
 

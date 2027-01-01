@@ -13,12 +13,12 @@ and `blood --json load .` (plus pre-lint `lint` and `build` load/check diagnosti
 or `fix` fields. Query-engine host refusals (workspace discovery or manifest failures) return
 `route: "query-v2"`, `ok: false`, `error: "workspace_refused"`, and `message` (exit 1, no
 `diagnostics`). Earlier refusals exit 2 without `route`: outside a project under default store
-selection (`--db` absent and `$BLOOD_DB` unset or empty; an existing `.blood/` is ignored),
+selection (`--db` absent and `$BLOOD_DB` unset or empty; an existing `.bld/` is ignored),
 store-opening verbs except `load` and standalone `--profdata` profiles emit
 `{"ok":false,"error":"no_project","message":"..."}`. The same shape reports `no_store` (a
 read-only command such as `--read-only-store` with no workspace store slot) and workspace-store errors
 `cache_inside_checkout`, `invalid_slot`, `invalid_lock_name`, `not_a_dir`, `unusable_cache`, `cache_io`, and `symlinked_store` (pass the target path with `--db DIR`).
-Past that, `blood --json build` without `ENTRY` reads the nearest `package.blood` and returns
+Past that, `blood --json build` without `ENTRY` reads the nearest `package.bld` and returns
 `{"ok":false,"error":"..."}` if it is missing, unreadable, malformed, or lacks `entry:`;
 `blood --json load` requires a directory. CLI parse errors and
 retired-verb refusals (such as omitting `DIR` on `load`, `{"ok":false,"error":"missing_operand","message":"load requires DIR","verb":"load"}`)
@@ -45,7 +45,7 @@ Common diagnostics and CLI refusals:
 | `unsupported closure` (TTY frame/LSP: `unsupported:closure`) | ``unsupported closure: a closure or function can be stored or returned only as a `fn(T) -> R` ..`` | write that type if it captures nothing (`let f: fn(u64) -> u64 = { x => x + 1 }`); pass one that captures straight to a call whose parameter is `T -> R` |
 | `syntax_error` | ``trailing brace closure cannot be written unparenthesized in a condition`` (or ``in a `for` header``, ``in a `match` header``) | parenthesize the callback or call in `if`, `while`, `for`, and `match` headers: `if f({ x => ... }) { ... }` or `if (f { x => ... }) { ... }`; for a zero-arg trailing brace closure write `retry() { ... }` or `retry { => ... }` so `{ ... }` is not parsed as a struct literal or block |
 | `infinite_loop_without_type` | an `infinite loop without type` refusal | give the `loop` a `break` or a `return` path |
-| `moved_read_param` | `[access] rejected ... at file.blood:<line>:<col>` with a real span | a read parameter cannot be stored, returned, or passed as an owned value: `move` the parameter or copy the value, and see `references/language.md` |
+| `moved_read_param` | `[access] rejected ... at file.bld:<line>:<col>` with a real span | a read parameter cannot be stored, returned, or passed as an owned value: `move` the parameter or copy the value, and see `references/language.md` |
 | `region_escape_return` | a `[T]` slice or `buf` view outlived its `provide { std.mem.Arena } { .. }` | build the value inside the block, or return an owned copy |
 
 A file with a syntax error stops at the first refusal (one diagnostic per typo, with an unclosed
@@ -75,7 +75,7 @@ initializer failed keeps its declared type, and `[lower] unsupported construct: 
 - `assertion_failed`: an `assert` was false. Production assertions trap without a test service;
   test diagnostics can include the operands.
 - `empty_read`, `use_after_free`, `double_free`, `change_under_view`: ownership trap names in
-  `compiler/bir/types.blood` (in the Blood compiler repo; a read of storage never written, a use after release, a second
+  `compiler/bir/types.bld` (in the Blood compiler repo; a read of storage never written, a use after release, a second
   release, and a view used after a conflicting write or move). The checker rejects an escaping arena allocation before execution
   (`region_escape_return`).
 - `step_budget_exceeded`, `heap_budget_exceeded` and `buffer_copy_budget_exceeded` enforce
@@ -133,8 +133,8 @@ Other ownership and clone traps:
 - **Distinguish `.get()` and `.append()` receivers:** `std.buf.get<T>(b, i) -> T` borrows and traps
   `bounds_check` (no clone, no failure); `std.Vec.get<T: std.Clone>(v, i) -> T fails { std.NotFound }`
   clones on a hit (prefer `v.get_view(i)` -> `Option<view T>`). `std.json.Value.get(v, key)` and
-  `Value.at(v, i)` (`-> std.json.Value fails { NotFound }`, in `std/json/dom.blood`) also
-  clone on a hit; prefer `Value.get_view(v, key)` / `Value.at_view(v, i)` (`-> Option<view Value>`, in `std/json/value.blood`). `http.ClientHeaders.get(h, name) -> Option<str>` returns
+  `Value.at(v, i)` (`-> std.json.Value fails { NotFound }`, in `std/json/dom.bld`) also
+  clone on a hit; prefer `Value.get_view(v, key)` / `Value.at_view(v, i)` (`-> Option<view Value>`, in `std/json/value.bld`). `http.ClientHeaders.get(h, name) -> Option<str>` returns
   the first ASCII case-insensitive name match, decoded as UTF-8 (`None` if absent or that first value is invalid UTF-8 — never skips to a later value; `get_bytes` returns
   raw octets). Non-`Vec` `.append` methods such as `http.ClientHeaders.append(mut h, name, value)
   fails { InvalidHeader }` are not `Vec.append_cloned` — do not rewrite them to `append_move`.
@@ -153,7 +153,7 @@ Other ownership and clone traps:
   `.view_of()` slice or passing it across calls so the borrow stays tied to a live binding.
 - **Keep `: view str` on string-slice `let` bindings:** write `let tail: view str = s[a..b]` (or
   `s[a..]`) rather than dropping the annotation to `let tail = s[a..b]`. `byte_slice_with`
-  (`compiler/check/expr/coerce.blood`) emits a zero-alloc borrowed view slice only when the expected
+  (`compiler/check/expr/coerce.bld`) emits a zero-alloc borrowed view slice only when the expected
   type is `view str`; without it, synthesis yields an owned `str` (via `str_slice_v2`, which can allocate on
   the heap for slices `> 23` bytes whenever ownership cannot prove it slices a borrowed/static source and is strictly view-only). Helpers already returning `view str` (such as `.trim_view()`)
   do not need the annotation.
@@ -181,14 +181,14 @@ Other ownership and clone traps:
 - **Slicing large `const` arrays:** eligible read-only slices (and index reads) of baked `const`
   fixed arrays with no interior mutability, module `const` trap, mutation, whole move/read, or
   lending slot/ownership annotation read directly from `.rodata` via a GEP with no `alloca` or
-  stack copy (`staged_const_slot_use` in `compiler/codegen/module.blood`, `plan_staged_consts` in `compiler/llvm/body/places.blood`, and the
+  stack copy (`staged_const_slot_use` in `compiler/codegen/module.bld`, `plan_staged_consts` in `compiler/llvm/body/places.bld`, and the
   `plan_staged_consts` and read-only/writable const-array slice tests in
-  `compiler/llvm/llvm_const_index_tests.blood` in the Blood compiler repo,
+  `compiler/llvm/llvm_const_index_tests.bld` in the Blood compiler repo,
   verified on 4 KiB arrays and nested slices). A stack copy is still kept for writable slices,
   unbaked arrays, or trap cases (and mutated, interior-mutable, moved, or lending slots).
 - **`for x in vec` inside `defer { ... }`:** can trigger `aliased_loop_source` (`cannot mutate …
   while iterating over it`) when the enclosing scope mutates `vec` (e.g. `.push(...)`), because
-  `check_loop_sources` tracks one `LoopSource` local (in `compiler/own/check/loops.blood` in the
+  `check_loop_sources` tracks one `LoopSource` local (in `compiler/own/check/loops.bld` in the
   Blood compiler repo). Use an index loop `for i in 0u64..vec.len()` or drain with
   `while (try vec.pop()).ok() is .Some(x)` (`Vec.pop` returns `T fails { std.NotFound }`, not
   `Option<T>`).
@@ -223,11 +223,11 @@ Other ownership and clone traps:
   `view_escapes` / `moved_read_param`, and plain `T` (not `view T`) has no `.to_owned()`. Call `Vec.get_cloned(i)` and
   destructure the owned value (`.Some((_, v)) => .Some(v)`), or index directly after a bounds check
   (`nodes[id].on[i].1.clone()`).
-- **Single-file scripts:** `blood run scripts/s.blood -- args` runs in an isolated `std`-only
+- **Single-file scripts:** `blood run scripts/s.bld -- args` runs in an isolated `std`-only
   workspace (`std` needs `std-store`, no `pkg/` deps; `check`/`test` are not script mode). Inside a
   package root without `src:`, `blood check` also loads it, so an un-namespaced `pub fn main()`
   hits `duplicate_definition`; add a `namespace`, list it in `unloaded`, or give the folder its own
-  `package.blood` (run `blood run pkg.scripts.s.main` if it needs package deps).
+  `package.bld` (run `blood run pkg.scripts.s.main` if it needs package deps).
 - **`blood pkg info` before `pkg add`:** `pkg info` only inspects packages already in
   `package.lock` or the workspace (`not found` does not mean absent from Blood). Discover with
   `blood pkg search <kw>` (offline) and preview with `blood pkg add <name> --dry-run`.

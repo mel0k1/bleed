@@ -84,8 +84,8 @@ rt_args() {
     root=$(CDPATH= cd "$(dirname "$0")/.." && pwd) || die "cannot locate the repository root"
     cd "$root" || die "cannot enter $root"
 
-    pkg=apps/$app/package.blood
-    [ -f "$pkg" ] || die "no such app: $pkg (apps/<app>/package.blood is the app's manifest)"
+    pkg=apps/$app/package.bld
+    [ -f "$pkg" ] || die "no such app: $pkg (apps/<app>/package.bld is the app's manifest)"
     [ -f tools/build-bdev.sh ] || die "tools/build-bdev.sh is missing"
     sh tools/build-bdev.sh --check "$root" || die "bdev workspace member check failed"
     [ -f tools/release-readme.sh ] || die "tools/release-readme.sh is missing"

@@ -7,7 +7,7 @@
 # builders depend on:
 #
 #   about  the one-line description is the public `about` column of tools/win-release-targets.tsv,
-#          never a `///` doc comment scraped from apps/<tool>/package.blood (bdu's own line
+#          never a `///` doc comment scraped from apps/<tool>/package.bld (bdu's own line
 #          names the internal `apps/bdu/` path); a tool with no row gets the clean fallback
 #   sums   the verify line hashes the archive and names the tool's Anomaly Releases manifest for
 #          the channel the tarball is built for (--channel dev or stable, default stable), the one
@@ -121,15 +121,15 @@ else
 fi
 
 # --- the manifest scrape control --------------------------------------------------------------
-if [ ! -r "$root/apps/bdu/package.blood" ]; then
-    skip "apps/bdu/package.blood is absent in this sparse checkout (scrape control skipped)"
-elif grep -qF 'apps/bdu/' "$root/apps/bdu/package.blood"; then
+if [ ! -r "$root/apps/bdu/package.bld" ]; then
+    skip "apps/bdu/package.bld is absent in this sparse checkout (scrape control skipped)"
+elif grep -qF 'apps/bdu/' "$root/apps/bdu/package.bld"; then
     sh "$readme" linux bdu 0.1.0 bdu-0.1.0-linux-x64.tar.gz "$note" \
         >"$work/bdu.md" 2>"$work/bdu.err"
     if grep -q 'apps/' "$work/bdu.md" || grep -q '///' "$work/bdu.md"; then
         bad "bdu README leaked an app's internal doc comment"
     else
-        pass "bdu README carries no scraped package.blood line"
+        pass "bdu README carries no scraped package.bld line"
     fi
     want=$(about_of bdu)
     if [ -n "$want" ] && grep -qxF "$want" "$work/bdu.md"; then
@@ -138,7 +138,7 @@ elif grep -qF 'apps/bdu/' "$root/apps/bdu/package.blood"; then
         bad "bdu README does not carry the TSV about line"
     fi
 else
-    skip "bdu package.blood names no internal path (scrape control skipped)"
+    skip "bdu package.bld names no internal path (scrape control skipped)"
 fi
 
 # --- the fallback -----------------------------------------------------------------------------
@@ -235,9 +235,9 @@ for b in build-linux-tarballs.sh build-macos-tarball.sh; do
         bad "$b does not call tools/release-readme.sh"
     fi
     if grep -q 'tagline=' "$here/$b"; then
-        bad "$b still scrapes a tagline out of package.blood"
+        bad "$b still scrapes a tagline out of package.bld"
     else
-        pass "$b scrapes no tagline out of package.blood"
+        pass "$b scrapes no tagline out of package.bld"
     fi
     if grep -q 'tools/release-readme.sh --channel "$channel"' "$here/$b"; then
         pass "$b passes its --channel to tools/release-readme.sh"
@@ -266,19 +266,19 @@ rt_nostd=$work/rt-no-std
 mkdir -p "$rt_nostd/tools" "$rt_nostd/apps/demo" "$rt_nostd/apps/bdev" "$rt_nostd/pkg/binfmt" "$rt_nostd/pkg/tar"
 cp "$here/release-tarball-lib.sh" "$here/build-bdev.sh" "$rt_nostd/tools/"
 printf '#!/bin/sh\nexit 0\n' > "$rt_nostd/tools/release-readme.sh"
-printf 'Package { name: "demo", entry: "demo.main" }\n' > "$rt_nostd/apps/demo/package.blood"
-: > "$rt_nostd/apps/bdev/package.blood"
-: > "$rt_nostd/pkg/binfmt/package.blood"
-: > "$rt_nostd/pkg/tar/package.blood"
+printf 'Package { name: "demo", entry: "demo.main" }\n' > "$rt_nostd/apps/demo/package.bld"
+: > "$rt_nostd/apps/bdev/package.bld"
+: > "$rt_nostd/pkg/binfmt/package.bld"
+: > "$rt_nostd/pkg/tar/package.bld"
 rt_rc=0
 sh -c 'set -eu; rt_prog=probe; . "$(dirname "$0")/release-tarball-lib.sh"; rt_args "$@"' \
     "$rt_nostd/tools/probe" --channel dev demo 1.0.0 /bin/sh "$work/out" >/dev/null 2>"$work/rt-nostd.err" || rt_rc=$?
-if [ "$rt_rc" -eq 2 ] && grep -qF 'std/package.blood is missing' "$work/rt-nostd.err"; then
-    pass "the builders refuse a checkout missing std/package.blood before building"
+if [ "$rt_rc" -eq 2 ] && grep -qF 'std/package.bld is missing' "$work/rt-nostd.err"; then
+    pass "the builders refuse a checkout missing std/package.bld before building"
 else
-    bad "the builders did not refuse missing std/package.blood (rc=$rt_rc)"
+    bad "the builders did not refuse missing std/package.bld (rc=$rt_rc)"
 fi
-if [ ! -f "$root/apps/bgrep/package.blood" ]; then
+if [ ! -f "$root/apps/bgrep/package.bld" ]; then
     skip "apps/bgrep is absent in this sparse checkout (rt_args probe skipped)"
 else
     if rt_probe "$work/rt-dev.err" --channel dev bgrep 1.0.0 /bin/sh "$work/out"; then

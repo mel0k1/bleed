@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
   "name": "Blood",
-  "scopeName": "source.blood",
+  "scopeName": "source.bld",
   "patterns": [
     { "include": "#common-leading" },
     { "include": "#condition-head" },
@@ -42,30 +42,30 @@
     },
     "shebang": {
       "match": "\\A#!.*",
-      "name": "comment.line.number-sign.blood"
+      "name": "comment.line.number-sign.bld"
     },
     "doc-comment": {
       "match": "///.*",
-      "name": "comment.line.documentation.blood"
+      "name": "comment.line.documentation.bld"
     },
     "line-comment": {
       "comment": "Blood supports // and /// comments only (/* */ is refused).",
       "match": "//.*",
-      "name": "comment.line.double-slash.blood"
+      "name": "comment.line.double-slash.bld"
     },
     "attribute": {
       "begin": "(@)(#?)([A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*)",
       "beginCaptures": {
-        "1": { "name": "punctuation.definition.annotation.blood" },
-        "2": { "name": "punctuation.definition.annotation.blood" },
-        "3": { "name": "entity.name.attribute.blood" }
+        "1": { "name": "punctuation.definition.annotation.bld" },
+        "2": { "name": "punctuation.definition.annotation.bld" },
+        "3": { "name": "entity.name.attribute.bld" }
       },
       "end": "(?<=\\))|(?=[\\s,):\\]{};])",
       "patterns": [
         {
           "begin": "\\(",
           "end": "\\)",
-          "name": "meta.annotation.arguments.blood",
+          "name": "meta.annotation.arguments.bld",
           "patterns": [
             { "include": "#raw-string" },
             { "include": "#string" },
@@ -79,28 +79,28 @@
       ]
     },
     "string-escape": {
-      "comment": "Valid escapes per compiler/syntax/parse_string_scan.blood (`\\$` is refused; write `$$`).",
+      "comment": "Valid escapes per compiler/syntax/parse_string_scan.bld (`\\$` is refused; write `$$`).",
       "match": "\\\\([\"'\\\\nrt0]|x[0-9a-fA-F]{2}|u\\{\\+?[0-9a-fA-F]+\\})",
-      "name": "constant.character.escape.blood"
+      "name": "constant.character.escape.bld"
     },
     "string-dollar": {
       "match": "\\$\\$",
-      "name": "constant.character.escape.blood"
+      "name": "constant.character.escape.bld"
     },
     "raw-string": {
       "comment": "Raw string literal (`r\"...\"`, `r#\"...\"#`, ...): verbatim, no escapes or `$` interpolation; may span lines (`br\"`/`cr\"` are not supported).",
       "begin": "\\b(r)(#*)\"",
       "beginCaptures": {
-        "1": { "name": "storage.type.string.blood" }
+        "1": { "name": "storage.type.string.bld" }
       },
       "end": "\"\\2",
-      "name": "string.quoted.double.raw.blood"
+      "name": "string.quoted.double.raw.bld"
     },
     "block-string": {
       "comment": "Line-aligned block string: opener `\"\"\"` ends its line, closer `\"\"\"` starts a line; `b\"\"\"`/`c\"\"\"` are refused.",
       "begin": "(?<![A-Za-z0-9_])\"\"\"(?=[ \\t]*$)",
       "end": "^[ \\t]*\"\"\"(?!\")",
-      "name": "string.quoted.triple.blood",
+      "name": "string.quoted.triple.bld",
       "patterns": [
         { "include": "#string-escape" },
         { "include": "#string-dollar" },
@@ -111,10 +111,10 @@
     "bytes-or-c-string": {
       "begin": "\\b([bc])\"(?!\"\")",
       "beginCaptures": {
-        "1": { "name": "storage.type.string.blood" }
+        "1": { "name": "storage.type.string.bld" }
       },
       "end": "\"",
-      "name": "string.quoted.double.blood",
+      "name": "string.quoted.double.bld",
       "patterns": [
         { "include": "#string-escape" }
       ]
@@ -122,7 +122,7 @@
     "string": {
       "begin": "\"",
       "end": "\"",
-      "name": "string.quoted.double.blood",
+      "name": "string.quoted.double.bld",
       "patterns": [
         { "include": "#string-escape" },
         { "include": "#string-dollar" },
@@ -132,12 +132,12 @@
     },
     "char": {
       "match": "'(\\\\(?:[\"'\\\\nrt0]|x[0-9a-fA-F]{2}|u\\{\\+?[0-9a-fA-F]+\\})|[^\\\\'\\n\\r])'",
-      "name": "constant.character.blood"
+      "name": "constant.character.bld"
     },
     "raw-identifier": {
       "comment": "Raw identifiers (`r#fn`, `r#requires`, `r#test`) are plain identifiers, not keywords.",
       "match": "\\br#[A-Za-z_][A-Za-z0-9_]*",
-      "name": "variable.other.blood"
+      "name": "variable.other.bld"
     },
     "brace-group": {
       "begin": "\\{",
@@ -150,10 +150,10 @@
     "interpolation-expression": {
       "comment": "Nested `${expr}` interpolation; `#brace-group` balances inner `{}` and `$self` highlights the expression.",
       "begin": "\\$\\{",
-      "beginCaptures": { "0": { "name": "punctuation.section.embedded.begin.blood" } },
+      "beginCaptures": { "0": { "name": "punctuation.section.embedded.begin.bld" } },
       "end": "\\}",
-      "endCaptures": { "0": { "name": "punctuation.section.embedded.end.blood" } },
-      "name": "meta.embedded.line.blood",
+      "endCaptures": { "0": { "name": "punctuation.section.embedded.end.bld" } },
+      "name": "meta.embedded.line.bld",
       "patterns": [
         { "include": "#brace-group" },
         { "include": "$self" }
@@ -161,30 +161,30 @@
     },
     "interpolation-name": {
       "match": "\\$[A-Za-z_][A-Za-z0-9_]*",
-      "name": "variable.interpolation.blood"
+      "name": "variable.interpolation.bld"
     },
     "hole": {
       "comment": "Quote holes and splices: ${expr}, $(name), $name.",
       "patterns": [
         { "include": "#interpolation-expression" },
-        { "match": "\\$\\([A-Za-z_][A-Za-z0-9_]*\\)", "name": "variable.interpolation.blood" },
+        { "match": "\\$\\([A-Za-z_][A-Za-z0-9_]*\\)", "name": "variable.interpolation.bld" },
         { "include": "#interpolation-name" }
       ]
     },
     "storage-type": {
       "match": "\\b(fn|struct|enum|trait|impl|service|layer|bundle|type|test|prop|namespace)\\b",
-      "name": "storage.type.blood"
+      "name": "storage.type.bld"
     },
     "storage-modifier": {
       "match": "\\b(pub|priv|mut|move|view|linear|shareable|extern|default|dyn)\\b",
-      "name": "storage.modifier.blood"
+      "name": "storage.modifier.bld"
     },
     "condition-head": {
       "comment": "Condition, scrutinee, iterable, and contract heads end before `{`, so contextual concurrency words stay identifiers unless nested inside `(...)` or `[...]`.",
       "begin": "(?<![.#$])\\b(?:(if|while|match|for)|(requires|ensures))\\b",
       "beginCaptures": {
-        "1": { "name": "keyword.control.blood" },
-        "2": { "name": "keyword.other.blood" }
+        "1": { "name": "keyword.control.bld" },
+        "2": { "name": "keyword.other.bld" }
       },
       "end": "(?=[{};\\)\\]]|=>|(?<![=!<>+\\-*/%&|^.])=(?![=>]))",
       "patterns": [
@@ -215,49 +215,49 @@
     },
     "keyword-control": {
       "match": "\\b(if|else|match|loop|while|for|in|continue|return|break|try|catch|defer|errdefer|provide)\\b",
-      "name": "keyword.control.blood"
+      "name": "keyword.control.bld"
     },
     "keyword-concurrency": {
       "match": "(?<![.#$])\\b(?:(scope)(?=\\s*(?:\\{|\\(\\s*max_concurrency\\s*=))|(with_timeout)(?=\\s*\\()|(fork|all|race_ok|race)(?=\\s*\\{))",
-      "name": "keyword.control.blood"
+      "name": "keyword.control.bld"
     },
     "keyword-other": {
       "match": "\\b(let|const|requires|ensures|needs|fails|where|from|is|assert|fail|quote)\\b",
-      "name": "keyword.other.blood"
+      "name": "keyword.other.bld"
     },
     "constant-language": {
       "match": "\\b(true|false)\\b",
-      "name": "constant.language.blood"
+      "name": "constant.language.bld"
     },
     "self": {
       "match": "\\b(self|Self)\\b",
-      "name": "variable.language.blood"
+      "name": "variable.language.bld"
     },
     "number": {
-      "comment": "Hex (0x/0X), octal (0o/0O), binary (0b/0B), and decimal literals matching blood.codec.integer_radix and compiler/syntax/parse_lex.blood (f16 literal suffix is refused).",
+      "comment": "Hex (0x/0X), octal (0o/0O), binary (0b/0B), and decimal literals matching blood.codec.integer_radix and compiler/syntax/parse_lex.bld (f16 literal suffix is refused).",
       "match": "\\b0[xX][0-9a-fA-F](?:[0-9a-fA-F_]*[0-9a-fA-F])?(?:u8|u16|u32|u64|i8|i16|i32|i64)?\\b|\\b0[oO][0-7](?:[0-7_]*[0-7])?(?:u8|u16|u32|u64|i8|i16|i32|i64)?\\b|\\b0[bB][01](?:[01_]*[01])?(?:u8|u16|u32|u64|i8|i16|i32|i64)?\\b|\\b[0-9](?:[0-9_]*[0-9])?(?:\\.[0-9](?:[0-9_]*[0-9])?)?(?:[eE][+-]?[0-9](?:[0-9_]*[0-9])?)?_?(?:f32|f64)\\b|\\b[0-9](?:[0-9_]*[0-9])?(?:\\.[0-9](?:[0-9_]*[0-9])?(?:[eE][+-]?[0-9](?:[0-9_]*[0-9])?)?|[eE][+-]?[0-9](?:[0-9_]*[0-9])?|u8|u16|u32|u64|i8|i16|i32|i64)?\\b",
-      "name": "constant.numeric.blood"
+      "name": "constant.numeric.bld"
     },
     "scalar-type": {
       "comment": "12 WIRE_SCALARS plus prelude `str` and `simd<...>`/`buf<...>` (`String`/`Substring` are refused surface type heads).",
       "match": "(?<!\\.)\\b(bool|str|u8|u16|u32|u64|i8|i16|i32|i64|f16|f32|f64)\\b|\\b(simd|buf)(?=\\s*<)",
-      "name": "support.type.primitive.blood"
+      "name": "support.type.primitive.bld"
     },
     "function-call": {
       "match": "\\b([a-z_][A-Za-z0-9_]*)(?=\\s*\\()",
-      "captures": { "1": { "name": "entity.name.function.blood" } }
+      "captures": { "1": { "name": "entity.name.function.bld" } }
     },
     "variant-member": {
       "match": "\\.[A-Z][A-Za-z0-9_]*",
-      "name": "variable.other.enummember.blood"
+      "name": "variable.other.enummember.bld"
     },
     "type-name": {
       "match": "\\b[A-Z][A-Za-z0-9_]*\\b",
-      "name": "entity.name.type.blood"
+      "name": "entity.name.type.bld"
     },
     "operator": {
       "match": "->|=>|==|!=|<=|>=|<<=|>>=|<<|>>|&&|\\|\\||\\?\\?|\\.\\.=|\\.\\.\\.|\\.\\.|[+\\-*/%&|^]=|[+\\-*/%&|^!~=<>.?]",
-      "name": "keyword.operator.blood"
+      "name": "keyword.operator.bld"
     }
   }
 }

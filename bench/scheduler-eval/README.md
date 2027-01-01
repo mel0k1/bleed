@@ -51,7 +51,7 @@ A binary is reused only when nothing that shaped it changed: its sources, the co
 Blood, the executable's SHA-256 and the standard-library store beside it), the flags, and the
 environment variables that reach the compiler. The report gives each binary's SHA-256. Variables
 that would change code generation behind the printed flags (`BLOOD_LTO`, `BLOOD_PGO_*`,
-`CARGO_ENCODED_RUSTFLAGS`, `GOFLAGS` and the rest of `build_cleared_rules` in `runner/build.blood`) are cleared for
+`CARGO_ENCODED_RUSTFLAGS`, `GOFLAGS` and the rest of `build_cleared_rules` in `runner/build.bld`) are cleared for
 the build and listed; other `BLOOD_*` variables are passed through and named. The `blood` cache
 key hashes the compiler binary, `std-store` file contents, `BLOOD_CPU`, build flags, wrapper, and
 sources. Under `--skip-build`, a valid Rust `std`-only fallback stamp from `--rust auto` is reused
@@ -165,7 +165,7 @@ every variant the same CPUs.
 - **Validation.** Standard output must be exactly one well-formed `RESULT` line. Its workload,
   runtime, thread count, task and message counts must equal the row's, its measured fields must
   be present, consistent with `wait4` wall/CPU accounting and latency percentile bounds, and its
-  digest must equal the one pinned in `runner/matrix.blood` (`GOLDEN_W7` covers `N = 1..64` hogs;
+  digest must equal the one pinned in `runner/matrix.bld` (`GOLDEN_W7` covers `N = 1..64` hogs;
   above 64 CPUs `w7` checks cross-variant digest agreement only). Every derived
   metric divides by the runner's constants, not by a number the program printed.
 - **Palindromic order.** For variants A to D a row runs A B C D once as a discarded warmup, then
@@ -214,7 +214,7 @@ claim of superiority. A row with a wrong digest gets no verdicts.
 - **Same measured region**, as tabled above.
 - **No tuning for one side.** Default allocator, default runtime settings, default mutex
   attributes. The environment variables that steer a runtime or its allocator (`run_cleared_rules` in
-  `runner/build.blood`) are cleared before every run and listed in the report.
+  `runner/build.bld`) are cleared before every run and listed in the report.
 
 ## What is not equal
 
@@ -242,7 +242,7 @@ claim of superiority. A row with a wrong digest gets no verdicts.
 - The step counts for 50 us and 50 ms in `w7` assume about 3.3 ns per step. `hog_ms` reports
   what each run actually took.
 - Blood has no public reading of its own process's CPU time, so the package binds
-  `clock_gettime` itself (`ffi` in `package.blood`).
+  `clock_gettime` itself (`ffi` in `package.bld`).
 - Blood 0.0.11 refuses to link a function that calls itself inside its own `fork` body
   (`unsupported link: bad_callback`), so `w2` forks through a one-line `w2_child`.
 
@@ -261,7 +261,7 @@ text too.
 ## Layout
 
 ```
-blood/   package `scheduler-eval`: main.blood, common.blood, w1..w8
+blood/   package `scheduler-eval`: main.bld, common.bld, w1..w8
 go/      module `scheduler-eval`
 rust/    cargo package; `rt` feature = tokio + rayon, without it only the std flavor compiles
 c/       common.h, common.c (channel and pool), w1..w8, main.c

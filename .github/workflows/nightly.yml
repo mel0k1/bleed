@@ -204,7 +204,7 @@ jobs:
       BLOOD_STD_STORE: '0'
       BLOOD_TEST_TIMEOUT_MS: '120000'
     steps:
-      # Full checkout so tests such as compiler/syntax/parse_repo_tests.blood and apps/bdev/kaizen/parity_tests.blood
+      # Full checkout so tests such as compiler/syntax/parse_repo_tests.bld and apps/bdev/kaizen/parity_tests.bld
       # see the complete repository tree.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -239,7 +239,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -yqq --no-install-recommends libsecp256k1-dev libopenblas-dev
           # cc_scrubbed_env() strips CPATH/C_INCLUDE_PATH, so install into /usr/local to match
-          # pkg/quic/package.blood (-I/usr/local/include, -L/usr/local/lib). Export LIBRARY_PATH
+          # pkg/quic/package.bld (-I/usr/local/include, -L/usr/local/lib). Export LIBRARY_PATH
           # so ld.lld also finds /usr/local/lib/libblst.a for pkg/bls and pkg/kzg.
           sudo tar -xzf "$RUNNER_TEMP/native-deps/native-deps.tar.gz" --no-same-owner -C /usr/local
           echo "LIBRARY_PATH=/usr/local/lib${LIBRARY_PATH:+:$LIBRARY_PATH}" >> "$GITHUB_ENV"
@@ -253,7 +253,7 @@ jobs:
           set -euo pipefail
           # Keep the runner's default UTF-8 locale for blood test; individual grep/sort/awk calls
           # below set LC_ALL=C inline.
-          # Some tests (for example pkg/ui/gpu_abi_tests.blood) invoke bare `clang`.
+          # Some tests (for example pkg/ui/gpu_abi_tests.bld) invoke bare `clang`.
           if ! command -v clang >/dev/null 2>&1; then
             mkdir -p "$RUNNER_TEMP/shim-bin"
             ln -sf "$(command -v clang-23)" "$RUNNER_TEMP/shim-bin/clang"
@@ -265,17 +265,17 @@ jobs:
           shard_list="$out_dir/files.txt"
           log_file="$out_dir/test.log"
 
-          # Pass directory targets (and any top-level test-bearing .blood file) so blood itself
+          # Pass directory targets (and any top-level test-bearing .bld file) so blood itself
           # owns test-file classification, inline test declarations, dot-segment skipping, and
-          # package.blood `unloaded` exclusions (compiler/drive/test_plan_k2.blood).
+          # package.bld `unloaded` exclusions (compiler/drive/test_plan_k2.bld).
           if [ "$TOTAL" -eq 1 ]; then
             printf '%s/\n' "$GROUP" > "$shard_list"
             echo "$GROUP: running directory target ${GROUP}/ (shard 0/1)"
           else
-            # Derive directory target membership strictly from tracked non-manifest .blood files
+            # Derive directory target membership strictly from tracked non-manifest .bld files
             # (every immediate child directory under $GROUP is included regardless of test syntax,
-            # plus top-level test files such as compiler/bind_spec.blood so non-test root files like
-            # compiler/def.blood are not expanded as caller roots). Use the test/prop-bearing file
+            # plus top-level test files such as compiler/bind_spec.bld so non-test root files like
+            # compiler/def.bld are not expanded as caller roots). Use the test/prop-bearing file
             # count as an approximate load-balancing weight (minimum 1), and also union in any
             # top-level file carrying an inline test/prop declaration.
             members="$out_dir/targets.txt"
@@ -287,17 +287,17 @@ jobs:
               exit "$grep_rc"
             fi
             LC_ALL=C awk -F/ '
-              /\.blood$/ && !/(^|\/)\./ && !/(^|\/)package\.blood$/ {
+              /\.bld$/ && !/(^|\/)\./ && !/(^|\/)package\.bld$/ {
                 if (NF == 2) print $0; else print $1 "/" $2 "/"
               }
             ' "$out_dir/grep.txt" | LC_ALL=C sort | LC_ALL=C uniq -c > "$weights"
             {
               git -c core.quotepath=false ls-files -- "$GROUP" \
-                | LC_ALL=C grep -E '\.blood$' \
-                | LC_ALL=C grep -vE '(^|/)\.|(^|/)package\.blood$' \
+                | LC_ALL=C grep -E '\.bld$' \
+                | LC_ALL=C grep -vE '(^|/)\.|(^|/)package\.bld$' \
                 | LC_ALL=C awk -F/ '
                     NF > 2 { print $1 "/" $2 "/"; next }
-                    $2 ~ /(_tests|_test|_spec)\.blood$/ || $2 == "tests.blood" { print $0 }
+                    $2 ~ /(_tests|_test|_spec)\.bld$/ || $2 == "tests.bld" { print $0 }
                   '
               LC_ALL=C awk '{ print $2 }' "$weights"
             } | LC_ALL=C sort -u > "$members"
@@ -688,8 +688,8 @@ jobs:
           run_phase "fork" "$fork_sec" "$fork_seed" "$fork_chunk" "$fork_batch" "fork" \
             --modes llvm-dev,llvm-rel,x64,guarded --fork-pct 100
 
-          # Match both repro-seed-*.blood and repro-edit-seed-*.blood saved under --out.
-          repro_count=$(find "$out_dir/core" "$out_dir/fork" -name 'repro-*.blood' -type f | wc -l | tr -d ' ')
+          # Match both repro-seed-*.bld and repro-edit-seed-*.bld saved under --out.
+          repro_count=$(find "$out_dir/core" "$out_dir/fork" -name 'repro-*.bld' -type f | wc -l | tr -d ' ')
           echo "diff-fuzz complete: base_seed=$base_seed core_cases=$core_cases fork_cases=$fork_cases failing_chunks=$failures repros=$repro_count"
 
           if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
@@ -763,7 +763,7 @@ jobs:
           mkdir -p "$work/tools" tools/bconform/.build "$RUNNER_TEMP/bconform-bin"
           cp -R std "$work/std"
           cp -R tools/bconform "$work/tools/bconform"
-          printf 'Workspace { members: ["std", "tools/bconform"] }\n' > "$work/workspace.blood"
+          printf 'Workspace { members: ["std", "tools/bconform"] }\n' > "$work/workspace.bld"
           (cd "$work" && blood load . && blood build --dev bconform.main -o "$GITHUB_WORKSPACE/tools/bconform/.build/bconform")
 
           # Build every CLI tool covered by tools/bconform/manifests/*.json against one shared store.
@@ -912,7 +912,7 @@ jobs:
             # On Linux, GNU time %M reports wait3/wait4 ru_maxrss in KiB (max single-process RSS
             # across the waited process tree, including spawned compiler/test children).
             if [ "$mode" = "lint-json" ]; then
-              # --self-profile-json writes to stderr (compiler/drive/cli.blood), keeping stdout pure JSON.
+              # --self-profile-json writes to stderr (compiler/drive/cli.bld), keeping stdout pure JSON.
               /usr/bin/time -f '%M\t%e' -o "$meta" -- "$@" >"$json_out" 2>"$log" || rc=$?
             else
               /usr/bin/time -f '%M\t%e' -o "$meta" -- "$@" >"$log" 2>&1 || rc=$?

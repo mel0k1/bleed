@@ -1,11 +1,11 @@
 ---
 name: blood
-description: Write, test and ship Blood code, or work on the Blood compiler. Use when a task touches `.blood` files, a `package.blood` or `workspace.blood`, a Blood store directory, `@derive`, the compiler under `compiler/`, or a Blood diagnostic that needs decoding.
+description: Write, test and ship Blood code, or work on the Blood compiler. Use when a task touches `.bld` files, a `package.bld` or `workspace.bld`, a Blood store directory, `@derive`, the compiler under `compiler/`, or a Blood diagnostic that needs decoding.
 ---
 
 # Blood
 
-Store-backed `.blood` language (user cache; `--db DIR` / `$BLOOD_DB`). Verdicts auto-sync disk edits on the default branch unless `--read-only-store`.
+Store-backed `.bld` language (user cache; `--db DIR` / `$BLOOD_DB`). Verdicts auto-sync disk edits on the default branch unless `--read-only-store`.
 
 - **Before coding:** check `blood pkg search <kw>` (offline), `blood map --sig 'std.*<kw>*'`, and [Already Exists](#already-exists) before writing helpers. `pkg info` reads `package.lock`/workspace; preview: `blood pkg add <name> --dry-run`.
 - **Inner loop:** edit, run `blood test` (checks reached code; may skip untested `main()`).
@@ -117,7 +117,7 @@ No default backend. Packages like `http`, `grpc`, `pg`, `redis` and `jwt` need `
 
 ## A project
 
-Needs **Clang 16+** (`$BLOOD_CC`; Linux arm64: `BLOOD_CPU=generic` drops dotprod). Start: `blood new app && cd app && blood test` (`Package { name: "app" }`; official deps use `source: .Blood`). Single-file `std`-only script: `blood run script.blood -- args` (add `namespace` or `unloaded` in a package root). Guides: `blood guide packages|ffi|effects`.
+Needs **Clang 16+** (`$BLOOD_CC`; Linux arm64: `BLOOD_CPU=generic` drops dotprod). Start: `blood new app && cd app && blood test` (`Package { name: "app" }`; official deps use `source: .Blood`). Single-file `std`-only script: `blood run script.bld -- args` (add `namespace` or `unloaded` in a package root). Guides: `blood guide packages|ffi|effects`.
 
 ## Ownership
 
@@ -138,16 +138,16 @@ No stutter (`csv.parse`), `Owner.Companion`, `Error`/`Options`/`Config`, `as_`/`
 
 ## The CLI
 
-`blood --help` / `--help-all` / `blood VERB -h`. `check`/`test` (no `--update`)/`build` never edit files. Non-test files run sibling `*_tests.blood` + 1-hop callers (widening if none match and none refused). A bare name picking `>500` tests, or widening by `>500`, needs `--all-reaching` (`BLOOD_TEST_ALL_REACHING=1`); outside `--list`, cache hits can lift it.
+`blood --help` / `--help-all` / `blood VERB -h`. `check`/`test` (no `--update`)/`build` never edit files. Non-test files run sibling `*_tests.bld` + 1-hop callers (widening if none match and none refused). A bare name picking `>500` tests, or widening by `>500`, needs `--all-reaching` (`BLOOD_TEST_ALL_REACHING=1`); outside `--list`, cache hits can lift it.
 
 | Question | Command (`blood [--db DIR] [--store-branch NAME] ...`) |
 |---|---|
 | Start, learn, inspect | `new [PATH] [--name PKG] [--lib \| --workspace]` / `guide [topic\|list]` / `show [--sig \| --docs \| --callers \| --expanded] SYM...` |
 | Bind the checkout | `load DIR` |
-| Check, lint, migrate | `check [PATH\|SYM...]` / `lint [--fix [--dry-run]] [--dead [--entry NAME]...] [NAME\|FILE...]` / `rewrite (--to VER [--from VER]\|--pass NAME\|RULES.blood) [--apply]` |
+| Check, lint, migrate | `check [PATH\|SYM...]` / `lint [--fix [--dry-run]] [--dead [--entry NAME]...] [NAME\|FILE...]` / `rewrite (--to VER [--from VER]\|--pass NAME\|RULES.bld) [--apply]` |
 | Signatures and structure | `map [PATH\|GLOB...] [--sig] [--docs] [--all] [--deps] [--outline] [--kind fn\|type\|trait\|impl\|test]` |
 | Tests | `test [TARGET...] [-k TEXT] [--all-reaching] [--list] [--dev \| --release] [--guard[=underflow]] [--seed N \| --seeds N\|START:COUNT \| --fuzz N\|Ns \| --replay TOKEN] [--trials N] [--shrink-probes N] [--engine vm\|native] [--trace] [--timeout SEC\|TEST=SEC]... [--show-output] [--update] [--slowest N]` |
-| Build and measure | `build [ENTRY] [-o OUT] [--dev] [--emit exe\|dylib\|cdylib\|staticlib\|ir] [--target TRIPLE]` / `build --std-store DIR` / `run [--dev \| --release] [--symbols] [--target TRIPLE] [ENTRY \| FILE.blood] [-- ARGS...]` / `bench [-k SUBSTR] [--compare REF]` / `profile ENTRY [--alloc] [--heap-live] [--compare TAG\|PATH]` |
+| Build and measure | `build [ENTRY] [-o OUT] [--dev] [--emit exe\|dylib\|cdylib\|staticlib\|ir] [--target TRIPLE]` / `build --std-store DIR` / `run [--dev \| --release] [--symbols] [--target TRIPLE] [ENTRY \| FILE.bld] [-- ARGS...]` / `bench [-k SUBSTR] [--compare REF]` / `profile ENTRY [--alloc] [--heap-live] [--compare TAG\|PATH]` |
 | Packages, cache and toolchains | `pkg add\|remove\|update\|lock\|fetch\|why\|info\|search` / `cache prune [--max-gb N] [--dry-run]` / `toolchain install <ver>\|list\|default <ver>\|use <ver>` / `update [--check] [--offline]` / `lsp` |
 
 Global flags: `--db`, `--store-branch` (not `test`), `--json`, `--color`, `--no-color`, `--format=tty|compact|json`, `--frozen` (locked/offline), `--read-only-store`, `--self-profile[-json]`, `--self-profile-trace`, `--all-errors`.
@@ -155,7 +155,7 @@ Global flags: `--db`, `--store-branch` (not `test`), `--json`, `--color`, `--no-
 ## Install
 
 **Installer** ([Releases](https://github.com/anomalyco/blood/releases)):
-- **macOS 15+ arm64 / Linux x86-64-v3 & arm64 (glibc 2.27+):** download, inspect, run `https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.sh` (`sh install.sh`). Installs `blood` + `std-store` into `~/.blood` (SHA-256, atomic). `export PATH="$HOME/.blood/bin:$PATH" && blood --version`. Update: `blood update` (`--check`: 0 current, 1 available, 2 error; `~/.blood/toolchains`); migrate: `blood rewrite --to X.Y.Z` (`blood guide upgrading`).
+- **macOS 15+ arm64 / Linux x86-64-v3 & arm64 (glibc 2.27+):** download, inspect, run `https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.sh` (`sh install.sh`). Installs `blood` + `std-store` into `~/.bld` (SHA-256, atomic). `export PATH="$HOME/.bld/bin:$PATH" && blood --version`. Update: `blood update` (`--check`: 0 current, 1 available, 2 error; `~/.bld/toolchains`); migrate: `blood rewrite --to X.Y.Z` (`blood guide upgrading`).
 - **Windows 10/11 x86-64-v3 (experimental `0.x`):** needs Clang 16+, `lld-link`, MSVC Build Tools, Windows SDK. Download, inspect, run `https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.ps1` (`powershell`/`pwsh -File install.ps1`); adds `$env:LOCALAPPDATA\Programs\Blood\bin` to user `PATH`. Reopen terminal, run `blood --version`; else `docs/windows-bootstrap.md`.
 
 **Manual install (`~/.local/blood`):** keep `blood` + `std-store` together (no `gh` needed):

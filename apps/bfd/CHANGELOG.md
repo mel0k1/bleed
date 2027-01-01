@@ -61,7 +61,7 @@
   on macOS, and `Other` follows the canonical errno rows.
 - A name that is not UTF-8 is now searched and printed instead of dropped: literal, glob and
   regex patterns read the entry's own bytes (`regex.find_bytes`, a new byte glob in
-  `pkg/walk/glob.blood`), so `bfd .`, `bfd '^'`, `bfd -g '*.txt'` and `bfd -p .` all find a raw
+  `pkg/walk/glob.bld`), so `bfd .`, `bfd '^'`, `bfd -g '*.txt'` and `bfd -p .` all find a raw
   `0xff` name and print it losslessly.
 - `-x`/`-X` hand a child the path's own bytes instead of refusing it: every word is built as
   bytes and run through the new `std.sys.RawCommand` by `std.sys.run_bytes_batch`, so a child can

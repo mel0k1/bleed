@@ -11,15 +11,15 @@ BASE_PATH="${BASE_PATH:-}"
 
 cd "$(dirname "$0")"
 
-if [ ! -d .blood-web/pkg/web ]; then
+if [ ! -d .bld-web/pkg/web ]; then
   if [ -n "${BLOOD_WEB_DIR:-}" ]; then
-    ln -s "$BLOOD_WEB_DIR" .blood-web
+    ln -s "$BLOOD_WEB_DIR" .bld-web
   else
-    rm -rf .blood-web
-    git init -q .blood-web
-    git -C .blood-web remote add origin "$BLOOD_WEB_REPO"
-    git -C .blood-web fetch -q --depth 1 origin "$BLOOD_WEB_REV"
-    git -C .blood-web checkout -q FETCH_HEAD
+    rm -rf .bld-web
+    git init -q .bld-web
+    git -C .bld-web remote add origin "$BLOOD_WEB_REPO"
+    git -C .bld-web fetch -q --depth 1 origin "$BLOOD_WEB_REV"
+    git -C .bld-web checkout -q FETCH_HEAD
   fi
 fi
 
@@ -29,10 +29,10 @@ export BLOOD_CALLS=off
 "$BLOOD_BIN" --db "$BLOOD_DB" check --all-errors
 "$BLOOD_BIN" --db "$BLOOD_DB" lint
 if [ "${SKIP_TESTS:-0}" != "1" ]; then
-  "$BLOOD_BIN" --db "$BLOOD_DB" test --engine native worker/worker_tests.blood
-  "$BLOOD_BIN" --db "$BLOOD_DB" test --engine native builder/changelog_tests.blood
-  "$BLOOD_BIN" --db "$BLOOD_DB" test --engine native app/motion_tests.blood
-  "$BLOOD_BIN" --db "$BLOOD_DB" test --engine native app/parity_tests.blood
+  "$BLOOD_BIN" --db "$BLOOD_DB" test --engine native worker/worker_tests.bld
+  "$BLOOD_BIN" --db "$BLOOD_DB" test --engine native builder/changelog_tests.bld
+  "$BLOOD_BIN" --db "$BLOOD_DB" test --engine native app/motion_tests.bld
+  "$BLOOD_BIN" --db "$BLOOD_DB" test --engine native app/parity_tests.bld
 fi
 
 "$BLOOD_BIN" --db "$BLOOD_DB" build bl_app.root -o target/page.wasm --emit cdylib --target wasm32-unknown-unknown --opt z

@@ -1,7 +1,7 @@
 # bproto
 
-Protobuf v3 schema binding generator for Blood: emits deterministic message codecs (`.pb.blood`),
-optional typed gRPC service sidecars (`.grpc.blood`), and a sorted `bproto.manifest`; `check`
+Protobuf v3 schema binding generator for Blood: emits deterministic message codecs (`.pb.bld`),
+optional typed gRPC service sidecars (`.grpc.bld`), and a sorted `bproto.manifest`; `check`
 verifies a generated tree byte for byte against the schemas and manifest.
 
 ## CLI
@@ -21,7 +21,7 @@ verifies a generated tree byte for byte against the schemas and manifest.
   `--proto-path/...` prefix is accepted; on Windows, `\` separators and `.\` are also accepted in
   CLI path arguments and `<files...>` normalize to canonical `/`). Imports load transitively from
   `--proto-path`.
-- `--grpc` adds `<stem>.grpc.blood` for schema files that declare services; generated sidecars
+- `--grpc` adds `<stem>.grpc.bld` for schema files that declare services; generated sidecars
   need direct `grpc` and `tls` (`Dep { name: "tls", caps: [.Fs] }`) package dependencies because
   emitted client and call/stream methods declare `tls.Tls` in their `needs` clauses. Message-only
   files get no sidecar.
@@ -46,7 +46,7 @@ verifies a generated tree byte for byte against the schemas and manifest.
 parent directories. One command owns an output tree: list every schema file for that tree in the
 same invocation, or pass `--prune` to safely replace the manifest's schema set and remove its
 verified stale outputs. `check` reports missing outputs, outdated bytes, a missing or outdated
-manifest, and stale `.pb.blood` / `.grpc.blood` files. `export --check` reports missing or
+manifest, and stale `.pb.bld` / `.grpc.bld` files. `export --check` reports missing or
 outdated exported `.proto` files and `--descriptor-out` without writing.
 
 - exit `0`: generated, or `check` clean
@@ -83,5 +83,5 @@ against concurrent filesystem mutation.
 
 `testdata/` holds schemas. `tests/generated/` keeps the generated gRPC, message codec,
 and map fixtures out of production builds.
-`bproto_tests.blood` checks the tree and its manifest. Build the executable with
+`bproto_tests.bld` checks the tree and its manifest. Build the executable with
 `blood build bproto.main -o <output>`.

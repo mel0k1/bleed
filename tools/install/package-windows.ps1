@@ -16,7 +16,7 @@
       share/blood/migrations/...
       uninstall.ps1
 
-    Matches compiler/drive/cli/resolve.blood's `..\share\blood\std-store` probe so `blood.exe`
+    Matches compiler/drive/cli/resolve.bld's `..\share\blood\std-store` probe so `blood.exe`
     works immediately outside a repository checkout without setting BLOOD_STD_STORE.
 
 .EXAMPLE
@@ -165,7 +165,7 @@ function Test-StdStoreExcludedPath {
     param([Parameter(Mandatory = $true)][string]$RelPath)
     $parts = $RelPath.Replace('\', '/') -split '/'
     foreach ($seg in $parts) {
-        if ($seg.StartsWith('._') -or $seg.Contains('.blood-tmp-')) {
+        if ($seg.StartsWith('._') -or $seg.Contains('.bld-tmp-')) {
             return $true
         }
     }
@@ -190,7 +190,7 @@ function Add-ZipFileEntry {
 
     $normalizedName = $EntryName.Replace('\', '/').TrimStart('/')
     $entry = $Archive.CreateEntry($normalizedName, [System.IO.Compression.CompressionLevel]::Optimal)
-    # Fixed UTC timestamp keeps archive bytes reproducible across builds; K2 proof ticks travel in .blood-proof-mtimes.
+    # Fixed UTC timestamp keeps archive bytes reproducible across builds; K2 proof ticks travel in .bld-proof-mtimes.
     $entry.LastWriteTime = New-Object System.DateTimeOffset(2026, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
     $inStream = [System.IO.File]::OpenRead($SourcePath)
     $outStream = $entry.Open()
@@ -404,7 +404,7 @@ if (-not [string]::IsNullOrWhiteSpace($ShareDir)) {
     }
 }
 
-$proofMetaName = ".blood-proof-mtimes"
+$proofMetaName = ".bld-proof-mtimes"
 $sortedEntryNames = New-Object 'System.Collections.Generic.List[string]'
 foreach ($k in $entryMap.Keys) {
     $sortedEntryNames.Add($k)

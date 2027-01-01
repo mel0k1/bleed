@@ -108,7 +108,7 @@ blood build my_lib --emit cdylib --emit-header my_lib.h -o my_lib.dll
 
 ## Check a change
 
-- **ABI:** `std/os/sys_abi_tests.blood` compares the struct layouts and constants in `std` with the
+- **ABI:** `std/os/sys_abi_tests.bld` compares the struct layouts and constants in `std` with the
   Windows 11 SDK headers, for x86-64 and ARM64.
 - **Runtime and C calls:** `tools/verify/windows-abi/` builds a program and a DLL, then exercises output,
   clocks, threads, allocation, traps and C calls.
@@ -124,7 +124,7 @@ blood build my_lib --emit cdylib --emit-header my_lib.h -o my_lib.dll
 
 | Area | Where |
 |---|---|
-| Memory, threads and traps | `std/rt/win32.blood` |
+| Memory, threads and traps | `std/rt/win32.bld` |
 | Files, processes, network and console | `std/sys/pal/win/`, `std/sys/win_process/` |
 | Finding Clang, linking, the embedded manifest | `compiler/drive_core/toolchain/` |
 | Desktop UI: Direct3D 12, DirectWrite, accessibility | `pkg/ui/win/` |

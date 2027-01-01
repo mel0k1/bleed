@@ -17,7 +17,7 @@ outputs:
     value: ${{ steps.build.outputs.binary }}
   seed-blood:
     description: "Path to the fetched pinned `blood` executable."
-    value: ${{ steps.seed.outputs.blood }}
+    value: ${{ steps.seed.outputs.bld }}
   workspace-dir:
     description: "Path to the staged 4-member `bdev` workspace directory."
     value: ${{ steps.build.outputs.workspace-dir }}
@@ -46,7 +46,7 @@ runs:
       shell: bash
       env:
         BLOOD_STD_STORE: "0"
-        SEED_BLOOD: ${{ steps.seed.outputs.blood }}
+        SEED_BLOOD: ${{ steps.seed.outputs.bld }}
       run: |
         set -euo pipefail
         src="$RUNNER_TEMP/bdev-src"

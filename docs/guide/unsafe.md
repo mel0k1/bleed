@@ -8,7 +8,7 @@ moves one obligation across the door, and the code before and after stays ordina
 
 ## Who holds it
 
-- `std` and the compiler hold it; a local package declares `ffi: Ffi {}` in `package.blood` (with
+- `std` and the compiler hold it; a local package declares `ffi: Ffi {}` in `package.bld` (with
   `symbols` only when it exports C names). External dependencies are refused, and every `Dep`
   leading to an `ffi` package needs `allow_ffi: true` (root: `Grant { via, source, allow_ffi: true }`).
 - `main` or a test opens it: `provide { std.Unsafe } { .. }`; helpers declare `needs { std.Unsafe }`

@@ -1,16 +1,16 @@
 # ui.android
 
-Pure-Blood Android surface driver (`namespace ui.android`; `caps: []`) pairing `ui.Scene<Msg>` and `ui.Window` with the C23 `AndroidApp.h` ABI contract for `ANativeActivity` hosts. Mirrors `pkg/ui/ios/surface.blood`. The app links its Blood code and the C23 host into one `NativeActivity` `cdylib`.
+Pure-Blood Android surface driver (`namespace ui.android`; `caps: []`) pairing `ui.Scene<Msg>` and `ui.Window` with the C23 `AndroidApp.h` ABI contract for `ANativeActivity` hosts. Mirrors `pkg/ui/ios/surface.bld`. The app links its Blood code and the C23 host into one `NativeActivity` `cdylib`.
 
 ## Files
 
-- `package.blood` - package manifest (no `ffi:` block; depends on `ui`, `ui.doc`, and `ui.tokens`)
-- `android.blood` — `Surface<Msg>`, `Insets`, `route`, `cancel`, `visible`, `frame`, and `requests`
+- `package.bld` - package manifest (no `ffi:` block; depends on `ui`, `ui.doc`, and `ui.tokens`)
+- `android.bld` — `Surface<Msg>`, `Insets`, `route`, `cancel`, `visible`, `frame`, and `requests`
 - `AndroidApp.h` — C23 ABI contract exported by a Blood app `cdylib` (opaque generational handles, wire event kinds, request bits, and trap helpers)
-- `access.blood` - opt-in accessibility projection (`Surface.reader_enabled`, `Surface.project_reader`, `Surface.scroll_page`, `ReaderAction`) and `EV_ACCESS` / `EV_ACCESS_ACTION` constants
-- `editor.blood` - native text editor overlay protocol (`Editor`, `ImeFollow`, `EV_EDIT`, `EV_SUBMIT`, `EV_EDITOR_HEIGHT`, `EV_EDITOR_READY`)
-- `view.blood` - `BloodView` wire events, request bits (`REQ_BACK`, `REQ_BACK_PREVIEW`, `REQ_CAPTURE`, `REQ_STOP_FLING`), and `scroll_velocity`
-- `android_tests.blood`, `access_tests.blood`, `editor_tests.blood`, `display_scale_tests.blood` - unit and regression tests
+- `access.bld` - opt-in accessibility projection (`Surface.reader_enabled`, `Surface.project_reader`, `Surface.scroll_page`, `ReaderAction`) and `EV_ACCESS` / `EV_ACCESS_ACTION` constants
+- `editor.bld` - native text editor overlay protocol (`Editor`, `ImeFollow`, `EV_EDIT`, `EV_SUBMIT`, `EV_EDITOR_HEIGHT`, `EV_EDITOR_READY`)
+- `view.bld` - `BloodView` wire events, request bits (`REQ_BACK`, `REQ_BACK_PREVIEW`, `REQ_CAPTURE`, `REQ_STOP_FLING`), and `scroll_velocity`
+- `android_tests.bld`, `access_tests.bld`, `editor_tests.bld`, `display_scale_tests.bld` - unit and regression tests
 - `host/android_renderer.h` — pluggable C23 renderer vtable (`BloodAndroidRendererOps`) and `blood_android_set_renderer_ops` registration hook (defaults to an inert headless fallback when unset)
 - `host/native_activity.c` — C23 `ANativeActivity` host shell (`ALooper`, `AInputQueue`, `AChoreographer`, soft keyboard toggles, Back, instance-state snapshot round-trip, and handle-keyed synchronous `WindowHost` ABI bridge)
 - `host/bootstrap_android.c` — opt-in `__attribute__((constructor))` translation unit that auto-registers `blood_android_vulkan_renderer_ops()` during `dlopen` for zero-Java `android:hasCode="false"` `NativeActivity` APKs (list it in `c_sources` so `.init_array` is retained; omit for headless or custom registration)
@@ -43,7 +43,7 @@ In the Activity's `onCreate`:
 ```java
 System.loadLibrary("app");
 BloodView view = new BloodView(this);
-view.setId(R.id.blood); // stable across recreation so Android restores the snapshot
+view.setId(R.id.bld); // stable across recreation so Android restores the snapshot
 view.setDarkStatusBarIcons(true);
 setContentView(view);
 ```
@@ -118,7 +118,7 @@ v.col("card", ui.Box { w: .Fixed(288.0), h: .Fixed(224.0), style }) { mut v =>
 ```
 
 For a moving card, use `cmds.animate(ui.key("card"), ui.Prop.Rotation, degrees, motion.SWIFT)` with the card's full key. This updates the angle on paint frames. Animate back to `0.0` to return to direct drawing and release the texture.
-Add `Dep { name: "motion", source: .Blood }` to your `package.blood` to reference `motion.SWIFT`
+Add `Dep { name: "motion", source: .Blood }` to your `package.bld` to reference `motion.SWIFT`
 directly.
 
 The Android Vulkan host caches up to four disjoint offscreen card subtrees per frame (shared with
@@ -239,8 +239,8 @@ Manifest native paths cannot leave the app package. Copy `pkg/ui/android/Android
 
 ```text
 myapp/
-├── package.blood
-├── main.blood
+├── package.bld
+├── main.bld
 ├── ui_host_abi.h
 ├── ui_host_abi_gen.h
 ├── ui_clips.h
@@ -256,7 +256,7 @@ myapp/
 Embedders copying `host/` for `BloodView` must include `ui_ime.h` and update
 `BloodView.java` and `BloodAccessibility.java` together with `host/view_jni.inc`.
 
-The app's `package.blood` lists all six host sources and grants the `ui` callback used for live relayout. `include_dirs` lets additional C or JNI sources include `AndroidApp.h` directly:
+The app's `package.bld` lists all six host sources and grants the `ui` callback used for live relayout. `include_dirs` lets additional C or JNI sources include `AndroidApp.h` directly:
 
 ```blood
 Package {
@@ -295,7 +295,7 @@ Package {
 }
 ```
 
-`main.blood` defines the four `AndroidApp.h` functions with `@export`: `blood_android_open`, `blood_android_close`, `blood_android_event`, and `blood_android_snapshot`. The `ffi.symbols` list declares those exports.
+`main.bld` defines the four `AndroidApp.h` functions with `@export`: `blood_android_open`, `blood_android_close`, `blood_android_event`, and `blood_android_snapshot`. The `ffi.symbols` list declares those exports.
 
 Build the complete library with the Android NDK configured (`ANDROID_NDK_HOME`, `ANDROID_NDK_ROOT`, or `NDK_HOME`):
 

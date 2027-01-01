@@ -25,7 +25,7 @@
 #define UI_FLAG_CLIP_INDEX 32u
 #endif
 // Bits 8..15: ascending 8-bit draw band (0..=255), honored independently on base and overlay layers
-// and ignored by all GPU shaders (matches *_DRAW_BAND_* / MAX_DRAW_BAND in pkg/ui/gpu/abi.blood).
+// and ignored by all GPU shaders (matches *_DRAW_BAND_* / MAX_DRAW_BAND in pkg/ui/gpu/abi.bld).
 #ifndef UI_FLAG_DRAW_BAND_SHIFT
 #define UI_FLAG_DRAW_BAND_SHIFT 8u
 #endif
@@ -95,7 +95,7 @@
 #define UI_BAND_MASK_WORDS 8u
 #endif
 
-// The clip-table ceiling, the same fact as `MAX_CLIPS` in pkg/ui/gpu/abi.blood and the three hosts
+// The clip-table ceiling, the same fact as `MAX_CLIPS` in pkg/ui/gpu/abi.bld and the three hosts
 // (a `_Static_assert` in each host keeps them equal). A frame may carry this many distinct clips;
 // one that names a slot past its `fb_cn` (or past this cap) is dropped by the host.
 #define UI_CLIP_CAP 16384u
@@ -141,7 +141,7 @@ static inline float ui_run_scale_y(const TextRun *tr, float scale_x) {
 }
 
 // Decodes Font.run_style's baseline pitch (1/16 pt, bits 19..30) and untrimmed flag (bit 31)
-// from indexed, banded TextRun clip lane 1 (matches pkg/ui/slab/slab.blood and host/text.blood).
+// from indexed, banded TextRun clip lane 1 (matches pkg/ui/slab/slab.bld and host/text.bld).
 static inline float ui_run_line_pitch(const TextRun *tr, bool *out_untrimmed) {
     if (out_untrimmed) *out_untrimmed = false;
     if (!tr || (tr->align & (UI_RUN_BANDED | UI_RUN_CLIP_INDEX)) !=
@@ -156,7 +156,7 @@ static inline float ui_run_line_pitch(const TextRun *tr, bool *out_untrimmed) {
     return (float)pitch_16 / 16.0f;
 }
 
-// Matches ui.line_inset in pkg/ui/style.blood: extra leading follows the ascent ratio;
+// Matches ui.line_inset in pkg/ui/style.bld: extra leading follows the ascent ratio;
 // contracting a line reverses the split.
 static inline float ui_line_inset(float pitch, float natural, float baseline) {
     if (!(natural > 0.0f) || !isfinite(natural) || !isfinite(pitch) || !isfinite(baseline)) {
@@ -167,7 +167,7 @@ static inline float ui_line_inset(float pitch, float natural, float baseline) {
     return extra * (extra >= 0.0f ? ratio : (1.0f - ratio));
 }
 
-// Matches ui_text_font_metrics and FontMetrics.{line_h,base} (pkg/ui/text/metrics.blood).
+// Matches ui_text_font_metrics and FontMetrics.{line_h,base} (pkg/ui/text/metrics.bld).
 static inline void ui_norm_line_metrics(
     float asc, float desc, float line, float *nat_px, float *nat_base
 ) {

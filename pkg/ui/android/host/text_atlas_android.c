@@ -23,7 +23,7 @@
 #define BLOOD_ATLAS_METRICS_WAYS  4u
 #define BLOOD_ATLAS_METRICS_CAP   (BLOOD_ATLAS_METRICS_SETS * BLOOD_ATLAS_METRICS_WAYS)
 #define BLOOD_ATLAS_BUCKETS       (2u * (UI_MAX_DRAW_BAND + 1u))
-// Matches `RUN_LOCALE_MAGIC` in `pkg/ui/gpu/encode.blood` ("LOC\0").
+// Matches `RUN_LOCALE_MAGIC` in `pkg/ui/gpu/encode.bld` ("LOC\0").
 #define BLOOD_ATLAS_LOCALE_MAGIC  0x4c4f4300u
 #define BLOOD_ATLAS_MAX_LOCALES   128u
 #define BLOOD_ATLAS_MAX_LOC_BYTES 64u

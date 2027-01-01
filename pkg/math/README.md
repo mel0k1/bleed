@@ -2,7 +2,7 @@
 
 Pure-Blood 2D/3D vectors, column-major matrices, Hamilton quaternions, affine transforms, and 3D geometry primitives, with parallel `f32` and `f64` linear algebra.
 `caps: []`, zero dependencies beyond `std`, zero FFI, zero `unsafe`, and allocation-free
-(verified with `@budget(max_heap_allocs: 0)` test wrappers in `math_tests.blood`, `geom_tests.blood`, and `dmath_tests.blood`).
+(verified with `@budget(max_heap_allocs: 0)` test wrappers in `math_tests.bld`, `geom_tests.bld`, and `dmath_tests.bld`).
 
 ## Conventions
 
@@ -47,14 +47,14 @@ Pure-Blood 2D/3D vectors, column-major matrices, Hamilton quaternions, affine tr
 
 | File | Types | Precision | Sizes (bytes) |
 | --- | --- | --- | --- |
-| `vec.blood` | `Vec2`, `Vec3`, `Vec4` | `f32` | 8, 12, 16 |
-| `mat.blood` | `Mat3`, `Mat4` | `f32` | 36, 64 |
-| `quat.blood` | `EulerRot`, `Quat` | `f32` | —, 16 |
-| `transform.blood` | `Transform` | `f32` | 48 |
-| `geom.blood` | `Aabb`, `Ray`, `ClosestPoints`, `closest_seg_seg` | `f32` | 24, 24, 32, — |
-| `dvec.blood` | `DVec2`, `DVec3`, `DVec4` | `f64` | 16, 24, 32 |
-| `dmat.blood` | `DMat3`, `DMat4` | `f64` | 72, 128 |
-| `dquat.blood` | `DQuat` | `f64` | 32 |
+| `vec.bld` | `Vec2`, `Vec3`, `Vec4` | `f32` | 8, 12, 16 |
+| `mat.bld` | `Mat3`, `Mat4` | `f32` | 36, 64 |
+| `quat.bld` | `EulerRot`, `Quat` | `f32` | —, 16 |
+| `transform.bld` | `Transform` | `f32` | 48 |
+| `geom.bld` | `Aabb`, `Ray`, `ClosestPoints`, `closest_seg_seg` | `f32` | 24, 24, 32, — |
+| `dvec.bld` | `DVec2`, `DVec3`, `DVec4` | `f64` | 16, 24, 32 |
+| `dmat.bld` | `DMat3`, `DMat4` | `f64` | 72, 128 |
+| `dquat.bld` | `DQuat` | `f64` | 32 |
 
 ## Example
 
