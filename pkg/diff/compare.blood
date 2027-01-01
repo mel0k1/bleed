@@ -393,7 +393,7 @@ priv fn compare_indexed(a: [u8], move left: Vec<u64>, b: [u8], move right: Vec<u
                 let sb = Vec.with_capacity<u64>(nb_l - t - h + 1); for k in h..nb_l - t + 1 { sb.push(right[k] - b0) }
                 aligned(na, sa, nb, sb, 0, 0, opts.algorithm)
             } else {
-                let (na, sa) = normalized_space_indexed(ma, opts, na_l - t - h + 1)
+                let (na, sa) = normalized_space_indexed(ma.view_of(), opts, na_l - t - h + 1)
                 let (nb, sb) = normalized_space_indexed(mb, opts, nb_l - t - h + 1)
                 aligned(na, sa, nb, sb, 0, 0, opts.algorithm)
             }
