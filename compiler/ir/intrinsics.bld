@@ -548,8 +548,8 @@ priv const ROW_INTERRUPT_TAKE: Row = Row { id: IntrinsicId.InterruptTake, total:
 // Ok/Err depends on allocator-defined capacity slack and host BLOOD_RT_GUARD settings.
 priv const ROW_BUF_PUSH_WITHIN_CAP: Row = Row { id: IntrinsicId.BufPushWithinCap, total: true, deterministic: false, result: Slot.Absent, args: [Slot.BufWrite, Slot.Elem], types: [Want.Buf, Want.Elem], ret: Want.ResultUnitT }
 priv const ROW_SLICE_SPLIT_AT_MUT: Row = Row { id: IntrinsicId.SliceSplitAtMut, total: false, deterministic: true, result: Slot.Absent, args: [Slot.AnyMut, Slot.AnyView], views_first: true, types: [Want.Slice, Want.Index], ret: Want.SlicePair }
-priv const ROW_VOLATILE_LOAD_AT: Row = Row { id: .VolatileLoadAt, total: false, deterministic: false, result: .Absent, args: [.AnyView], caps: blood.Cap.Unsafe.bit(), types: [.Index], ret: .Uint }
-priv const ROW_VOLATILE_STORE_AT: Row = Row { id: .VolatileStoreAt, total: false, deterministic: false, result: .Absent, args: [.AnyView, .AnyView], caps: blood.Cap.Unsafe.bit(), types: [.Index, .Uint], ret: .Unit }
+priv const ROW_VOLATILE_LOAD_AT: Row = Row { id: .VolatileLoadAt, total: false, deterministic: false, result: .Absent, args: [.AnyView], caps: blood.Cap.Unsafe.bit(), types: [.Index], ret: .Atom }
+priv const ROW_VOLATILE_STORE_AT: Row = Row { id: .VolatileStoreAt, total: false, deterministic: false, result: .Absent, args: [.AnyView, .AnyView], caps: blood.Cap.Unsafe.bit(), types: [.Index, .Atom], ret: .Unit }
 priv const ROW_OFFSET_OF: Row = Row { id: .OffsetOf, total: true, deterministic: true, result: .Index, args: [.Index], transient: true, target_abi: true, types: [.Index], ret: .Index }
 priv const ROW_FORK_OPEN: Row = Row {
     id: .ForkOpen, total: false, deterministic: false, worker_sync: true, result: .Absent,

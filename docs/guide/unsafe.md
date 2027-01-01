@@ -26,6 +26,12 @@ fn put(fd: u64, c: std.ffi.CStr) needs { std.Unsafe, std.ffi.Sys } {
 - `std.ffi.Ptr<T>` / `MutPtr<T>`: `from_raw`, `read`, `write`, `add`, `byte_add`, `read_at`,
   `write_at` need `std.Unsafe`; `null`, `is_null`, `raw`, `as_const` don't. `read` traps on `NULL`
   before the load; every other bad address is C's undefined behaviour.
+- The volatile doors on the same pointers: `read_volatile`, `write_volatile` and their `_at`
+  forms move one exact-width register access across the door - the access the optimizer may
+  not merge with a neighbour, drop as dead, or reorder past another volatile. `T` is the
+  register's own width (`u8`, `u16`, `u32`, `u64`); volatile orders against volatile only and
+  is neither atomic nor a fence. Device memory is read and written through these and never
+  through a plain `read`/`write`.
 - `std.ffi.CFn.from_raw`: a machine word is a callable pointer only on the holder's say-so.
 - Union fields and `@repr(C)` `priv` writes need `std.Unsafe`.
 - `std.ffi.Sys.syscall(nr, a1..a6) -> u64`: one raw machine call, Linux conventions on x86-64 and

@@ -105,3 +105,31 @@ test "Ptr.byte_add and MutPtr.byte_add advance by raw bytes including on zero-si
         assert mu.byte_add(7u64).raw() == 4103u64
     }
 }
+
+test "volatile doors round-trip the four register widths through a real address" {
+    if std.os.target_os() == 2u8 { return }
+    provide { HeapProbe, std.Unsafe } {
+        let out: Option<std.ffi.Ptr<u8>> = Option.None
+        if HeapProbe.alloc(mut out, std.ffi.CSize.from_u64(16u64), std.ffi.CSize.from_u64(32u64)) != 0 { assert false; return }
+        let Option.Some(at) = out else { assert false; return }
+        let m8 = std.ffi.MutPtr.from_raw<u8>(at.raw())
+        m8.write_volatile(0x5Au8)
+        assert m8.read_volatile() == 0x5Au8
+        let m16 = std.ffi.MutPtr.from_raw<u16>(at.raw())
+        m16.write_volatile(0xBEEFu16)
+        assert m16.read_volatile() == 0xBEEFu16
+        let m32 = std.ffi.MutPtr.from_raw<u32>(at.raw())
+        m32.write_volatile(0x11223344u32)
+        assert m32.read_volatile() == 0x11223344u32
+        let m64 = std.ffi.MutPtr.from_raw<u64>(at.raw())
+        m64.write_volatile(0x1122334455667788u64)
+        assert m64.read_volatile() == 0x1122334455667788u64
+        m32.write_volatile_at(2u64, 0x0A0B0C0Du32)
+        assert m32.read_volatile_at(2u64) == 0x0A0B0C0Du32
+        let r = std.ffi.Ptr.from_raw<u32>(at.raw())
+        assert r.read_volatile() == 0x55667788u32
+        let w = std.ffi.Ptr.from_raw<u16>(at.raw())
+        assert w.read_volatile_at(5u64) == 0x0A0Bu16
+        HeapProbe.release(at)
+    }
+}

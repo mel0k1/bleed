@@ -2,7 +2,8 @@
 # Builds the mbhello kernel with bleed, wraps it in a multiboot1 ELF32 stub and boots it
 # under qemu-system-x86_64. The boot is paced through qemu's gdb stub (the machine still
 # runs SeaBIOS and the multiboot handoff on its own); the VGA text buffer is then read back
-# through the stub and must carry "hello from bleed" in cells 1..16.
+# through the stub and must carry "hello from bleed" in cells 0..15, painted by the kernel
+# itself through its volatile doors.
 set -eu
 cd "$(dirname "$0")"
 
@@ -102,8 +103,8 @@ try:
     cmd("c")
     time.sleep(3)
     # main hit the breakpoint: relocation and handoff reached the kernel entry; disarm and
-    # let the kernel fill its framebuffer, return, and the stub blit it into the VGA and
-    # halt (a halted guest reports nothing, so continue raw and read the VGA blind)
+    # let the kernel paint the VGA through its volatile doors and park in the stub's hlt
+    # (a halted guest reports nothing, so continue raw and read the VGA blind)
     cmd("z1," + main_vma + ",1")
     send_raw("c")
     time.sleep(3)
@@ -122,8 +123,8 @@ for i in range(0, len(vga) - 1, 2):
     cells.append(int(vga[i:i + 2], 16))
 text = "".join(chr(c) if 32 <= c < 127 else "." for c in cells[0::2])
 print("vga cells 0..20:", repr(text))
-if text[0:17] != "1hello from bleed":
-    print("VGA check failed: expected '1hello from bleed' on screen")
+if text[0:16] != "hello from bleed":
+    print("VGA check failed: expected 'hello from bleed' on screen")
     sys.exit(1)
-print("VGA check ok: SeaBIOS -> multiboot1 -> stub -> long mode -> relocated main -> blit all ran")
+print("VGA check ok: SeaBIOS -> multiboot1 -> stub -> long mode -> relocated main wrote the VGA through volatile doors")
 EOF

@@ -53,10 +53,10 @@ fn paint(fb_base: u64) needs { std.Unsafe } {
 `examples/freestanding/mb-hello` is the end-to-end proof: `run.sh` builds the kernel with
 bleed, wraps the ELF64 image in a multiboot1 ELF32 stub (trampoline to long mode, identity
 pages, the kernel copied out of an incbin blob), boots it under QEMU through SeaBIOS and
-reads the screen back over the GDB stub. The kernel paints text into a framebuffer in its
-own bss and returns; the stub blits that buffer into VGA memory. Until a kernel has a real
-video driver, this split is the expected shape: a relocated Blood function writes plain RAM,
-the boot stub owns the display.
+reads the screen back over the GDB stub. The kernel paints "hello from bleed" straight into
+VGA text memory through `MutPtr<u8>`'s volatile doors and returns; the stub parks. A
+relocated Blood function talking to a device register through a volatile door is the shape
+every driver on bare metal takes.
 
 ## Limits
 

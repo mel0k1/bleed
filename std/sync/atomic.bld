@@ -103,3 +103,10 @@ pub fn std.rt.wake_all_u32_raw(addr: u64) = @intrinsic("wake_all_u32");
 pub fn std.rt.cell_load_at<T: ?Discard>(addr: u64) -> T = @intrinsic("cell_load_at");
 pub fn std.rt.rt_slice_mut_at<T>(addr: u64) -> [T] = @intrinsic("rt_slice_mut_at");
 pub fn std.rt.cell_store_at<T: ?Discard>(addr: u64, move val: T) = @intrinsic("cell_store_at");
+/// Volatile loads and stores for MMIO and signal-scratch: one exact-width access the optimizer
+/// cannot merge with a neighbour, drop as dead, or reorder past another volatile. The width is
+/// `T`'s and unsigned - `u8`, `u16`, `u32` or `u64`; wider and narrower same-size scalars cross
+/// through the bitcast doors in `std.ffi`. Volatile orders against volatile only, and is
+/// neither an atomic nor a fence.
+pub fn std.rt.volatile_load_at<T: std.Copy>(addr: u64) -> T = @intrinsic("volatile_load_at");
+pub fn std.rt.volatile_store_at<T: std.Copy>(addr: u64, val: T) = @intrinsic("volatile_store_at");

@@ -107,18 +107,6 @@ long_entry:
     movb $'5', 8(%rax)
     movl main_addr, %eax
     call *%rax
-    # the kernel filled its 0x20E000 framebuffer in RAM; copy the 16 text cells
-    # to the VGA with byte stores (the proven movb form)
-    movq $0x20E002, %rsi
-    movq $0xB8002, %rdi
-    movl $32, %ecx
-    xorl %edx, %edx
-9:  movb (%rsi,%rdx), %al
-    movb %al, (%rdi,%rdx)
-    movb $0x0F, 1(%rdi,%rdx)
-    incl %edx
-    cmpl %ecx, %edx
-    jne 9b
     hlt
 8:  jmp 8b
 

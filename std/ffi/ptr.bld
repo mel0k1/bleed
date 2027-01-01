@@ -13,7 +13,8 @@
 /// tagged `Option` cannot cross inside a C record.
 ///
 /// Reading, writing, stepping and minting one from an address (`read`, `write`, `add`,
-/// `byte_add`, `from_raw`) need `needs { std.Unsafe }`: Blood cannot check that the address is live, aligned
+/// `byte_add`, `from_raw`, and their volatile forms `read_volatile`/`write_volatile` for MMIO
+/// and signal-scratch) need `needs { std.Unsafe }`: Blood cannot check that the address is live, aligned
 /// or holds a `T`. Only std, the compiler and a local package that declares
 /// `ffi: .Some { .. }` may hold `std.Unsafe` (Decision D4): one of that package's roots writes
 /// `provide { std.Unsafe } { .. }` and hands it on through `needs`. A pure package and every
@@ -82,6 +83,35 @@ pub fn MutPtr.byte_add<T>(p: MutPtr<T>, n: u64) -> MutPtr<T> needs { std.Unsafe 
 pub fn Ptr.read_at<T: std.Copy>(p: Ptr<T>, i: u64) -> T needs { std.Unsafe } { p.add(i).read() }
 pub fn MutPtr.read_at<T: std.Copy>(p: MutPtr<T>, i: u64) -> T needs { std.Unsafe } { p.add(i).read() }
 pub fn MutPtr.write_at<T: std.Copy>(p: MutPtr<T>, i: u64, move value: T) needs { std.Unsafe } { p.add(i).write(move value) }
+
+/// One volatile load: the access the optimizer cannot merge with a neighbour, drop as dead, or
+/// reorder past another volatile. Device registers are read this way; a plain `read` on MMIO
+/// memory is undefined even at the right address. `T` is the register's own width - `u8`,
+/// `u16`, `u32` or `u64`: anything else is refused. Reading `NULL` traps before the load, and
+/// the address must be `T`-aligned as the device lays it out.
+pub fn Ptr.read_volatile<T: std.Copy>(p: Ptr<T>) -> T needs { std.Unsafe } {
+    ffi_ptr_nonnull(p.addr)
+    std.rt.volatile_load_at<T>(p.addr)
+}
+
+pub fn MutPtr.read_volatile<T: std.Copy>(p: MutPtr<T>) -> T needs { std.Unsafe } {
+    ffi_ptr_nonnull(p.addr)
+    std.rt.volatile_load_at<T>(p.addr)
+}
+
+/// Stores `value` with one volatile access, as C's `*(volatile T *)p = value`: device
+/// registers take their writes this way, and the compiler may not merge, drop or reorder
+/// them. `T` is the register's own width - `u8`, `u16`, `u32` or `u64`; `NULL` traps before
+/// the store.
+pub fn MutPtr.write_volatile<T: std.Copy>(p: MutPtr<T>, move value: T) needs { std.Unsafe } {
+    ffi_ptr_nonnull(p.addr)
+    std.rt.volatile_store_at<T>(p.addr, value)
+}
+
+/// Element `i` of the device's register array starting here, with `read_volatile`'s rules.
+pub fn Ptr.read_volatile_at<T: std.Copy>(p: Ptr<T>, i: u64) -> T needs { std.Unsafe } { p.add(i).read_volatile() }
+pub fn MutPtr.read_volatile_at<T: std.Copy>(p: MutPtr<T>, i: u64) -> T needs { std.Unsafe } { p.add(i).read_volatile() }
+pub fn MutPtr.write_volatile_at<T: std.Copy>(p: MutPtr<T>, i: u64, move value: T) needs { std.Unsafe } { p.add(i).write_volatile(value) }
 
 priv fn ffi_ptr_nonnull(addr: u64) requires addr != 0u64 {}
 
