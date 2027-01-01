@@ -335,6 +335,31 @@ pub fn link_argv_with_android_sysroot(
     cc_flags_prepend_android_sysroot(move argv, trimmed)
 }
 
+/// Direct `ld.lld` recipe for a native freestanding executable: the driver recipes clang
+/// probes for `*-unknown-none` delegate to `gcc`, which rejects `--ld-path`, so the link
+/// carries `-e _start`, the objects and the output straight to `ld.lld` with no CRT or
+/// library tail. Answers `.None` when no `lld` was resolved or the object list cannot ride
+/// the command line, which keeps the generic direct and driver paths.
+priv fn link_freestanding_lld_command(
+    plan: LinkPlan, inputs: LinkInputs, paths: DirectLinkPaths, lld: LinkLld,
+) -> Option<(std.sys.Command, bool)> needs { std.os.Libc } {
+    if !direct_ld_enabled() { return .None }
+    let lld_prog: str = match lld {
+        LinkLld.Absent => ""
+        LinkLld.Lld => "ld.lld"
+        LinkLld.Versioned { ver } => "ld.lld-${ver}"
+        LinkLld.At { path } => path
+    }
+    if lld_prog == "" { return .None }
+    let objs = elf_direct_dedup_objects(plan, inputs)
+    if !elf_direct_can_inline(objs.view_of()) { return .None }
+    let argv: Vec<str> = ["-e", "_start"]
+    argv.append_move(objs)
+    argv.push("-o")
+    argv.push(safe_arg_path(paths.link_out))
+    Option.Some((link_cc_command(lld_prog, argv, false), true))
+}
+
 priv struct DirectLinkPaths {
     rsp: str,
     ver_path: str,
@@ -1025,11 +1050,16 @@ priv fn link_objects_staged(
             // The direct ELF recipe uses the host's dynamic PIE CRT, never musl's static CRT,
             // Android NDK's, a vendor-triple link, or a `compiler-rt` link (skipping a wasted
             // `clang -###` and `elf-lld.v2-<canon>.cache` write before driver fallback).
-            let can_direct_cmd = !wasm && is_clang && musl.len() == 0
+            let can_direct_cmd = !wasm && is_clang
+                && (musl.len() == 0 || compiler.target_is_freestanding(target.llvm_target()))
                 && !target.is_android() && !elf_has_linker_override && !elf_rt_or_vendor
             let direct: Option<(std.sys.Command, bool)> = if can_direct_cmd {
                 let paths = DirectLinkPaths { rsp: scratch.rsp.clone(), ver_path: scratch.ver.clone(), link_out: link_out.clone(), cc_prog: cc_prog.clone() }
-                direct_link_command(linked, eff_inputs, paths, lld, mold_spec)
+                if !link_is_shared(linked.kind) && compiler.target_is_freestanding(target.llvm_target()) {
+                    link_freestanding_lld_command(linked, eff_inputs, paths, lld)
+                } else {
+                    direct_link_command(linked, eff_inputs, paths, lld, mold_spec)
+                }
             } else { Option.None }
             let (cmd, used_inline_objs) = match direct {
                 .Some((command, inlined)) => (command, inlined)

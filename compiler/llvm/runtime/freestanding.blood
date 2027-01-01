@@ -118,6 +118,9 @@ priv fn freestanding_rt_ir(rt: RtInput, target: LlvmTarget, pages: FreestandingP
     push_freestanding_libc_primitives(mut out, link, wide)
     push_freestanding_rtsys_stubs(mut out, link, wide, tls)
     push_state_helpers(mut out, link, state_cells(), StateHelperOptions { with_set: true, process: false, attach_arena: false }, target, tls == "")
+    if !target_is_wasm(target) {
+        out.push("define ${link}void @__blood_arena_thread_attach() noinline #0 {\nentry:\n  ret void\n}\n\n")
+    }
     out.push("\n")
     push_freestanding_traps_and_fail(mut out, target, link, RtTrapOptions { unchecked: rt.unchecked_bounds, library: false, ignore_site: false })
     let arena_release = emit_rt_arena_release_decl(mut out, rt)
