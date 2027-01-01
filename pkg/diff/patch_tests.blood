@@ -256,19 +256,19 @@ test "patch_rows: huge hunk headers and u64.MAX line numbers never trap" {
 
 test "patch_rows: Copy bookmark, Span helpers, and format_unified integration" {
     let generated = format_unified("alpha\nbeta", "alpha\ngamma", "a", "b", 1)
-    let it = patch_rows(generated)
+    let it = patch_rows(generated.view_of())
     assert it.next() is .Some(.OldFile { .. })
     let saved = it
     assert it.next() is .Some(.NewFile { .. })
     assert PatchRows.next(mut saved) is .Some(.NewFile { .. })
 
     let seen: u64 = 0
-    let rows = patch_rows(generated)
+    let rows = patch_rows(generated.view_of())
     let added: u64 = 0
     while rows.next() is .Some(row) {
         if row is .Add { new_line, text, .. } {
             assert new_line == 2
-            assert std.bytes.eq(text.slice(generated), "gamma")
+            assert std.bytes.eq(text.slice(generated.view_of()), "gamma")
             added += 1
         }
         seen += 1
@@ -296,26 +296,26 @@ test "apply_unified lazy base scanner matches 64-byte SIMD boundaries and missin
     let base = std.bytes.Bytes.new()
     for _ in 0..20u64 { base.push_str("0123456789abcd\n") }
     base.push_str("last_no_newline")
-    let (p4, m4) = advance_lines_lazy(base, 0u64, 4u64)
+    let (p4, m4) = advance_lines_lazy(base.view_of(), 0u64, 4u64)
     assert p4 == 60u64 && m4 == 4u64
-    let (p_end, m_end) = advance_lines_lazy(base, 0u64, 25u64)
+    let (p_end, m_end) = advance_lines_lazy(base.view_of(), 0u64, 25u64)
     assert p_end == base.len() && m_end == 21u64
     let want = std.bytes.Bytes.new()
     for i in 0..20u64 {
         if i == 15u64 { want.push_str("REPLACED_LINE!\n") } else { want.push_str("0123456789abcd\n") }
     }
     want.push_str("last_no_newline")
-    let patch = format_unified(base, want, "a", "b", 2u64)
-    let got = try { apply_unified(base, patch)? } catch { _ => { assert false; std.bytes.Bytes.new() } }
+    let patch = format_unified(base.view_of(), want.view_of(), "a", "b", 2u64)
+    let got = try { apply_unified(base.view_of(), patch.view_of())? } catch { _ => { assert false; std.bytes.Bytes.new() } }
     assert got.view_of().eq(want.view_of())
     let oob_patch = "--- a\n+++ b\n@@ -25,1 +25,1 @@\n-x\n+y\n"
-    let oob_ok = try { let _ = apply_unified(base, oob_patch)?; false } catch {
+    let oob_ok = try { let _ = apply_unified(base.view_of(), oob_patch)?; false } catch {
         PatchError.Mismatch { at } => at == 2u64,
         PatchError.NotAPatch | PatchError.BadHunk { .. } | PatchError.MultiFile { .. } => false,
     }
     assert oob_ok
     let bad_nl = "--- a\n+++ b\n@@ -1,1 +1,1 @@\n-0123456789abcd\n\\ No newline at end of file\n+x\n"
-    let bad_nl_ok = try { let _ = apply_unified(base, bad_nl)?; false } catch {
+    let bad_nl_ok = try { let _ = apply_unified(base.view_of(), bad_nl)?; false } catch {
         PatchError.Mismatch { at } => at == 3u64,
         PatchError.NotAPatch | PatchError.BadHunk { .. } | PatchError.MultiFile { .. } => false,
     }

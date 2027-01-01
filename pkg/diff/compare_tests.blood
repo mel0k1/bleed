@@ -8,7 +8,7 @@ test "context changes the last legal alignment of an ambiguous trailing blank" {
     assert zero.view_of().eq("--- A\n+++ B\n@@ -2,0 +3 @@\n+\n@@ -3,0 +5 @@\n+\n")
     assert one.view_of().eq("--- A\n+++ B\n@@ -2,3 +2,5 @@\n \n+\n A\n \n+\n")
     let all = format_unified(a, b, "A", "B", std.u64.MAX)
-    let rebuilt = apply_unified(a, all)?
+    let rebuilt = apply_unified(a, all.view_of())?
     assert rebuilt.view_of().eq(b)
 }
 
@@ -52,9 +52,9 @@ priv fn diff_lcs_proof(move name: str, algorithm: Algorithm, shrink_replays: u64
         let skewed: bool = t.pick(4u64) == 0u64
         let a = gen_doc_tape(mut t, 47u64, if skewed { 8u64 } else { 3u64 }, .Plain)
         let b = gen_doc_tape(mut t, max_b, if skewed { 1u64 } else { 3u64 }, .Plain)
-        let c = compare(a, b, Options { algorithm }, ctx)
-        let got: u64 = c.visible_stats(a, b).equal
-        let want: u64 = lcs_length(a, b)
+        let c = compare(a.view_of(), b.view_of(), Options { algorithm }, ctx)
+        let got: u64 = c.visible_stats(a.view_of(), b.view_of()).equal
+        let want: u64 = lcs_length(a.view_of(), b.view_of())
         t.show("ctx", ctx)
         t.show("got", got)
         t.show("want", want)
@@ -124,11 +124,11 @@ test "Patience anchoring keeps unmoved lines on a large moved block instead of r
     for i in 1400..3800 { b.push_str("unique_row_${i}_payload\n") }
     for i in 1000..1400 { b.push_str("unique_row_${i}_payload\n") }
     for i in 3800..n { b.push_str("unique_row_${i}_payload\n") }
-    let c = compare(a, b, Options {}, 3)
-    let stats = c.visible_stats(a, b)
+    let c = compare(a.view_of(), b.view_of(), Options {}, 3)
+    let stats = c.visible_stats(a.view_of(), b.view_of())
     assert stats.equal == n - 400 && stats.added == 400 && stats.deleted == 400
-    let patch = format_unified(a, b, "a", "b", 3)
-    let rebuilt = apply_unified(a, patch.view_of())?
+    let patch = format_unified(a.view_of(), b.view_of(), "a", "b", 3)
+    let rebuilt = apply_unified(a.view_of(), patch.view_of())?
     assert rebuilt.view_of().eq(b.view_of())
 }
 
@@ -146,11 +146,11 @@ test "Histogram sub-box splitting aligns a moved block even when zero lines are 
     for i in 160..300 { b.push_str("dup_token_line_${i}_body\n") }
     for i in 100..160 { b.push_str("dup_token_line_${i}_body\n") }
     for i in 0..300 { b.push_str("dup_token_line_${i}_body\n") }
-    let c = compare(a, b, Options {}, 3)
-    let stats = c.visible_stats(a, b)
+    let c = compare(a.view_of(), b.view_of(), Options {}, 3)
+    let stats = c.visible_stats(a.view_of(), b.view_of())
     assert stats.equal == 540 && stats.added == 60 && stats.deleted == 60
-    let patch = format_unified(a, b, "a", "b", 3)
-    let rebuilt = apply_unified(a, patch.view_of())?
+    let patch = format_unified(a.view_of(), b.view_of(), "a", "b", 3)
+    let rebuilt = apply_unified(a.view_of(), patch.view_of())?
     assert rebuilt.view_of().eq(b.view_of())
 }
 
@@ -172,11 +172,11 @@ test "sync_range handles scattered edits and missing trailing newline across >40
             b.push_str("line_${i}_content_data\n")
         }
     }
-    let c = compare(a, b, Options {}, 3)
-    let stats = c.visible_stats(a, b)
+    let c = compare(a.view_of(), b.view_of(), Options {}, 3)
+    let stats = c.visible_stats(a.view_of(), b.view_of())
     assert stats.deleted == 5 && stats.added == 7
-    let patch = format_unified(a, b, "a", "b", 3)
-    let rebuilt = apply_unified(a, patch.view_of())?
+    let patch = format_unified(a.view_of(), b.view_of(), "a", "b", 3)
+    let rebuilt = apply_unified(a.view_of(), patch.view_of())?
     assert rebuilt.view_of().eq(b.view_of())
 }
 
@@ -191,7 +191,7 @@ test "compare_pretrimmed keeps trailing context on mid-file pure insertion befor
     for i in 0..200 { a.push_str("v${i}\n"); b.push_str("v${i}\n") }
     for alg in [Algorithm.Standard, Algorithm.Minimal] {
         let opts = Options { algorithm: alg }
-        let w = window(a, b, context_gap(3))
+        let w = window(a.view_of(), b.view_of(), context_gap(3))
         let aw = a.view_of()[w.start..w.a_end]
         let bw = b.view_of()[w.start..w.b_end]
         let c = compare_pretrimmed(aw, bw, opts, w, 3)
@@ -221,12 +221,12 @@ test "low-entropy 20k-line file with a moved unique or rare line stays close to 
         for _ in 0..rare_count { b.push_str("rare_marker\n") }
         for k in 0..30 { b.push_str(toks[k % 5u64]) }
         for i in 10..20000 { b.push_str(toks[rows[i]]) }
-        let c = compare(a, b, Options {}, 3)
-        let stats = c.visible_stats(a, b)
+        let c = compare(a.view_of(), b.view_of(), Options {}, 3)
+        let stats = c.visible_stats(a.view_of(), b.view_of())
         // Must NOT delete and re-add 10,000 lines for a single moved rare marker!
         assert stats.deleted < 200 && stats.added < 200
-        let patch = format_unified(a, b, "a", "b", 3)
-        let rebuilt = apply_unified(a, patch.view_of())?
+        let patch = format_unified(a.view_of(), b.view_of(), "a", "b", 3)
+        let rebuilt = apply_unified(a.view_of(), patch.view_of())?
         assert rebuilt.view_of().eq(b.view_of())
     }
 }
@@ -246,11 +246,11 @@ test "histogram skips overflowed (>64) low-entropy tokens so a 20k-line 5-token 
     for i in 16950..17475 { b.push_str(toks[rows[i]]) }
     for i in 345..16950 { b.push_str(toks[rows[i]]) }
     for i in 17475..20000 { b.push_str(toks[rows[i]]) }
-    let c = compare(a, b, Options {}, 3)
-    let stats = c.visible_stats(a, b)
+    let c = compare(a.view_of(), b.view_of(), Options {}, 3)
+    let stats = c.visible_stats(a.view_of(), b.view_of())
     assert stats.deleted <= 550 && stats.added <= 550
-    let patch = format_unified(a, b, "a", "b", 3)
-    let rebuilt = apply_unified(a, patch.view_of())?
+    let patch = format_unified(a.view_of(), b.view_of(), "a", "b", 3)
+    let rebuilt = apply_unified(a.view_of(), patch.view_of())?
     assert rebuilt.view_of().eq(b.view_of())
 }
 
@@ -279,11 +279,11 @@ test "eight moved blocks on a four-symbol alphabet do not lock in expensive resy
     }
     let b = std.bytes.Bytes.new()
     for row in rows { b.push_str(symbols[row]) }
-    let c = compare(a, b, Options {}, 3)
-    let counts = c.visible_stats(a, b)
+    let c = compare(a.view_of(), b.view_of(), Options {}, 3)
+    let counts = c.visible_stats(a.view_of(), b.view_of())
     assert counts.added + counts.deleted <= 800
-    let patch = format_unified(a, b, "a", "b", 3)
-    let rebuilt = apply_unified(a, patch)?
+    let patch = format_unified(a.view_of(), b.view_of(), "a", "b", 3)
+    let rebuilt = apply_unified(a.view_of(), patch.view_of())?
     assert rebuilt.view_of().eq(b.view_of())
 }
 
@@ -328,15 +328,15 @@ test "compare shares prefix and suffix starts across >4 KiB edges and same_lines
         a.push_str(ln); b_short.push_str(ln); b_del.push_str(ln)
     }
     a.push_str("tail_no_nl"); b_short.push_str("tail_no_nl"); b_del.push_str("tail_no_nl")
-    let cs = compare(a, b_short, Options {}, 3u64)
-    assert cs.right.view_of().eq(split_starts(b_short).view_of())
-    assert cs.left.view_of().eq(split_starts(a).view_of())
-    let cd = compare(a, b_del, Options {}, 3u64)
-    assert cd.right.view_of().eq(split_starts(b_del).view_of())
-    let ci = compare(a, a, Options { space: .All, ignore_case: true }, std.u64.MAX)
-    assert !ci.changed(a, a) && ci.right.view_of().eq(ci.left.view_of())
-    assert same_lines(a, a, Options { space: .All })
-    assert !same_lines(a, b_short, Options { space: .Trailing })
+    let cs = compare(a.view_of(), b_short.view_of(), Options {}, 3u64)
+    assert cs.right.view_of().eq(split_starts(b_short.view_of()).view_of())
+    assert cs.left.view_of().eq(split_starts(a.view_of()).view_of())
+    let cd = compare(a.view_of(), b_del.view_of(), Options {}, 3u64)
+    assert cd.right.view_of().eq(split_starts(b_del.view_of()).view_of())
+    let ci = compare(a.view_of(), a.view_of(), Options { space: .All, ignore_case: true }, std.u64.MAX)
+    assert !ci.changed(a.view_of(), a.view_of()) && ci.right.view_of().eq(ci.left.view_of())
+    assert same_lines(a.view_of(), a.view_of(), Options { space: .All })
+    assert !same_lines(a.view_of(), b_short.view_of(), Options { space: .Trailing })
     assert same_lines("alpha\nbeta  \t\ngamma", "alpha\nbeta\ngamma  ", Options { space: .Trailing })
     assert same_lines("ALPHA\nbeta   \n", "alpha\nbeta\n", Options { space: .Trailing, ignore_case: true })
     assert same_lines("a  b\ncd\n", "a b\ncd   \n", Options { space: .Change })

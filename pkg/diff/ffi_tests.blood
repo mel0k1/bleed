@@ -480,21 +480,21 @@ test "reusable ABI owns the base and keeps both writers allocation free across 5
         }
         revisions.push(move revision)
     }
-    let handle = c_differ_new(base)
+    let handle = c_differ_new(base.view_of())
     assert handle != 0
     defer { c_differ_free(handle) }
     let out: [u8; 2048] = [0u8; 2048]
     let want: [u8; 2048] = [0u8; 2048]
-    let _ = c_differ_lines(handle, revisions[32], 0, mut out)
-    let _ = c_differ_unified(handle, revisions[32], "a", "b", 3, 0, mut out)
+    let _ = c_differ_lines(handle, revisions[32].view_of(), 0, mut out)
+    let _ = c_differ_unified(handle, revisions[32].view_of(), "a", "b", 3, 0, mut out)
     for i in 0..50 {
         let revision = revisions[i].view_of()
-        let lines = c_lines(base, revision, mut want)
+        let lines = c_lines(base.view_of(), revision, mut want)
         let before = std.perf.heap_allocs()
         let got = c_differ_lines(handle, revision, 0, mut out)
         assert std.perf.heap_allocs() == before
         assert got == lines && out[0..got.to_u64()].eq(want[0..got.to_u64()])
-        let length = c_unified("a", "b", base, revision, "", "", 3, BDIFF_FILE_HEADERS, mut want)
+        let length = c_unified("a", "b", base.view_of(), revision, "", "", 3, BDIFF_FILE_HEADERS, mut want)
         let count = std.perf.heap_allocs()
         let wrote = c_differ_unified(handle, revision, "a", "b", 3, 0, mut out)
         assert std.perf.heap_allocs() == count
@@ -502,7 +502,7 @@ test "reusable ABI owns the base and keeps both writers allocation free across 5
     }
     base.clear()
     base.push_str("overwritten\n")
-    assert c_differ_lines(handle, revisions[0], BDIFF_MINIMAL, mut out) > 0
+    assert c_differ_lines(handle, revisions[0].view_of(), BDIFF_MINIMAL, mut out) > 0
     assert std.bytes.load_u32_le(out, 8) == 1 && std.bytes.load_u32_le(out, 12) == 1
 }
 
@@ -549,20 +549,20 @@ test "reusable ABI keeps the largest workspace for a 50-edit walk on one base" {
         }
         revisions.push(move revision)
     }
-    let h = c_differ_new(base)
+    let h = c_differ_new(base.view_of())
     defer { c_differ_free(h) }
     let out: [u8; 16384] = [0u8; 16384]
     let reference: [u8; 16384] = [0u8; 16384]
     for flags in [0u32, BDIFF_MINIMAL] {
-        let _ = c_differ_unified(h, revisions[49], "a", "b", 3, flags, mut out)
+        let _ = c_differ_unified(h, revisions[49].view_of(), "a", "b", 3, flags, mut out)
         for i in 0..50 {
             let rev = revisions[i].view_of()
-            let n = c_lines(base, rev, mut reference)
+            let n = c_lines(base.view_of(), rev, mut reference)
             let before = std.perf.heap_allocs()
             assert c_differ_lines(h, rev, flags, mut out) == n
             assert std.perf.heap_allocs() == before
             assert out[0..n.to_u64()].eq(reference[0..n.to_u64()])
-            let need = c_unified("a", "b", base, rev, "", "", 3, BDIFF_FILE_HEADERS, mut reference)
+            let need = c_unified("a", "b", base.view_of(), rev, "", "", 3, BDIFF_FILE_HEADERS, mut reference)
             let start = std.perf.heap_allocs()
             assert c_differ_unified(h, rev, "a", "b", 3, flags, mut out) == need
             assert std.perf.heap_allocs() == start
@@ -575,19 +575,19 @@ test "reusable jsdiff scratch resets after a dense search and a leased handle re
     let base = std.bytes.Bytes.new()
     let revision = std.bytes.Bytes.new()
     for _ in 0..128 { base.push_str("a\n"); revision.push_str("b\n") }
-    let h = c_differ_new(base)
+    let h = c_differ_new(base.view_of())
     let out: [u8; 2048] = [0u8; 2048]
     let reference: [u8; 2048] = [0u8; 2048]
     let .Some(held) = std.hot.try_box_take<AbiDiffer>(h) else { assert false; return }
-    assert c_differ_lines(h, revision, 0, mut out) == BDIFF_ERR_INVALID
+    assert c_differ_lines(h, revision.view_of(), 0, mut out) == BDIFF_ERR_INVALID
     c_differ_free(h)
     std.hot.box_put<AbiDiffer>(h, move held)
     defer { c_differ_free(h) }
-    let need = c_unified("a", "b", base, revision, "", "", 0, BDIFF_FILE_HEADERS, mut reference)
-    assert c_differ_unified(h, revision, "a", "b", 0, 0, mut out) == need
-    assert c_differ_lines(h, base, 0, mut out) == 56
+    let need = c_unified("a", "b", base.view_of(), revision.view_of(), "", "", 0, BDIFF_FILE_HEADERS, mut reference)
+    assert c_differ_unified(h, revision.view_of(), "a", "b", 0, 0, mut out) == need
+    assert c_differ_lines(h, base.view_of(), 0, mut out) == 56
     let before = std.perf.heap_allocs()
-    assert c_differ_unified(h, revision, "a", "b", 0, 0, mut out) == need
+    assert c_differ_unified(h, revision.view_of(), "a", "b", 0, 0, mut out) == need
     assert std.perf.heap_allocs() == before
     assert out[0..need.to_u64()].eq(reference[0..need.to_u64()])
 }
@@ -611,19 +611,19 @@ test "jsdiff budget fallback reuses its anchors and class scratch across rewrite
             c.push_str("c\n")
         }
     }
-    let h = c_differ_new(a)
+    let h = c_differ_new(a.view_of())
     defer { c_differ_free(h) }
     let out: [u8; 8192] = [0u8; 8192]
     let reference: [u8; 8192] = [0u8; 8192]
-    let _ = c_differ_lines(h, b, 0, mut out)
-    let need = c_lines(a, c, mut reference)
+    let _ = c_differ_lines(h, b.view_of(), 0, mut out)
+    let need = c_lines(a.view_of(), c.view_of(), mut reference)
     assert std.bytes.load_u32_le(reference, 4) == 0
     let before = std.perf.heap_allocs()
-    assert c_differ_lines(h, c, 0, mut out) == need
+    assert c_differ_lines(h, c.view_of(), 0, mut out) == need
     assert std.perf.heap_allocs() == before
     assert out[0..need.to_u64()].eq(reference[0..need.to_u64()])
     // With the budget removed, only the 15 shared rows and the anchor survive.
-    assert c_differ_lines(h, c, BDIFF_MINIMAL, mut out) > 0
+    assert c_differ_lines(h, c.view_of(), BDIFF_MINIMAL, mut out) > 0
     assert std.bytes.load_u32_le(out, 4) == 1
     assert std.bytes.load_u32_le(out, 8) == 2184
     assert std.bytes.load_u32_le(out, 12) == 2184
@@ -632,35 +632,35 @@ test "jsdiff budget fallback reuses its anchors and class scratch across rewrite
     for _ in 0..300 { ba.push_str("same_prefix_0123456789\n"); bb.push_str("same_prefix_0123456789\n") }
     ba.push_str("old\n"); bb.push_str("new\n")
     for _ in 0..300 { ba.push_str("same_suffix_9876543210\n"); bb.push_str("same_suffix_9876543210\n") }
-    let hb = c_differ_new(ba)
+    let hb = c_differ_new(ba.view_of())
     defer { c_differ_free(hb) }
-    let nu = c_differ_unified(hb, bb, "a", "b", 2, BDIFF_MINIMAL, mut out)
-    let nr = c_unified("a", "b", ba, bb, "", "", 2, BDIFF_FILE_HEADERS, mut reference)
+    let nu = c_differ_unified(hb, bb.view_of(), "a", "b", 2, BDIFF_MINIMAL, mut out)
+    let nr = c_unified("a", "b", ba.view_of(), bb.view_of(), "", "", 2, BDIFF_FILE_HEADERS, mut reference)
     assert nu == nr && out[0..nu.to_u64()].eq(reference[0..nr.to_u64()])
-    let ne = c_differ_unified(hb, ba, "a", "b", 2, 0, mut out)
-    assert ne == c_unified("a", "b", ba, ba, "", "", 2, BDIFF_FILE_HEADERS, mut reference)
+    let ne = c_differ_unified(hb, ba.view_of(), "a", "b", 2, 0, mut out)
+    assert ne == c_unified("a", "b", ba.view_of(), ba.view_of(), "", "", 2, BDIFF_FILE_HEADERS, mut reference)
     // Multi-line pure insert/delete colliding with s0 across C ABI and c_differ_lines/unified.
     let ca = std.bytes.Bytes.new(); let cb = std.bytes.Bytes.new()
     for _ in 0..2048 { ca.push_str("p\n"); cb.push_str("p\n") }
     ca.push_str("x\n"); cb.push_str("z\nx\nx\n")
-    let hc = c_differ_new(ca)
+    let hc = c_differ_new(ca.view_of())
     defer { c_differ_free(hc) }
-    let r_ins = jsdiff_runs(ca, split_lines(ca), cb, split_lines(cb))
+    let r_ins = jsdiff_runs(ca.view_of(), split_lines(ca.view_of()), cb.view_of(), split_lines(cb.view_of()))
     let nr_ins = pack_runs(r_ins.runs, r_ins.exact, mut reference)
-    assert c_lines(ca, cb, mut out) == nr_ins && out[0..nr_ins.to_u64()].eq(reference[0..nr_ins.to_u64()])
-    assert c_differ_lines(hc, cb, 0, mut out) == nr_ins && out[0..nr_ins.to_u64()].eq(reference[0..nr_ins.to_u64()])
-    let nu_ins = c_unified("a", "b", ca, cb, "", "", 0, BDIFF_FILE_HEADERS, mut reference)
-    assert c_differ_unified(hc, cb, "a", "b", 0, 0, mut out) == nu_ins && out[0..nu_ins.to_u64()].eq(reference[0..nu_ins.to_u64()])
-    let np_ins = c_patch("a", "b", ca, cb, "", "", 0, BDIFF_FILE_HEADERS, mut out)
+    assert c_lines(ca.view_of(), cb.view_of(), mut out) == nr_ins && out[0..nr_ins.to_u64()].eq(reference[0..nr_ins.to_u64()])
+    assert c_differ_lines(hc, cb.view_of(), 0, mut out) == nr_ins && out[0..nr_ins.to_u64()].eq(reference[0..nr_ins.to_u64()])
+    let nu_ins = c_unified("a", "b", ca.view_of(), cb.view_of(), "", "", 0, BDIFF_FILE_HEADERS, mut reference)
+    assert c_differ_unified(hc, cb.view_of(), "a", "b", 0, 0, mut out) == nu_ins && out[0..nu_ins.to_u64()].eq(reference[0..nu_ins.to_u64()])
+    let np_ins = c_patch("a", "b", ca.view_of(), cb.view_of(), "", "", 0, BDIFF_FILE_HEADERS, mut out)
     assert np_ins == 16 + nu_ins && std.bytes.load_u32_le(out, 8) == 2
-    let hd = c_differ_new(cb)
+    let hd = c_differ_new(cb.view_of())
     defer { c_differ_free(hd) }
-    let r_del = jsdiff_runs(cb, split_lines(cb), ca, split_lines(ca))
+    let r_del = jsdiff_runs(cb.view_of(), split_lines(cb.view_of()), ca.view_of(), split_lines(ca.view_of()))
     let nr_del = pack_runs(r_del.runs, r_del.exact, mut reference)
-    assert c_lines(cb, ca, mut out) == nr_del && out[0..nr_del.to_u64()].eq(reference[0..nr_del.to_u64()])
-    assert c_differ_lines(hd, ca, 0, mut out) == nr_del && out[0..nr_del.to_u64()].eq(reference[0..nr_del.to_u64()])
-    let nu_del = c_unified("a", "b", cb, ca, "", "", 0, BDIFF_FILE_HEADERS, mut reference)
-    assert c_differ_unified(hd, ca, "a", "b", 0, 0, mut out) == nu_del && out[0..nu_del.to_u64()].eq(reference[0..nu_del.to_u64()])
-    let np_del = c_patch("a", "b", cb, ca, "", "", 0, BDIFF_FILE_HEADERS, mut out)
+    assert c_lines(cb.view_of(), ca.view_of(), mut out) == nr_del && out[0..nr_del.to_u64()].eq(reference[0..nr_del.to_u64()])
+    assert c_differ_lines(hd, ca.view_of(), 0, mut out) == nr_del && out[0..nr_del.to_u64()].eq(reference[0..nr_del.to_u64()])
+    let nu_del = c_unified("a", "b", cb.view_of(), ca.view_of(), "", "", 0, BDIFF_FILE_HEADERS, mut reference)
+    assert c_differ_unified(hd, ca.view_of(), "a", "b", 0, 0, mut out) == nu_del && out[0..nu_del.to_u64()].eq(reference[0..nu_del.to_u64()])
+    let np_del = c_patch("a", "b", cb.view_of(), ca.view_of(), "", "", 0, BDIFF_FILE_HEADERS, mut out)
     assert np_del == 16 + nu_del && std.bytes.load_u32_le(out, 8) == 2
 }

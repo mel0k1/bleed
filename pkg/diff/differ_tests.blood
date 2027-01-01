@@ -69,14 +69,14 @@ test "Differ resets the dictionary, anchor piles and frontier between dense edit
         if i % 2 == 0 { changed.push_str("key-$i\n") } else { changed.push_str("new-$i\n") }
     }
     let d = Differ.new(base.into_vec())
-    d.update(shifted, .Standard)
+    d.update(shifted.view_of(), .Standard)
     assert stats(d.edits()).equal == 312
-    d.update(changed, .Minimal)
+    d.update(changed.view_of(), .Minimal)
     assert stats(d.edits()).equal == 256
-    assert verify_script(d.original(), changed, d.edits())
-    differ_update_zero_alloc(mut d, shifted, .Standard)
+    assert verify_script(d.original(), changed.view_of(), d.edits())
+    differ_update_zero_alloc(mut d, shifted.view_of(), .Standard)
     assert stats(d.edits()).equal == 312
-    assert verify_script(d.original(), shifted, d.edits())
+    assert verify_script(d.original(), shifted.view_of(), d.edits())
 }
 
 @derive(Copy, Eq)
@@ -96,11 +96,11 @@ priv fn differ_lcs_proof(move name: str, fault: DifferFault, shrink_replays: u64
             let b = gen_doc_tape(mut t, 90u64, 4u64, .Tricky)
             if !(fault is .StaleReuse && j > 0u64) {
                 let alg: Algorithm = if fault is .UseStandard { .Standard } else { .Minimal }
-                d.update(b, alg)
+                d.update(b.view_of(), alg)
             }
-            let valid: bool = verify_script(d.original(), b, d.edits())
+            let valid: bool = verify_script(d.original(), b.view_of(), d.edits())
             let got: u64 = stats(d.edits()).equal
-            let want: u64 = lcs_length(d.original(), b)
+            let want: u64 = lcs_length(d.original(), b.view_of())
             if !valid || got != want {
                 t.show("revision", j)
                 t.show("valid", valid)
@@ -133,10 +133,10 @@ test "standard resync does not turn repeated structural lines into a long rewrit
         a.push_str("{\nvalue=$flag\nmeta {\nkey\n}\n}\n")
         b.push_str("{\nvalue=$change\nmeta {\nkey\n}\n}\n")
     }
-    let c = compare(a, b, Options {}, 3)
-    assert verify_script(a, b, c.edits)
+    let c = compare(a.view_of(), b.view_of(), Options {}, 3)
+    assert verify_script(a.view_of(), b.view_of(), c.edits)
     assert stats(c.edits).added == 21 && stats(c.edits).deleted == 21
-    let patch = format_unified(a, b, "a", "b", 3)
-    let applied = apply_unified(a, patch)?
+    let patch = format_unified(a.view_of(), b.view_of(), "a", "b", 3)
+    let applied = apply_unified(a.view_of(), patch.view_of())?
     assert applied.view_of().eq(b.view_of())
 }
