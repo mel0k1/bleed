@@ -30,9 +30,15 @@ pub shareable service std.ffi.Asm default std.ffi.Asm.Live {
 
 /// The default layer: the machine door itself, no libc, no wrappers.
 pub layer std.ffi.Asm.Live: std.ffi.Asm {
-    fn cli() -> u64 { std.rt.asm_cli() }
-    fn sti() -> u64 { std.rt.asm_sti() }
-    fn hlt() -> u64 { std.rt.asm_hlt() }
-    fn out_u8(port: u64, val: u64) -> u64 { std.rt.asm_out_u8(port, val) }
-    fn in_u8(port: u64) -> u64 { std.rt.asm_in_u8(port) }
+    fn cli() -> u64 { asm_cli_raw() }
+    fn sti() -> u64 { asm_sti_raw() }
+    fn hlt() -> u64 { asm_hlt_raw() }
+    fn out_u8(port: u64, val: u64) -> u64 { asm_out_u8_raw(port, val) }
+    fn in_u8(port: u64) -> u64 { asm_in_u8_raw(port) }
 }
+
+priv fn asm_cli_raw() -> u64 = @intrinsic("asm_cli");
+priv fn asm_sti_raw() -> u64 = @intrinsic("asm_sti");
+priv fn asm_hlt_raw() -> u64 = @intrinsic("asm_hlt");
+priv fn asm_out_u8_raw(port: u64, val: u64) -> u64 = @intrinsic("asm_out_u8");
+priv fn asm_in_u8_raw(port: u64) -> u64 = @intrinsic("asm_in_u8");
