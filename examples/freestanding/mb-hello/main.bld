@@ -1,10 +1,13 @@
 /// A bare-metal hello: the kernel paints "hello from bleed" straight into VGA text memory at
-/// 0xB8000 through std.ffi.MutPtr's volatile doors - one exact-width store per cell that the
-/// compiler cannot merge, drop or reorder. No host OS, no firmware services, no framebuffer
-/// detour: the boot stub hands over a flat address space, and the kernel owns the display.
+/// 0xB8000 through std.ffi.MutPtr's volatile doors, then closes the machine through the fixed
+/// asm door - one out byte to QEMU's isa-debug-exit register, and QEMU answers with an exit
+/// code that proves the whole chain ran. No host OS, no firmware services: the boot stub hands
+/// over a flat address space and the kernel owns the display and the machine.
 namespace mbhello
 
 const VGA_BASE: u64 = 0xB8000
+const EXIT_PORT: u64 = 0xF4
+const EXIT_CODE: u64 = 0x40
 const COLS: u64 = 80
 const ROWS: u64 = 25
 
@@ -21,6 +24,7 @@ pub fn main() -> u8 {
             vga.write_volatile_at<u8>(i * 2u64, text[i])
             vga.write_volatile_at<u8>(i * 2u64 + 1u64, 0x0Fu8)
         }
+        std.rt.asm_out_u8(EXIT_PORT, EXIT_CODE)
     }
     0
 }

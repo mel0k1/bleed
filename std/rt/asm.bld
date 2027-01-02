@@ -1,0 +1,26 @@
+/// Fixed-template machine instructions: the lowest door for the programs that own the machine.
+///
+/// `std.rt.asm_*` spell one instruction per door in the compiler itself - `cli`/`sti`/`hlt` and
+/// the x86 I/O port door today - with the template, register constraints and clobbers chosen
+/// per arch at emit time. A target without a spelling for a door refuses at compile time and
+/// the interpreter refuses everything, so an asm call never silently does nothing. Free-form
+/// user templates are not part of the door on purpose: a machine instruction the compiler does
+/// not own is a `.S` file, and a kernel links those next to its Blood sources when it needs one.
+///
+/// Every door carries `std.Unsafe` like the rest of the raw machine surface: the caller holds
+/// the capability (`provide { std.Unsafe }` in a package that declared `ffi`), validates the
+/// port and value, and the instruction runs as written. On x86-64 `cli`/`sti`/`hlt` are ring-0
+/// only; the host answers them with a fault, which is the machine telling the truth about
+/// privilege.
+namespace std;
+
+/// Raises the IF flag: masks maskable interrupts from here on. Ring 0 on x86-64.
+pub fn std.rt.asm_cli() = @intrinsic("asm_cli");
+/// Lowers the IF flag: unmasks maskable interrupts from here on. Ring 0 on x86-64.
+pub fn std.rt.asm_sti() = @intrinsic("asm_sti");
+/// Halts the core until an unmasked interrupt or an NMI arrives. Ring 0 on x86-64.
+pub fn std.rt.asm_hlt() = @intrinsic("asm_hlt");
+/// Writes one byte - the low 8 bits of `val` - to the I/O register at `port`. x86-64.
+pub fn std.rt.asm_out_u8(port: u64, val: u64) = @intrinsic("asm_out_u8");
+/// Reads one byte from the I/O register at `port`, zero-extended. x86-64.
+pub fn std.rt.asm_in_u8(port: u64) -> u64 = @intrinsic("asm_in_u8");

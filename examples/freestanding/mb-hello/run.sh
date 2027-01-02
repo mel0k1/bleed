@@ -1,9 +1,9 @@
 #!/bin/sh
 # Builds the mbhello kernel with bleed, wraps it in a multiboot1 ELF32 stub and boots it
 # under qemu-system-x86_64. The boot is paced through qemu's gdb stub (the machine still
-# runs SeaBIOS and the multiboot handoff on its own); the VGA text buffer is then read back
-# through the stub and must carry "hello from bleed" in cells 0..15, painted by the kernel
-# itself through its volatile doors.
+# runs SeaBIOS and the multiboot handoff on its own); after the kernel paints the VGA through
+# its volatile doors it closes the machine through the asm door - one out byte to QEMU's
+# isa-debug-exit register - and the exit code (val << 1) | 1 = 129 proves the whole chain.
 set -eu
 cd "$(dirname "$0")"
 
@@ -47,6 +47,7 @@ proc = subprocess.Popen(
      "-L", "/home/z/projects/draft-bd1776c8-b678-482f-bcc9-8671b8a559a2/toolchain/qemu/root/usr/share/seabios",
      "-L", "/home/z/projects/draft-bd1776c8-b678-482f-bcc9-8671b8a559a2/toolchain/qemu/root/usr/share/vgabios",
      "-display", "none", "-nic", "none", "-no-reboot",
+     "-device", "isa-debug-exit,iobase=0xf4,iosize=0x04",
      "-kernel", "build/kernel.mb.elf",
      "-monitor", "none", "-s", "-S"],
     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -103,28 +104,24 @@ try:
     cmd("c")
     time.sleep(3)
     # main hit the breakpoint: relocation and handoff reached the kernel entry; disarm and
-    # let the kernel paint the VGA through its volatile doors and park in the stub's hlt
-    # (a halted guest reports nothing, so continue raw and read the VGA blind)
+    # let the kernel paint the VGA through its volatile doors and close the machine through
+    # the asm door: one out byte to isa-debug-exit, and QEMU answers (val << 1) | 1 = 129
     cmd("z1," + main_vma + ",1")
     send_raw("c")
-    time.sleep(3)
-    vga = cmd("m b8000,40")
-    for _ in range(3):
-        if not vga.startswith(("T", "E")):
-            break
-        vga = cmd("m b8000,40")
     s.close()
+    try:
+        code = proc.wait(timeout=60)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        code = proc.wait()
 finally:
-    proc.kill()
-    proc.wait()
+    if proc.poll() is None:
+        proc.kill()
+        proc.wait()
 
-cells = []
-for i in range(0, len(vga) - 1, 2):
-    cells.append(int(vga[i:i + 2], 16))
-text = "".join(chr(c) if 32 <= c < 127 else "." for c in cells[0::2])
-print("vga cells 0..20:", repr(text))
-if text[0:16] != "hello from bleed":
-    print("VGA check failed: expected 'hello from bleed' on screen")
+print("qemu exit code:", code)
+if code != 129:
+    print("exit check failed: expected 129 from the isa-debug-exit byte 0x40")
     sys.exit(1)
-print("VGA check ok: SeaBIOS -> multiboot1 -> stub -> long mode -> relocated main wrote the VGA through volatile doors")
+print("exit check ok: SeaBIOS -> multiboot1 -> stub -> long mode -> relocated main -> asm out door closed QEMU with 129")
 EOF

@@ -48,6 +48,7 @@ test "intrinsic access marks address, clock, process and target rows by fact, ne
     for id in [
         "atomic_addr", "heap_allocs", "wall_ns", "monotonic_ns", "now_ns", "cell_load_at",
         "cell_store_at", "atomic_load_at", "volatile_load_at", "volatile_store_at",
+        "asm_cli", "asm_sti", "asm_hlt", "asm_out_u8", "asm_in_u8",
         "rt_load_u64", "rt_job_parts",
     ] {
         assert shape_of(id) is Option.Some(value) && !value.deterministic
@@ -148,6 +149,7 @@ test "a row's caps say Unsafe for raw rows, a host bit for machine rows, and 0 f
         "wake_all_u32", "buf_take", "buf_drop_from", "buf_drop_from_discard", "rt_slice_from_parts", "rt_job_parts",
         "rt_buf_from_parts", "rt_root_addr", "rt_tls_addr", "rt_slice_ptr", "rt_slice_mut_at",
         "rt_bind_borrow", "volatile_load_at", "volatile_store_at",
+        "asm_cli", "asm_sti", "asm_hlt", "asm_out_u8", "asm_in_u8",
         "fork_open", "fork_seal", "fork_read_token", "fork_publish", "fork_drop_box",
     ] {
         assert caps_of(id) == unsafe_bit && host_caps_of(id) == 0u32
@@ -206,6 +208,20 @@ test "volatile_load_at and volatile_store_at are appended, non-total, and world-
     }
     assert accepts("volatile_load_at", 1) && !accepts("volatile_load_at", 0) && !accepts("volatile_load_at", 2)
     assert accepts("volatile_store_at", 2) && !accepts("volatile_store_at", 1) && !accepts("volatile_store_at", 3)
+}
+
+/// The fixed-template machine instructions append after `syscall`, stay non-total and
+/// world-dependent, and the port door keeps its word-shaped port and value operands.
+test "asm rows append after syscall with the port door's arity" {
+    assert IntrinsicId.AsmCli.index() == 183 && IntrinsicId.AsmSti.index() == 184
+    assert IntrinsicId.AsmHlt.index() == 185 && IntrinsicId.AsmOutU8.index() == 186
+    assert IntrinsicId.AsmInU8.index() == 187
+    for id in ["asm_cli", "asm_sti", "asm_hlt", "asm_out_u8", "asm_in_u8"] {
+        assert row_of(id) is .Some(value) && !value.total && !value.deterministic && !value.target_abi && !value.worker_sync
+    }
+    assert accepts("asm_cli", 0) && !accepts("asm_cli", 1)
+    assert accepts("asm_out_u8", 2) && !accepts("asm_out_u8", 1) && !accepts("asm_out_u8", 3)
+    assert accepts("asm_in_u8", 1) && !accepts("asm_in_u8", 0) && !accepts("asm_in_u8", 2)
 }
 
 priv fn slot_tag(s: Slot) -> u8 {

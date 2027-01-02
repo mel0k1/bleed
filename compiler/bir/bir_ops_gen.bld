@@ -248,6 +248,14 @@ pub enum BirOp {
     /// x86-64 and arm64; every other backend reports a gap. Declared under `std.ffi` behind
     /// the `std.ffi.Sys` service.
     Syscall { @compiler.BirIds(role: "reg", access: "def") dst: u32, @compiler.BirIds(role: "reg", access: "read") nr: u32, @compiler.BirIds(role: "reg", access: "read") a1: u32, @compiler.BirIds(role: "reg", access: "read") a2: u32, @compiler.BirIds(role: "reg", access: "read") a3: u32, @compiler.BirIds(role: "reg", access: "read") a4: u32, @compiler.BirIds(role: "reg", access: "read") a5: u32, @compiler.BirIds(role: "reg", access: "read") a6: u32 },
+    /// One fixed machine instruction with no operands (`cli`, `sti`, `hlt` on x86-64 today): the
+    /// compiler spells the template per arch and refuses the arches that lack it.
+    AsmCtl { kind: AsmCtlKind },
+    /// One byte write to an x86 I/O port: `a0` holds the port and `a1` the value, both `u64`
+    /// words whose low parts cross the door.
+    AsmOut { @compiler.BirIds(role: "reg", access: "read") a0: u32, @compiler.BirIds(role: "reg", access: "read") a1: u32 },
+    /// One byte read from an x86 I/O port: `dst` takes the zero-extended byte, `a0` the port.
+    AsmIn { @compiler.BirIds(role: "reg", access: "def") dst: u32, @compiler.BirIds(role: "reg", access: "read") a0: u32 },
 }
 
 @derive(bind.Pack, compiler.BirIds, Copy)
@@ -365,6 +373,8 @@ pub fn AtomWidth.unsigned_scalar(w: AtomWidth) -> BirScalar {
 @derive(bind.Pack, Copy)
 pub enum ParkOp { Wait, WakeOne, WakeAll }
 @derive(bind.Pack, Copy)
+pub enum AsmCtlKind { Cli, Sti, Hlt }
+@derive(bind.Pack, Copy)
 pub enum AtomRmwOp { Xchg, Add, Sub, And, Or, Xor }
 @derive(bind.Pack, compiler.BirIds)
 pub enum AtomTarget { Place { @compiler.BirIds(access: "read") place: BirPlace }, Addr { @compiler.BirIds(role: "reg", access: "read") addr: u32 } }
@@ -387,7 +397,7 @@ pub fn bir_op_family(op: BirOp) -> BirOpFamily {
         | BirOp.RtMemcpy | BirOp.RtMemmove | BirOp.RtMemcmp | BirOp.RtAtomicLoadU64
         | BirOp.RtAtomicStoreU64 | BirOp.RtAtomicAddI64 | BirOp.RtStateGet | BirOp.RtStateSet | BirOp.RtTrap | BirOp.RtStrParts
         | BirOp.RtStrFromParts | BirOp.RtSliceFromParts | BirOp.RtJobParts | BirOp.RtSlicePtr | BirOp.RtBindBorrow
-        | BirOp.Syscall
+        | BirOp.Syscall | BirOp.AsmCtl | BirOp.AsmOut | BirOp.AsmIn
         | .VolatileLoad | .VolatileStore => .Gap,
         BirOp.MakeStruct | BirOp.MakeTuple | BirOp.MakeArrayRepeat | BirOp.ExtractField | BirOp.MakeEnum | BirOp.ExtractEnumTag
         | BirOp.ExtractEnumField | BirOp.ConstructRec | BirOp.TakeRec | BirOp.ReadRecTag | BirOp.LoadPlace | BirOp.StorePlace

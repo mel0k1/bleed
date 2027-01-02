@@ -290,6 +290,18 @@ pub enum IntrinsicId {
     /// meaning are the target kernel's own (x86-64 and arm64 Linux numbers today). World-dependent
     /// and fallible; declared under `std.ffi` behind the `std.ffi.Sys` service.
     Syscall,
+    /// One fixed machine instruction with no operands: the compiler spells the template per arch
+    /// (`cli`, `sti`, `hlt` on x86-64 today) and refuses the arches that lack it. World-dependent;
+    /// declared under `std.ffi` behind the `std.ffi.Asm` service.
+    AsmCli,
+    AsmSti,
+    AsmHlt,
+    /// One byte write to an x86 I/O port: the port and the value as `u64` words, the low 8 bits
+    /// cross the door. World-dependent; declared under `std.ffi` behind the `std.ffi.Asm` service.
+    AsmOutU8,
+    /// One byte read from an x86 I/O port: the port as a `u64` word, the zero-extended byte back.
+    /// World-dependent; declared under `std.ffi` behind the `std.ffi.Asm` service.
+    AsmInU8,
 }
 
 pub struct Row {
@@ -580,8 +592,13 @@ priv const ROW_SIMD_FROM_BITMASK: Row = Row { id: .SimdFromBitmask, total: true,
 priv const ROW_SIMD_BITCAST: Row = Row { id: .SimdBitcast, total: true, deterministic: true, result: .Absent, args: [.AnyView], types: [.SimdAny], ret: .SimdAny }
 priv const ROW_BUF_DROP_FROM_DISCARD: Row = Row { id: .BufDropFromDiscard, ..ROW_BUF_DROP_FROM }
 priv const ROW_SYSCALL: Row = Row { id: IntrinsicId.Syscall, total: false, deterministic: false, result: Slot.Absent, args: [Slot.AnyView, Slot.AnyView, Slot.AnyView, Slot.AnyView, Slot.AnyView, Slot.AnyView, Slot.AnyView], caps: blood.Cap.Unsafe.bit(), types: [Want.Word { bits: 64 }, Want.Word { bits: 64 }, Want.Word { bits: 64 }, Want.Word { bits: 64 }, Want.Word { bits: 64 }, Want.Word { bits: 64 }, Want.Word { bits: 64 }], ret: Want.Word { bits: 64 } }
+priv const ROW_ASM_CLI: Row = Row { id: IntrinsicId.AsmCli, total: false, deterministic: false, result: Slot.Absent, args: [], caps: blood.Cap.Unsafe.bit(), types: [], ret: Want.Unit }
+priv const ROW_ASM_STI: Row = Row { id: IntrinsicId.AsmSti, total: false, deterministic: false, result: Slot.Absent, args: [], caps: blood.Cap.Unsafe.bit(), types: [], ret: Want.Unit }
+priv const ROW_ASM_HLT: Row = Row { id: IntrinsicId.AsmHlt, total: false, deterministic: false, result: Slot.Absent, args: [], caps: blood.Cap.Unsafe.bit(), types: [], ret: Want.Unit }
+priv const ROW_ASM_OUT_U8: Row = Row { id: IntrinsicId.AsmOutU8, total: false, deterministic: false, result: Slot.Absent, args: [Slot.AnyView, Slot.AnyView], caps: blood.Cap.Unsafe.bit(), types: [Want.Word { bits: 64 }, Want.Word { bits: 64 }], ret: Want.Unit }
+priv const ROW_ASM_IN_U8: Row = Row { id: IntrinsicId.AsmInU8, total: false, deterministic: false, result: Slot.Absent, args: [Slot.AnyView], caps: blood.Cap.Unsafe.bit(), types: [Want.Word { bits: 64 }], ret: Want.Word { bits: 64 } }
 
-pub const ROWS: [Row; 183] = [
+pub const ROWS: [Row; 188] = [
     ROW_SIZE_OF, ROW_ALIGN_OF, ROW_ATOMIC_ADDR, ROW_ATOMIC_COMPARE_EXCHANGE, ROW_ATOMIC_COMPARE_EXCHANGE_AT, ROW_ATOMIC_FENCE,
     ROW_ATOMIC_FETCH_ADD, ROW_ATOMIC_FETCH_ADD_AT, ROW_ATOMIC_FETCH_AND, ROW_ATOMIC_FETCH_AND_AT, ROW_ATOMIC_FETCH_OR, ROW_ATOMIC_FETCH_OR_AT,
     ROW_ATOMIC_FETCH_SUB, ROW_ATOMIC_FETCH_SUB_AT, ROW_ATOMIC_INTO_INNER, ROW_ATOMIC_LOAD, ROW_ATOMIC_LOAD_AT, ROW_ATOMIC_STORE,
@@ -622,7 +639,7 @@ pub const ROWS: [Row; 183] = [
     ROW_SIMD_FROM_BITMASK,
     ROW_SIMD_BITCAST,
     ROW_BUF_DROP_FROM_DISCARD,
-    ROW_SYSCALL,
+    ROW_SYSCALL, ROW_ASM_CLI, ROW_ASM_STI, ROW_ASM_HLT, ROW_ASM_OUT_U8, ROW_ASM_IN_U8,
 ]
 
 /// Packed copy metadata word per intrinsic row, derived at compile time from `ROWS` so
@@ -640,8 +657,8 @@ priv const META_TOTAL: u64 = 1 << 8
 priv const META_DETERMINISTIC: u64 = 1 << 9
 priv const META_TARGET_ABI: u64 = 1 << 10
 
-priv const ROW_META: [u64; 183] = {
-    let out: [u64; 183] = [0; 183]
+priv const ROW_META: [u64; 188] = {
+    let out: [u64; 188] = [0; 188]
     let rows = ROWS
     let _ = out[if rows.len == out.len { 0 } else { out.len }]
     for k in 0..183 {
@@ -674,8 +691,8 @@ priv const ROW_META: [u64; 183] = {
 
 /// Pure copy 1-byte ordinal-to-id table derived at compile time from `ROWS`, so `from_ordinal`
 /// reads `.rodata` directly without copying or retaining the non-copy `ROWS` array.
-priv const ROW_IDS: [IntrinsicId; 183] = {
-    let out: [IntrinsicId; 183] = [.SizeOf; 183]
+priv const ROW_IDS: [IntrinsicId; 188] = {
+    let out: [IntrinsicId; 188] = [.SizeOf; 188]
     let rows = ROWS
     let _ = out[if rows.len == out.len { 0 } else { out.len }]
     for k in 0..out.len {
@@ -745,7 +762,7 @@ pub fn row_at(id: IntrinsicId) -> Row {
         IntrinsicId.RtSlicePtr => ROW_RT_SLICE_PTR, IntrinsicId.RtSliceMutAt => ROW_RT_SLICE_MUT_AT,
         IntrinsicId.TargetOsEnum => ROW_TARGET_OS_ENUM, IntrinsicId.SimdUdot => ROW_SIMD_UDOT,
         IntrinsicId.SimdSdot => ROW_SIMD_SDOT, IntrinsicId.SimdMadd => ROW_SIMD_MADD,
-        IntrinsicId.SimdWidenU8 => ROW_SIMD_WIDEN_U8, IntrinsicId.SimdWidenI8 => ROW_SIMD_WIDEN_I8, IntrinsicId.Syscall => ROW_SYSCALL,
+        IntrinsicId.SimdWidenU8 => ROW_SIMD_WIDEN_U8, IntrinsicId.SimdWidenI8 => ROW_SIMD_WIDEN_I8, IntrinsicId.Syscall => ROW_SYSCALL, IntrinsicId.AsmCli => ROW_ASM_CLI, IntrinsicId.AsmSti => ROW_ASM_STI, IntrinsicId.AsmHlt => ROW_ASM_HLT, IntrinsicId.AsmOutU8 => ROW_ASM_OUT_U8, IntrinsicId.AsmInU8 => ROW_ASM_IN_U8,
         IntrinsicId.ClmulU64 => ROW_CLMUL_U64,
         IntrinsicId.Crc32IeeeUpdate => ROW_CRC32_IEEE_UPDATE,
         IntrinsicId.TryCryptoAesCtrXor => ROW_TRY_CRYPTO_AES_CTR_XOR,
@@ -824,7 +841,7 @@ pub fn id_of(text: str) -> Option<IntrinsicId> {
             _ => Option.None
         },
         7 => match text {
-            "syscall" => Option.Some(IntrinsicId.Syscall),
+            "syscall" => Option.Some(IntrinsicId.Syscall), "asm_cli" => Option.Some(IntrinsicId.AsmCli), "asm_sti" => Option.Some(IntrinsicId.AsmSti), "asm_hlt" => Option.Some(IntrinsicId.AsmHlt), "asm_out_u8" => Option.Some(IntrinsicId.AsmOutU8), "asm_in_u8" => Option.Some(IntrinsicId.AsmInU8),
             "size_of" => Option.Some(IntrinsicId.SizeOf), "bitcast" => Option.Some(IntrinsicId.Bitcast),
             "buf_get" => Option.Some(IntrinsicId.BufGet), "buf_len" => Option.Some(IntrinsicId.BufLen),
             "buf_new" => Option.Some(IntrinsicId.BufNew), "buf_pop" => Option.Some(IntrinsicId.BufPop),
