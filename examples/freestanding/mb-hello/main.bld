@@ -24,6 +24,7 @@ pub fn main() -> u8 {
             vga.write_volatile_at<u8>(i * 2u64, text[i])
             vga.write_volatile_at<u8>(i * 2u64 + 1u64, 0x0Fu8)
         }
+        std.rt.asm_out_u8(EXIT_PORT, EXIT_CODE)
     }
     0
 }
