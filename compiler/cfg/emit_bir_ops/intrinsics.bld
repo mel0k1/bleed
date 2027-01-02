@@ -229,13 +229,13 @@ priv fn write_scalar_intrinsic(env: WriteEnv, g: Cfg, dst: u32, row: blood.intri
             compiler.BirOp.Syscall { dst, nr: write_arg(args[0])?, a1: write_arg(args[1])?, a2: write_arg(args[2])?, a3: write_arg(args[3])?, a4: write_arg(args[4])?, a5: write_arg(args[5])?, a6: write_arg(args[6])? }
         }
         blood.intrinsics.IntrinsicId.AsmCli => {
-            compiler.BirOp.AsmCtl { kind: compiler.AsmCtlKind.Cli, dst }
+            compiler.BirOp.AsmCli { dst }
         }
         blood.intrinsics.IntrinsicId.AsmSti => {
-            compiler.BirOp.AsmCtl { kind: compiler.AsmCtlKind.Sti, dst }
+            compiler.BirOp.AsmSti { dst }
         }
         blood.intrinsics.IntrinsicId.AsmHlt => {
-            compiler.BirOp.AsmCtl { kind: compiler.AsmCtlKind.Hlt, dst }
+            compiler.BirOp.AsmHlt { dst }
         }
         blood.intrinsics.IntrinsicId.AsmOutU8 => {
             compiler.BirOp.AsmOut { dst, a0: write_arg(args[0])?, a1: write_arg(args[1])? }

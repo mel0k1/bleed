@@ -260,7 +260,7 @@ priv fn own_push_inst_places(inst: compiler.BirInst, caps: VbCapMap, made: Vec<b
         | compiler.BirOp.RtAtomicLoadU64 | compiler.BirOp.RtAtomicStoreU64 | compiler.BirOp.RtAtomicAddI64 | compiler.BirOp.RtStateGet | compiler.BirOp.RtStateSet
         | compiler.BirOp.RtTrap | compiler.BirOp.RtStrParts | compiler.BirOp.RtStrFromParts | compiler.BirOp.RtJobParts | compiler.BirOp.RtBufFromParts | compiler.BirOp.AtomicFence | compiler.BirOp.CellLoad
         | .Fork
-        | compiler.BirOp.CellStore | .VolatileLoad | .VolatileStore | compiler.BirOp.Park | compiler.BirOp.BufIntoStr | compiler.BirOp.LaneOp | compiler.BirOp.Syscall { .. } | compiler.BirOp.AsmCtl { .. } | compiler.BirOp.AsmOut { .. } | compiler.BirOp.AsmIn { .. } => ()
+        | compiler.BirOp.CellStore | .VolatileLoad | .VolatileStore | compiler.BirOp.Park | compiler.BirOp.BufIntoStr | compiler.BirOp.LaneOp | compiler.BirOp.Syscall { .. } | compiler.BirOp.AsmCli { .. } | compiler.BirOp.AsmSti { .. } | compiler.BirOp.AsmHlt { .. } | compiler.BirOp.AsmOut { .. } | compiler.BirOp.AsmIn { .. } => ()
         compiler.BirOp.StrConst => { op_tag = OwnOpTag.StrConst }
         compiler.BirOp.StrSlice => { op_tag = OwnOpTag.StrSlice }
     }
@@ -6154,7 +6154,7 @@ fn own_transfers_cell(op: compiler.BirOp, reg: u32) -> bool {
             args.any(|arg| arg is compiler.BirCallArg.ByValue { reg: r, convention: compiler.ParamConvention.Move } && r == reg)
         compiler.BirOp.Const | compiler.BirOp.LoadConstDef | compiler.BirOp.QuoteDef | compiler.BirOp.Unary | compiler.BirOp.Binary
         | compiler.BirOp.Cast | compiler.BirOp.MathUnary | compiler.BirOp.LaneBinary | compiler.BirOp.LaneSplat | compiler.BirOp.LaneGet
-        | compiler.BirOp.ContractBegin | compiler.BirOp.ContractEnd | compiler.BirOp.UnwindBegin | compiler.BirOp.InterruptTake | compiler.BirOp.CpuHas | compiler.BirOp.Syscall | compiler.BirOp.AsmCtl | compiler.BirOp.AsmOut | compiler.BirOp.AsmIn | compiler.BirOp.UnwindEnd | compiler.BirOp.TraceFail
+        | compiler.BirOp.ContractBegin | compiler.BirOp.ContractEnd | compiler.BirOp.UnwindBegin | compiler.BirOp.InterruptTake | compiler.BirOp.CpuHas | compiler.BirOp.Syscall | compiler.BirOp.AsmCli | compiler.BirOp.AsmSti | compiler.BirOp.AsmHlt | compiler.BirOp.AsmOut | compiler.BirOp.AsmIn | compiler.BirOp.UnwindEnd | compiler.BirOp.TraceFail
         | compiler.BirOp.MonotonicNs | compiler.BirOp.WallNs | compiler.BirOp.PerfCounter | compiler.BirOp.TestCheck | compiler.BirOp.TargetLinux
         | compiler.BirOp.SiteHere | compiler.BirOp.HostIo | compiler.BirOp.ExtractEnumTag | compiler.BirOp.TakeRec | compiler.BirOp.ReadRecTag
         | compiler.BirOp.LoadPlace | compiler.BirOp.DropSlot | compiler.BirOp.TakeSlot | compiler.BirOp.CheckBounds | compiler.BirOp.StrConst

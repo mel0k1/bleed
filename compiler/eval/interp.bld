@@ -1445,7 +1445,9 @@ priv fn eval_inst(m: compiler.BirModule, index: Vec<Option<u32>>, bb: u64, ip: u
         // The VM's heap has no device registers, so not even a program run may answer one.
         .VolatileLoad | .VolatileStore => fail volatile_gap()
         .Syscall => fail Gap { what: "syscall: raw machine calls answer only a native run" }
-        .AsmCtl => fail Gap { what: "asm: machine instructions answer only a native run" }
+        .AsmCli => fail Gap { what: "asm: machine instructions answer only a native run" }
+        .AsmSti => fail Gap { what: "asm: machine instructions answer only a native run" }
+        .AsmHlt => fail Gap { what: "asm: machine instructions answer only a native run" }
         .AsmOut => fail Gap { what: "asm: machine instructions answer only a native run" }
         .AsmIn => fail Gap { what: "asm: machine instructions answer only a native run" }
         compiler.BirOp.CCall { sig, .. } => fail Gap { what: "ccall ${sig.symbol}: a foreign call answers only a program run, not compile-time evaluation" }
