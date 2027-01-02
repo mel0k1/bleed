@@ -1,13 +1,13 @@
 /// Compile-only coverage for the fixed asm doors: the machine instructions answer only a
-/// native run, so the test holds the doors behind closures and never fires one.
+/// native run, so the test holds typed closure values and never fires one.
 namespace std.rt
 
 test "asm doors are solvable functions the store carries" {
-    let f0 = { => asm_cli() }
-    let f1 = { => asm_sti() }
-    let f2 = { => asm_hlt() }
-    let f3 = { p: u64, v: u64 => asm_out_u8(p, v) }
-    let f4 = { p: u64 => asm_in_u8(p) }
+    let f0: fn() -> () = { => asm_cli() }
+    let f1: fn() -> () = { => asm_sti() }
+    let f2: fn() -> () = { => asm_hlt() }
+    let f3: fn(u64, u64) -> () = { p: u64, v: u64 => asm_out_u8(p, v) }
+    let f4: fn(u64) -> u64 = { p: u64 => asm_in_u8(p) }
     let _ = f0
     let _ = f1
     let _ = f2
