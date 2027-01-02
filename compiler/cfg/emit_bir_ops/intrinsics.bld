@@ -228,10 +228,18 @@ priv fn write_scalar_intrinsic(env: WriteEnv, g: Cfg, dst: u32, row: blood.intri
         blood.intrinsics.IntrinsicId.Syscall => {
             compiler.BirOp.Syscall { dst, nr: write_arg(args[0])?, a1: write_arg(args[1])?, a2: write_arg(args[2])?, a3: write_arg(args[3])?, a4: write_arg(args[4])?, a5: write_arg(args[5])?, a6: write_arg(args[6])? }
         }
-        blood.intrinsics.IntrinsicId.AsmCli => { write_unit_after(compiler.BirOp.AsmCtl { kind: compiler.AsmCtlKind.Cli }, dst, origin, mut out); return }
-        blood.intrinsics.IntrinsicId.AsmSti => { write_unit_after(compiler.BirOp.AsmCtl { kind: compiler.AsmCtlKind.Sti }, dst, origin, mut out); return }
-        blood.intrinsics.IntrinsicId.AsmHlt => { write_unit_after(compiler.BirOp.AsmCtl { kind: compiler.AsmCtlKind.Hlt }, dst, origin, mut out); return }
-        blood.intrinsics.IntrinsicId.AsmOutU8 => { write_unit_after(compiler.BirOp.AsmOut { a0: write_arg(args[0])?, a1: write_arg(args[1])? }, dst, origin, mut out); return }
+        blood.intrinsics.IntrinsicId.AsmCli => {
+            compiler.BirOp.AsmCtl { kind: compiler.AsmCtlKind.Cli, dst }
+        }
+        blood.intrinsics.IntrinsicId.AsmSti => {
+            compiler.BirOp.AsmCtl { kind: compiler.AsmCtlKind.Sti, dst }
+        }
+        blood.intrinsics.IntrinsicId.AsmHlt => {
+            compiler.BirOp.AsmCtl { kind: compiler.AsmCtlKind.Hlt, dst }
+        }
+        blood.intrinsics.IntrinsicId.AsmOutU8 => {
+            compiler.BirOp.AsmOut { dst, a0: write_arg(args[0])?, a1: write_arg(args[1])? }
+        }
         blood.intrinsics.IntrinsicId.AsmInU8 => {
             compiler.BirOp.AsmIn { dst, a0: write_arg(args[0])? }
         }

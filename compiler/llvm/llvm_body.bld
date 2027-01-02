@@ -158,20 +158,21 @@ priv fn emit_syscall(mut out: str, fe: FnEmitter, c: FnCtx, dst: u32, nr: u32, a
 /// The fixed-template machine instructions behind `std.ffi.Asm`: `cli`/`sti`/`hlt` and the x86
 /// port door. The templates are compiler-owned, one per arch, and every arch without a spelling
 /// refuses at emit time instead of silently doing nothing.
-priv fn emit_asm_ctl(mut out: str, mut fe: FnEmitter, c: FnCtx, kind: AsmCtlKind) fails { BodyGap } {
+priv fn emit_asm_ctl(mut out: str, mut fe: FnEmitter, c: FnCtx, dst: u32, kind: AsmCtlKind) fails { BodyGap } {
     if !(target_profile(c.target).arch is TargetArch.X86_64) {
         fail BodyGap { reason: "asm: cli/sti/hlt have no template on this arch yet (aarch64 gates interrupts through msr daifset/daifclr)" }
     }
-    let line: str = match kind {
-        AsmCtlKind.Cli => "  call void asm sideeffect \"cli\", \"~{memory}\"() nounwind\n"
-        AsmCtlKind.Sti => "  call void asm sideeffect \"sti\", \"~{memory}\"() nounwind\n"
-        AsmCtlKind.Hlt => "  call void asm sideeffect \"hlt\", \"~{memory}\"() nounwind\n"
+    let dr = reg_ssa(fe, dst)
+    let word: str = match kind {
+        AsmCtlKind.Cli => "  ${dr} = call i64 asm sideeffect \"xorl %eax, %eax; cli\", \"={ax},~{memory}\"() nounwind\n"
+        AsmCtlKind.Sti => "  ${dr} = call i64 asm sideeffect \"xorl %eax, %eax; sti\", \"={ax},~{memory}\"() nounwind\n"
+        AsmCtlKind.Hlt => "  ${dr} = call i64 asm sideeffect \"xorl %eax, %eax; hlt\", \"={ax},~{memory}\"() nounwind\n"
     }
-    out.push(line)
+    out.push(word)
     push_inst_end(mut out, fe)
 }
 
-priv fn emit_asm_out(mut out: str, mut fe: FnEmitter, c: FnCtx, a0: u32, a1: u32) fails { BodyGap } {
+priv fn emit_asm_out(mut out: str, mut fe: FnEmitter, c: FnCtx, dst: u32, a0: u32, a1: u32) fails { BodyGap } {
     if !(target_profile(c.target).arch is TargetArch.X86_64) {
         fail BodyGap { reason: "asm: port I/O has no template on this arch (aarch64 answers MMIO through the volatile doors)" }
     }
@@ -181,7 +182,8 @@ priv fn emit_asm_out(mut out: str, mut fe: FnEmitter, c: FnCtx, a0: u32, a1: u32
     emit_ir1(mut out, fe, "  %apo_~n = trunc i64 ~0 to i16\n", n2, reg_ssa(fe, a0))
     let vo = ir_id("%avo_", n1)
     let po = ir_id("%apo_", n2)
-    let line = "  call void asm sideeffect \"outb %al, %dx\", \"{al},{dx},~{memory}\"(i8 ${vo}, i16 ${po}) nounwind\n"
+    let dr = reg_ssa(fe, dst)
+    let line = "  ${dr} = call i64 asm sideeffect \"movzbl %b1, %eax; outb %b1, %w2\", \"={ax},{al},{dx},~{memory}\"(i8 ${vo}, i16 ${po}) nounwind\n"
     out.push(line)
     push_inst_end(mut out, fe)
 }
@@ -414,8 +416,8 @@ pub fn push_control_op(mut e: Emit, mut fe: FnEmitter, c: FnCtx, scan: CheckScan
             }
         }
         BirOp.Syscall { dst, nr, a1, a2, a3, a4, a5, a6 } => emit_syscall(mut e.out, fe, c, dst, nr, a1, a2, a3, a4, a5, a6)?
-        BirOp.AsmCtl { kind } => emit_asm_ctl(mut e.out, mut fe, c, kind)?
-        BirOp.AsmOut { a0, a1 } => emit_asm_out(mut e.out, mut fe, c, a0, a1)?
+        BirOp.AsmCtl { kind, dst } => emit_asm_ctl(mut e.out, mut fe, c, dst, kind)?
+        BirOp.AsmOut { dst, a0, a1 } => emit_asm_out(mut e.out, mut fe, c, dst, a0, a1)?
         BirOp.AsmIn { dst, a0 } => emit_asm_in(mut e.out, mut fe, c, dst, a0)?
         BirOp.RtCellAddr { dst, ty, cell } => {
             let sa = type_size_align(m, mut e.memo.abi, ty)

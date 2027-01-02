@@ -250,10 +250,10 @@ pub enum BirOp {
     Syscall { @compiler.BirIds(role: "reg", access: "def") dst: u32, @compiler.BirIds(role: "reg", access: "read") nr: u32, @compiler.BirIds(role: "reg", access: "read") a1: u32, @compiler.BirIds(role: "reg", access: "read") a2: u32, @compiler.BirIds(role: "reg", access: "read") a3: u32, @compiler.BirIds(role: "reg", access: "read") a4: u32, @compiler.BirIds(role: "reg", access: "read") a5: u32, @compiler.BirIds(role: "reg", access: "read") a6: u32 },
     /// One fixed machine instruction with no operands (`cli`, `sti`, `hlt` on x86-64 today): the
     /// compiler spells the template per arch and refuses the arches that lack it.
-    AsmCtl { kind: AsmCtlKind },
+    AsmCtl { kind: AsmCtlKind, @compiler.BirIds(role: "reg", access: "def") dst: u32 },
     /// One byte write to an x86 I/O port: `a0` holds the port and `a1` the value, both `u64`
     /// words whose low parts cross the door.
-    AsmOut { @compiler.BirIds(role: "reg", access: "read") a0: u32, @compiler.BirIds(role: "reg", access: "read") a1: u32 },
+    AsmOut { @compiler.BirIds(role: "reg", access: "def") dst: u32, @compiler.BirIds(role: "reg", access: "read") a0: u32, @compiler.BirIds(role: "reg", access: "read") a1: u32 },
     /// One byte read from an x86 I/O port: `dst` takes the zero-extended byte, `a0` the port.
     AsmIn { @compiler.BirIds(role: "reg", access: "def") dst: u32, @compiler.BirIds(role: "reg", access: "read") a0: u32 },
 }

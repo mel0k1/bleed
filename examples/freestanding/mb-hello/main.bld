@@ -11,7 +11,7 @@ const EXIT_CODE: u64 = 0x40
 const COLS: u64 = 80
 const ROWS: u64 = 25
 
-pub fn main() -> u8 {
+pub fn main() -> u8 needs { std.ffi.Asm } {
     provide { std.Unsafe } {
         let vga = std.ffi.MutPtr<u8>.from_raw(VGA_BASE)
         let cells = COLS * ROWS
@@ -24,7 +24,7 @@ pub fn main() -> u8 {
             vga.write_volatile_at<u8>(i * 2u64, text[i])
             vga.write_volatile_at<u8>(i * 2u64 + 1u64, 0x0Fu8)
         }
-        std.rt.asm_out_u8(EXIT_PORT, EXIT_CODE)
+        let _ = std.ffi.Asm.out_u8(EXIT_PORT, EXIT_CODE)
     }
     0
 }
