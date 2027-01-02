@@ -526,7 +526,7 @@ priv const ROW_SIMD_SDOT: Row = Row { id: IntrinsicId.SimdSdot, total: true, det
 priv const ROW_SIMD_MADD: Row = Row { id: IntrinsicId.SimdMadd, total: true, deterministic: true, result: Slot.Absent, args: [Slot.AnyView, Slot.AnyView], types: [Want.SimdAny, Want.SimdAny], ret: Want.SimdAny }
 priv const ROW_SIMD_WIDEN_U8: Row = Row { id: IntrinsicId.SimdWidenU8, total: true, deterministic: true, result: Slot.Absent, args: [Slot.AnyView], types: [Want.SimdAny], ret: Want.SimdAny }
 priv const ROW_SIMD_WIDEN_I8: Row = Row { id: IntrinsicId.SimdWidenI8, total: true, deterministic: true, result: Slot.Absent, args: [Slot.AnyView], types: [Want.SimdAny], ret: Want.SimdAny }
-priv const ROW_CLMUL_U64: Row = Row { id: IntrinsicId.ClmulU64, total: true, deterministic: true, result: Slot.Absent, args: [Slot.AnyView, Slot.AnyView], types: [Want.Word { bits: 64 }, Want.Word { bits: 64 }], ret: Want.Word { bits: 64 } }
+priv const ROW_CLMUL_U64: Row = Row { id: IntrinsicId.ClmulU64, total: true, deterministic: true, result: Slot.Absent, args: [Slot.AnyView, Slot.AnyView], types: [Want.Index, Want.Index], ret: Want.Atom }
 priv const ROW_CRC32_IEEE_UPDATE: Row = Row { id: IntrinsicId.Crc32IeeeUpdate, total: true, deterministic: true, result: Slot.Absent, args: [Slot.AnyView, Slot.AnyView], transient: true, types: [Want.Word { bits: 32 }, Want.ByteSlice], ret: Want.Word { bits: 32 } }
 // Hardware-only `try_crypto_*` intrinsics are realm-gated to std/compiler (`std.crypto` wraps each
 // behind a software fallback yielding identical output, with `AesGcmKey.has_hw()` as the one public
@@ -592,11 +592,11 @@ priv const ROW_SIMD_FROM_BITMASK: Row = Row { id: .SimdFromBitmask, total: true,
 priv const ROW_SIMD_BITCAST: Row = Row { id: .SimdBitcast, total: true, deterministic: true, result: .Absent, args: [.AnyView], types: [.SimdAny], ret: .SimdAny }
 priv const ROW_BUF_DROP_FROM_DISCARD: Row = Row { id: .BufDropFromDiscard, ..ROW_BUF_DROP_FROM }
 priv const ROW_SYSCALL: Row = Row { id: IntrinsicId.Syscall, total: false, deterministic: false, result: Slot.Absent, args: [Slot.AnyView, Slot.AnyView, Slot.AnyView, Slot.AnyView, Slot.AnyView, Slot.AnyView, Slot.AnyView], caps: blood.Cap.Unsafe.bit(), types: [Want.Word { bits: 64 }, Want.Word { bits: 64 }, Want.Word { bits: 64 }, Want.Word { bits: 64 }, Want.Word { bits: 64 }, Want.Word { bits: 64 }, Want.Word { bits: 64 }], ret: Want.Word { bits: 64 } }
-priv const ROW_ASM_CLI: Row = Row { id: IntrinsicId.AsmCli, total: false, deterministic: false, result: Slot.Absent, args: [], caps: blood.Cap.Unsafe.bit(), types: [], ret: Want.Word { bits: 64 } }
-priv const ROW_ASM_STI: Row = Row { id: IntrinsicId.AsmSti, total: false, deterministic: false, result: Slot.Absent, args: [], caps: blood.Cap.Unsafe.bit(), types: [], ret: Want.Word { bits: 64 } }
-priv const ROW_ASM_HLT: Row = Row { id: IntrinsicId.AsmHlt, total: false, deterministic: false, result: Slot.Absent, args: [], caps: blood.Cap.Unsafe.bit(), types: [], ret: Want.Word { bits: 64 } }
-priv const ROW_ASM_OUT_U8: Row = Row { id: IntrinsicId.AsmOutU8, total: false, deterministic: false, result: Slot.Absent, args: [Slot.AnyView, Slot.AnyView], caps: blood.Cap.Unsafe.bit(), types: [Want.Word { bits: 64 }, Want.Word { bits: 64 }], ret: Want.Word { bits: 64 } }
-priv const ROW_ASM_IN_U8: Row = Row { id: IntrinsicId.AsmInU8, total: false, deterministic: false, result: Slot.Absent, args: [Slot.AnyView], caps: blood.Cap.Unsafe.bit(), types: [Want.Word { bits: 64 }], ret: Want.Word { bits: 64 } }
+priv const ROW_ASM_CLI: Row = Row { id: IntrinsicId.AsmCli, total: false, deterministic: false, result: Slot.Absent, args: [], caps: blood.Cap.Unsafe.bit(), types: [], ret: Want.Atom }
+priv const ROW_ASM_STI: Row = Row { id: IntrinsicId.AsmSti, total: false, deterministic: false, result: Slot.Absent, args: [], caps: blood.Cap.Unsafe.bit(), types: [], ret: Want.Atom }
+priv const ROW_ASM_HLT: Row = Row { id: IntrinsicId.AsmHlt, total: false, deterministic: false, result: Slot.Absent, args: [], caps: blood.Cap.Unsafe.bit(), types: [], ret: Want.Atom }
+priv const ROW_ASM_OUT_U8: Row = Row { id: IntrinsicId.AsmOutU8, total: false, deterministic: false, result: Slot.Absent, args: [Slot.AnyView, Slot.AnyView], caps: blood.Cap.Unsafe.bit(), types: [Want.Index, Want.Index], ret: Want.Atom }
+priv const ROW_ASM_IN_U8: Row = Row { id: IntrinsicId.AsmInU8, total: false, deterministic: false, result: Slot.Absent, args: [Slot.AnyView], caps: blood.Cap.Unsafe.bit(), types: [Want.Index], ret: Want.Atom }
 
 pub const ROWS: [Row; 188] = [
     ROW_SIZE_OF, ROW_ALIGN_OF, ROW_ATOMIC_ADDR, ROW_ATOMIC_COMPARE_EXCHANGE, ROW_ATOMIC_COMPARE_EXCHANGE_AT, ROW_ATOMIC_FENCE,

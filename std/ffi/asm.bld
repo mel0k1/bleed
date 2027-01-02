@@ -1,45 +1,28 @@
 /// Fixed-template machine instructions: the lowest door for the programs that own the machine.
 ///
-/// `std.ffi.Asm` spells one instruction per door in the compiler itself - `cli`/`sti`/`hlt` and
+/// `std.ffi.asm_*` spell one instruction per door in the compiler itself - `cli`/`sti`/`hlt` and
 /// the x86 I/O port door today - with the template, register constraints and clobbers chosen
 /// per arch at emit time. A target without a spelling for a door refuses at compile time and
 /// the interpreter refuses everything, so an asm call never silently does nothing. Free-form
 /// user templates are not part of the door on purpose: a machine instruction the compiler does
 /// not own is a `.S` file, and a kernel links those next to its Blood sources when it needs one.
 ///
-/// The door is a service, and opening it is the user's decision: a module declares
-/// `needs { std.ffi.Asm }`, the program wires a layer (the default [[std.ffi.Asm.Live]] calls
-/// the machine directly), and the layer's intrinsics carry the `std.Unsafe` capability - so a
-/// package that never asked for `ffi` cannot link a machine instruction into itself. On x86-64
-/// the control doors run at ring 0 only; every door answers a `u64` word (zero for the control
-/// doors, the byte for the port door) so the call sites read like their C counterparts.
+/// Every door carries `std.Unsafe` like the rest of the raw machine surface: the caller holds
+/// the capability (`provide { std.Unsafe }` in a package that declared `ffi`), validates the
+/// port and the value, and the instruction runs as written. On x86-64 the control doors run at
+/// ring 0 only; the host answers them with a fault, which is the machine telling the truth
+/// about privilege.
 namespace std;
 
-/// The fixed-template machine instruction service: interrupt gates, halt, and the x86 port door.
-pub shareable service std.ffi.Asm default std.ffi.Asm.Live {
-    /// Raises the IF flag: masks maskable interrupts from here on. Answers `0`. Ring 0 on x86-64.
-    fn cli() -> u64;
-    /// Lowers the IF flag: unmasks maskable interrupts from here on. Answers `0`. Ring 0 on x86-64.
-    fn sti() -> u64;
-    /// Halts the core until an unmasked interrupt or an NMI arrives, then answers `0`. Ring 0 on x86-64.
-    fn hlt() -> u64;
-    /// Writes the low 8 bits of `val` to the I/O register at `port` and answers that byte. x86-64.
-    fn out_u8(port: u64, val: u64) -> u64;
-    /// Reads one byte from the I/O register at `port`, zero-extended. x86-64.
-    fn in_u8(port: u64) -> u64;
-}
-
-/// The default layer: the machine door itself, no libc, no wrappers.
-pub layer std.ffi.Asm.Live: std.ffi.Asm {
-    fn cli() -> u64 { asm_cli_raw() }
-    fn sti() -> u64 { asm_sti_raw() }
-    fn hlt() -> u64 { asm_hlt_raw() }
-    fn out_u8(port: u64, val: u64) -> u64 { asm_out_u8_raw(port, val) }
-    fn in_u8(port: u64) -> u64 { asm_in_u8_raw(port) }
-}
-
-priv fn asm_cli_raw() -> u64 = @intrinsic("asm_cli");
-priv fn asm_sti_raw() -> u64 = @intrinsic("asm_sti");
-priv fn asm_hlt_raw() -> u64 = @intrinsic("asm_hlt");
-priv fn asm_out_u8_raw(port: u64, val: u64) -> u64 = @intrinsic("asm_out_u8");
-priv fn asm_in_u8_raw(port: u64) -> u64 = @intrinsic("asm_in_u8");
+/// Raises the IF flag: masks maskable interrupts from here on. Answers `0`. Ring 0 on x86-64.
+pub fn asm_cli() -> u64 needs { std.Unsafe } { std.rt.asm_cli<u64>() }
+/// Lowers the IF flag: unmasks maskable interrupts from here on. Answers `0`. Ring 0 on x86-64.
+pub fn asm_sti() -> u64 needs { std.Unsafe } { std.rt.asm_sti<u64>() }
+/// Halts the core until an unmasked interrupt or an NMI arrives, then answers `0`. Ring 0 on x86-64.
+pub fn asm_hlt() -> u64 needs { std.Unsafe } { std.rt.asm_hlt<u64>() }
+/// Writes the low 8 bits of `val` to the I/O register at `port` and answers that byte. x86-64.
+pub fn asm_out_u8(port: u64, val: u64) -> u64 needs { std.Unsafe } { std.rt.asm_out_u8<u64>(port, val) }
+/// Reads one byte from the I/O register at `port`, zero-extended. x86-64.
+pub fn asm_in_u8(port: u64) -> u64 needs { std.Unsafe } { std.rt.asm_in_u8<u64>(port) }
+/// Load probe: the same door shape over a proven intrinsic.
+pub fn asm_probe(port: u64) -> u64 needs { std.Unsafe } { std.rt.cell_load_at<u64>(port) }
