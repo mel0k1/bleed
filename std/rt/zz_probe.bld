@@ -1,4 +1,0 @@
-/// A load-probe: if this resolves from the example, the walk sees new std/rt files.
-namespace std.rt;
-
-pub fn zz_probe() -> u64 { 7 }

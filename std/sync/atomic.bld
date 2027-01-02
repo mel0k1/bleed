@@ -101,6 +101,15 @@ pub fn std.rt.wake_all_u32_raw(addr: u64) = @intrinsic("wake_all_u32");
 @inline pub fn std.rt.wake_one_u32(addr: u64) { std.rt.wake_one_u32_raw(addr) }
 @inline pub fn std.rt.wake_all_u32(addr: u64) { std.rt.wake_all_u32_raw(addr) }
 pub fn std.rt.cell_load_at<T: ?Discard>(addr: u64) -> T = @intrinsic("cell_load_at");
+/// The fixed-template machine instructions behind the raw asm surface: `cli`/`sti`/`hlt` and
+/// the x86 port door. One instruction per door, the template and clobbers spelled per arch in
+/// the compiler; a target without a spelling refuses at emit time, and the interpreter refuses
+/// everything, so an asm call never silently does nothing. Ring 0 on x86-64 for the ctl doors.
+pub fn std.rt.asm_cli() = @intrinsic("asm_cli");
+pub fn std.rt.asm_sti() = @intrinsic("asm_sti");
+pub fn std.rt.asm_hlt() = @intrinsic("asm_hlt");
+pub fn std.rt.asm_out_u8(port: u64, val: u64) = @intrinsic("asm_out_u8");
+pub fn std.rt.asm_in_u8(port: u64) -> u64 = @intrinsic("asm_in_u8");
 pub fn std.rt.rt_slice_mut_at<T>(addr: u64) -> [T] = @intrinsic("rt_slice_mut_at");
 pub fn std.rt.cell_store_at<T: ?Discard>(addr: u64, move val: T) = @intrinsic("cell_store_at");
 /// Volatile loads and stores for MMIO and signal-scratch: one exact-width access the optimizer
